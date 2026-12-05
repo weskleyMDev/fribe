@@ -7,8 +7,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from fribe_api.database.dependencies import Base
 
 if TYPE_CHECKING:
-    from .sale import Sale
     from .product import Product
+    from .sale import Sale
+
 
 class SaleItem(Base):
     __tablename__ = "sale_items"
