@@ -14,6 +14,8 @@ class Role(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(10), nullable=False, unique=True)
-    description: Mapped[str | None] = mapped_column(default=None, nullable=True)
+    description: Mapped[str | None] = mapped_column(
+        default=None, nullable=True
+    )
 
-    users: Mapped['User'] = relationship(back_populates='role')
+    users: Mapped["User"] = relationship(back_populates="role")
