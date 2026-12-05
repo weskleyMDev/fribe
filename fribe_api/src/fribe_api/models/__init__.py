@@ -1,3 +1,5 @@
-from .product import Product
+from .role import Role
+from .stock_movement import StockMovement
+from .user import User
 
-__all__ = ["Product"]
+__all__ = ["Role", "StockMovement", "User"]
