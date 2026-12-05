@@ -18,4 +18,4 @@ class Role(Base):
         default=None, nullable=True
     )
 
-    users: Mapped["User"] = relationship(back_populates="role")
+    users: Mapped[list["User"]] = relationship(back_populates="role")
