@@ -1,7 +1,19 @@
 from .category import Category
+from .customer import Customer
 from .product import Product
 from .role import Role
+from .sale_item import SaleItem
+from .sale_payment import SalePayment
 from .stock_movement import StockMovement
 from .user import User
 
-__all__ = ["Category", "Product", "Role", "StockMovement", "User"]
+__all__ = [
+    "Category",
+    "Customer",
+    "Product",
+    "Role",
+    "SaleItem",
+    "SalePayment",
+    "StockMovement",
+    "User",
+]
