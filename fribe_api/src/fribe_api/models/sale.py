@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from .customer import Customer
     from .sale_item import SaleItem
     from .sale_payment import SalePayment
+    from .stock_movement import StockMovement
     from .user import User
 
 
@@ -145,6 +146,9 @@ class Sale(Base):
     items: Mapped[list["SaleItem"]] = relationship(back_populates="sale")
     payments: Mapped[list["SalePayment"]] = relationship(back_populates="sale")
     customer: Mapped["Customer | None"] = relationship(back_populates="sales")
+    stock_movements: Mapped[list["StockMovement"]] = relationship(
+        back_populates="sale"
+    )
 
     @property
     def remaining_amount(self) -> Decimal:
