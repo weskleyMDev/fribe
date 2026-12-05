@@ -43,12 +43,11 @@ class StockMovement(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     movement_type: Mapped[str] = mapped_column(String(8), nullable=False)
     quantity: Mapped[Decimal] = mapped_column(Numeric(8, 3), nullable=False)
-    reason: Mapped[str | None] = mapped_column(
-        String(100), default=None, nullable=True
-    )
+    reason: Mapped[str] = mapped_column(String(50), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
     product_id: Mapped[int] = mapped_column(
         ForeignKey("products.id", ondelete="RESTRICT"), nullable=False
     )
