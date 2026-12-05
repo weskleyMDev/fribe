@@ -1,0 +1,151 @@
+from datetime import datetime
+from decimal import Decimal
+from enum import StrEnum
+from typing import TYPE_CHECKING
+
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from fribe_api.database.dependencies import Base
+
+if TYPE_CHECKING:
+    from .customer import Customer
+    from .sale_item import SaleItem
+    from .sale_payment import SalePayment
+    from .user import User
+
+
+class SaleStatus(StrEnum):
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+class PaymentStatus(StrEnum):
+    PENDING = "pending"
+    PARTIAL = "partial"
+    PAID = "paid"
+
+
+class DiscountType(StrEnum):
+    NONE = "none"
+    PERCENT_3 = "percent_3"
+    PERCENT_5 = "percent_5"
+    FIXED = "fixed"
+
+
+class Sale(Base):
+    __tablename__ = "sales"
+
+    __table_args__ = (
+        CheckConstraint("total >= 0", name="ck_sale_total"),
+        CheckConstraint("paid_amount >= 0", name="ck_sale_paid_amount"),
+        CheckConstraint(
+            "paid_amount <= total",
+            name="ck_sale_paid_amount_lte_total",
+        ),
+        CheckConstraint(
+            "status IN ('completed', 'cancelled')",
+            name="ck_sale_status",
+        ),
+        CheckConstraint(
+            "payment_status IN ('pending', 'partial', 'paid')",
+            name="ck_sale_payment_status",
+        ),
+        CheckConstraint(
+            "discount_type IN ('none', 'percent_3', 'percent_5', 'fixed')",
+            name="ck_sale_discount_type",
+        ),
+        CheckConstraint(
+            "gross_total >= 0",
+            name="ck_sale_gross_total",
+        ),
+        CheckConstraint(
+            "discount_value >= 0",
+            name="ck_sale_discount_value",
+        ),
+        CheckConstraint(
+            "discount_amount >= 0",
+            name="ck_sale_discount_amount",
+        ),
+        CheckConstraint(
+            "discount_amount <= gross_total",
+            name="ck_sale_discount_amount_lte_gross_total",
+        ),
+        CheckConstraint(
+            "total = gross_total - discount_amount",
+            name="ck_sale_total_matches_discount",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    gross_total: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False
+    )
+    discount_type: Mapped[str] = mapped_column(
+        String(15), default=DiscountType.NONE, nullable=False
+    )
+    discount_value: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default="0.00",
+    )
+    discount_amount: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default="0.00",
+    )
+    total: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    paid_amount: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2),
+        nullable=False,
+        default=Decimal("0.00"),
+        server_default="0.00",
+    )
+    status: Mapped[str] = mapped_column(String(10), nullable=False)
+    payment_status: Mapped[str] = mapped_column(
+        String(10), nullable=False, default=PaymentStatus.PENDING
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
+    cancelled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
+    customer_id: Mapped[int | None] = mapped_column(
+        Integer,
+        ForeignKey("customers.id", ondelete="RESTRICT"),
+        nullable=True,
+        default=None,
+    )
+
+    user: Mapped["User"] = relationship(back_populates="sales")
+    items: Mapped[list["SaleItem"]] = relationship(back_populates="sale")
+    payments: Mapped[list["SalePayment"]] = relationship(back_populates="sale")
+    customer: Mapped["Customer | None"] = relationship(back_populates="sales")
+
+    @property
+    def remaining_amount(self) -> Decimal:
+        return self.total - self.paid_amount
