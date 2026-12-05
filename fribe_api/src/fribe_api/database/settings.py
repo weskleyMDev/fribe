@@ -24,4 +24,4 @@ class DatabaseSettings(BaseSettings):
     )
 
 
-settings = DatabaseSettings() # pyright: ignore[reportCallIssue]
+settings = DatabaseSettings()  # pyright: ignore[reportCallIssue]
