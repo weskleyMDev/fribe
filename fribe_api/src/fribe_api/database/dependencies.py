@@ -22,7 +22,7 @@ DATABASE_URL = URL.create(
 
 engine = create_async_engine(DATABASE_URL, echo=False)
 
-SessionLocal = async_sessionmaker(
+AsyncSessionLocal = async_sessionmaker(
     bind=engine,
     class_=AsyncSession,
     autocommit=False,
@@ -36,7 +36,7 @@ class Base(DeclarativeBase):
 
 
 async def get_db():
-    async with SessionLocal() as db:
+    async with AsyncSessionLocal() as db:
         yield db
 
 
