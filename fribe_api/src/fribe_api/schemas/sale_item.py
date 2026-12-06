@@ -7,6 +7,7 @@ class SaleItemCreate(BaseModel):
     product_id: int = Field(gt=0)
     quantity: Decimal = Field(gt=0, max_digits=10, decimal_places=3)
 
+
 class SaleItemResponse(BaseModel):
     id: int
     product_id: int

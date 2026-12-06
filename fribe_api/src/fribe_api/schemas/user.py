@@ -10,10 +10,12 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=255)
 
+
 class UserUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=3, max_length=150)
     email: EmailStr | None = None
     password: str | None = Field(default=None, min_length=8, max_length=255)
+
 
 class UserResponse(BaseModel):
     id: int
