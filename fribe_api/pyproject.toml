@@ -8,7 +8,9 @@ requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
     "asyncpg>=0.32.0",
-    "fastapi[standard]>=0.165.1",
+    "fastapi[standard]>=0.165.2",
+    "opentelemetry-api>=1.46.1",
+    "opentelemetry-sdk>=1.46.1",
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.4",
     "pyjwt>=2.15.1",
@@ -77,10 +79,10 @@ skip-magic-trailing-comma = false
 
 [tool.taskipy.tasks]
 
-run = { cmd = "uvicorn saas_app.main:app --reload", help = "Run the FastAPI application with uvicorn in development mode." }
+run = { cmd = "uvicorn fribe_api.main:app --reload", help = "Run the FastAPI application with uvicorn in development mode." }
 
 pre_test = "task lint-format"
-test = { cmd = "pytest --cov=saas_app -vv", help = "Run tests with coverage" }
+test = { cmd = "pytest --cov=fribe_api -vv", help = "Run tests with coverage" }
 post_test = "coverage html"
 
 lint = { cmd = "ruff check . --fix", help = "Run ruff linter to check and fix code style issues." }
