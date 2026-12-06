@@ -8,6 +8,7 @@ from fribe_api.database.dependencies import Base
 
 if TYPE_CHECKING:
     from .role import Role
+    from .sale import Sale
     from .stock_movement import StockMovement
 
 
@@ -15,7 +16,7 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    name: Mapped[str] = mapped_column(String(150), nullable=False, unique=True)
+    name: Mapped[str] = mapped_column(String(150), nullable=False)
     email: Mapped[str] = mapped_column(
         String(150), nullable=False, unique=True
     )
@@ -32,3 +33,4 @@ class User(Base):
     stock_movements: Mapped[list["StockMovement"]] = relationship(
         back_populates="user"
     )
+    sales: Mapped[list["Sale"]] = relationship(back_populates="user")

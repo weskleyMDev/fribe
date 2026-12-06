@@ -40,6 +40,10 @@ class Product(Base):
             "unit_of_measure IN ('un', 'kg')",
             name="ck_product_unit_of_measure",
         ),
+        CheckConstraint(
+            "unit_of_measure != 'un' OR (quantity = TRUNC(quantity) AND minimum_quantity = TRUNC(minimum_quantity))",
+            name="ck_product_unit_quantity",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

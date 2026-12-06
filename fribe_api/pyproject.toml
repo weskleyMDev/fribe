@@ -90,6 +90,10 @@ lint-unsafe = { cmd = "ruff check . --fix --unsafe-fixes", help = "Run ruff lint
 format = { cmd = "ruff format .", help = "Run ruff formatter to format code." }
 lint-format = { cmd = "task lint && task format", help = "Run ruff linter and formatter to check and fix code style issues." }
 
+migrations = { cmd = "alembic revision --autogenerate -m", help = "Create a new migration" }
+up_db = { cmd = "alembic upgrade head", help = "Apply migrations to the database" }
+down_db = { cmd = "alembic downgrade base", help = "Revert all migrations" }
+
 [tool.pytest.ini_options]
 pythonpath = "."
 addopts = "-p no:warnings"

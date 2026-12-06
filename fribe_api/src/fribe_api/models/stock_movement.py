@@ -30,12 +30,9 @@ class MovementType(StrEnum):
 
 class MovementReason(StrEnum):
     SALE = "sale"
-    PURCHASE = "purchase"
     INVENTORY_ADJUSTMENT = "inventory_adjustment"
-    LOSS = "loss"
-    CUSTOMER_RETURN = "customer_return"
-    SUPPLIER_RETURN = "supplier_return"
     OWN_USE = "own_use"
+    SALE_CANCELLATION = "sale_cancellation"
 
 
 class StockMovement(Base):
@@ -47,8 +44,16 @@ class StockMovement(Base):
             "movement_type IN ('entry', 'exit')", name="ck_stock_movement_type"
         ),
         CheckConstraint(
-            "reason IN ('sale', 'purchase', 'inventory_adjustment', 'loss', 'customer_return', 'supplier_return', 'own_use')",
+            "reason IN ('sale', 'purchase', 'inventory_adjustment', 'loss', 'customer_return', 'supplier_return', 'own_use', 'sale_cancellation')",
             name="ck_stock_movement_reason",
+        ),
+        CheckConstraint(
+            "(reason IN ('sale', 'sale_cancellation') AND sale_id IS NOT NULL) OR (reason NOT IN ('sale', 'sale_cancellation') AND sale_id IS NULL)",
+            name="ck_stock_movement_sale_reference",
+        ),
+        CheckConstraint(
+            "(reason = 'inventory_adjustment' OR (reason IN ('sale', 'own_use') AND movement_type = 'exit') OR (reason = 'sale_cancellation' AND movement_type = 'entry'))",
+            name="ck_stock_movement_type_reason",
         ),
         Index(
             "ix_stock_movement_type_created_at", "movement_type", "created_at"
@@ -70,7 +75,7 @@ class StockMovement(Base):
         ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
     sale_id: Mapped[int | None] = mapped_column(
-        ForeignKey("sales.sale_id", ondelete="RESTRICT"),
+        ForeignKey("sales.id", ondelete="RESTRICT"),
         nullable=True,
     )
 

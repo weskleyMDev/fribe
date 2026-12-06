@@ -84,6 +84,18 @@ class Sale(Base):
             "total = gross_total - discount_amount",
             name="ck_sale_total_matches_discount",
         ),
+        CheckConstraint(
+            "(discount_type = 'none' AND discount_value = 0 AND discount_amount = 0) OR (discount_type = 'percent_3' AND discount_value = 3 AND discount_amount = ROUND(gross_total * 0.03, 2)) OR (discount_type = 'percent_5' AND discount_value = 5 AND discount_amount = ROUND(gross_total * 0.05, 2)) OR (discount_type = 'fixed' AND discount_value > 0 AND discount_value <= gross_total AND discount_amount = discount_value)",
+            name="ck_sale_discount_consistency",
+        ),
+        CheckConstraint(
+            "(status = 'completed' AND completed_at IS NOT NULL AND cancelled_at IS NULL) OR (status = 'cancelled' AND completed_at IS NOT NULL AND cancelled_at IS NOT NULL)",
+            name="ck_sale_status_timestamps",
+        ),
+        CheckConstraint(
+            "payment_status = 'paid' OR customer_id IS NOT NULL",
+            name="ck_sale_customer_required_for_debt",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -114,7 +126,10 @@ class Sale(Base):
     )
     status: Mapped[str] = mapped_column(String(10), nullable=False)
     payment_status: Mapped[str] = mapped_column(
-        String(10), nullable=False, default=PaymentStatus.PENDING
+        String(10),
+        nullable=False,
+        default=PaymentStatus.PENDING,
+        server_default="pending",
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

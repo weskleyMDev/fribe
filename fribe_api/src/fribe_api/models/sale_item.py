@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from fribe_api.database.dependencies import Base
@@ -22,9 +22,17 @@ class SaleItem(Base):
             "unit_of_measure IN ('un', 'kg')",
             name="ck_sale_item_unit_of_measure",
         ),
+        CheckConstraint(
+            "unit_of_measure != 'un' OR quantity = TRUNC(quantity)",
+            name="ck_sale_item_unit_quantity",
+        ),
+        CheckConstraint(
+            "subtotal = ROUND(quantity * unit_price, 2)",
+            name="ck_sale_item_subtotal_consistency",
+        ),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     product_name: Mapped[str] = mapped_column(String(150), nullable=False)
     unit_of_measure: Mapped[str] = mapped_column(String(3), nullable=False)
     quantity: Mapped[Decimal] = mapped_column(Numeric(10, 3), nullable=False)
