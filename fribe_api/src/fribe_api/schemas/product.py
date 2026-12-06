@@ -1,31 +1,32 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from fribe_api.models.product import UnitOfMeasure
 
 
 class ProductBase(BaseModel):
-    sku: str
-    name: str
-    description: str | None = None
-    price: Decimal
-    cost_price: Decimal
-    minimum_quantity: Decimal
+    sku: str = Field(min_length=1, max_length=50)
+    name: str = Field(min_length=1, max_length=150)
+    description: str | None = Field(default=None, max_length=255)
+    price: Decimal = Field(ge=0)
+    cost_price: Decimal = Field(default=Decimal('0.00'), ge=0)
+    minimum_quantity: Decimal = Field(default=Decimal('0.000'), ge=0)
     unit_of_measure: UnitOfMeasure
-    category_id: int
+    category_id: int = Field(gt=0)
 
 class ProductCreate(ProductBase):
-    quantity: Decimal
+    quantity: Decimal = Field(ge=0)
 
 class ProductUpdate(BaseModel):
-    name: str | None = None
-    description: str | None = None
-    price: Decimal | None = None
-    cost_price: Decimal | None = None
-    minimum_quantity: Decimal | None = None
-    category_id: str | None = None
+    sku: str | None = Field(default=None, min_length=1, max_length=50)
+    name: str | None = Field(default=None, min_length=1, max_length=150)
+    description: str | None = Field(default=None, max_length=255)
+    price: Decimal | None = Field(default=None, ge=0)
+    cost_price: Decimal | None = Field(default=None, ge=0)
+    minimum_quantity: Decimal | None = Field(default=None, ge=0)
+    category_id: str | None = Field(default=None, gt=0)
 
 class ProductResponse(ProductBase):
     id: int
