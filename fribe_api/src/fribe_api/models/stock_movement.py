@@ -44,7 +44,7 @@ class StockMovement(Base):
             "movement_type IN ('entry', 'exit')", name="ck_stock_movement_type"
         ),
         CheckConstraint(
-            "reason IN ('sale', 'purchase', 'inventory_adjustment', 'loss', 'customer_return', 'supplier_return', 'own_use', 'sale_cancellation')",
+            "reason IN ('sale', 'inventory_adjustment', 'own_use', 'sale_cancellation')",
             name="ck_stock_movement_reason",
         ),
         CheckConstraint(
