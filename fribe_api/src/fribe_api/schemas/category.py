@@ -4,6 +4,8 @@ from pydantic import BaseModel, ConfigDict, Field
 class CategoryBase(BaseModel):
     name: str = Field(min_length=3, max_length=80)
 
+    model_config = ConfigDict(str_strip_whitespace=True)
+
 
 class CategoryCreate(CategoryBase):
     pass

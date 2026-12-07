@@ -16,9 +16,7 @@ class SaleCreate(BaseModel):
         default=Decimal("0.00"), ge=0, max_digits=10, decimal_places=2
     )
     items: list[SaleItemCreate] = Field(min_length=1)
-    payments: list[SalePaymentCreate] = Field(
-        default_factory=list[SalePaymentCreate]
-    )
+    payments: list[SalePaymentCreate] = Field(default_factory=list)  # type: ignore
 
     @model_validator(mode="after")
     def validate_sale(self):

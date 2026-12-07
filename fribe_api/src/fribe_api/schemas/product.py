@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from fribe_api.models.product import UnitOfMeasure
 
@@ -20,9 +20,23 @@ class ProductBase(BaseModel):
     unit_of_measure: UnitOfMeasure
     category_id: int = Field(gt=0)
 
+    model_config = ConfigDict(str_strip_whitespace=True)
+
 
 class ProductCreate(ProductBase):
-    quantity: Decimal = Field(ge=0)
+    quantity: Decimal = Field(ge=0, max_digits=10, decimal_places=3)
+
+    @model_validator(mode="after")
+    def validate_quantity(self):
+        validate_unit_quantity(
+            self.unit_of_measure,
+            self.quantity,
+        )
+        validate_unit_quantity(
+            self.unit_of_measure,
+            self.minimum_quantity,
+        )
+        return self
 
 
 class ProductUpdate(BaseModel):
@@ -38,7 +52,9 @@ class ProductUpdate(BaseModel):
     minimum_quantity: Decimal | None = Field(
         default=None, ge=0, max_digits=10, decimal_places=3
     )
-    category_id: str | None = Field(default=None, gt=0)
+    category_id: int | None = Field(default=None, gt=0)
+
+    model_config = ConfigDict(str_strip_whitespace=True)
 
 
 class ProductResponse(ProductBase):
@@ -48,3 +64,13 @@ class ProductResponse(ProductBase):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+def validate_unit_quantity(
+    unit: UnitOfMeasure,
+    quantity: Decimal,
+) -> None:
+    if unit == UnitOfMeasure.UNIT and quantity != quantity.to_integral_value():
+        raise ValueError(
+            "Products measured in units cannot have fractional quantities."
+        )

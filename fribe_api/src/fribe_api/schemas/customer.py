@@ -6,6 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field
 class CustomerBase(BaseModel):
     name: str = Field(min_length=3, max_length=150)
 
+    model_config = ConfigDict(str_strip_whitespace=True)
+
 
 class CustomerCreate(CustomerBase):
     pass
