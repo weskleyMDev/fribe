@@ -11,7 +11,7 @@ class UnitOfWork:
     @property
     def session(self) -> AsyncSession:
         if self._session is None:
-            raise RuntimeError('UnitOfWork has not been initialized')
+            raise RuntimeError("UnitOfWork has not been initialized")
         return self._session
 
     async def __aenter__(self) -> "UnitOfWork":
@@ -24,7 +24,7 @@ class UnitOfWork:
             raise
         return self
 
-    async def __aexit__(self, exc_type, exc, tb): # type: ignore
+    async def __aexit__(self, exc_type, exc, tb):  # type: ignore
         session = self.session
         try:
             if exc_type is not None:
