@@ -22,6 +22,18 @@ class CategoryService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
+    @staticmethod
+    def _is_duplicate_name_error(exc: IntegrityError) -> bool:
+        original_error = exc.orig
+
+        sqlstate = getattr(original_error, 'sqlstate', None)
+        constraint = getattr(original_error, 'constraint_name', None)
+
+        if sqlstate == '23505' and constraint == 'categories_name_key':
+            return True
+
+        return False
+
     async def create(self, data: CategoryCreate) -> Category:
         category = Category(**data.model_dump())
 
@@ -30,9 +42,12 @@ class CategoryService:
         try:
             await self.session.flush()
         except IntegrityError as exc:
-            raise CategoryAlreadyExistsError(
-                "A category with this name already exists"
-            ) from exc
+            if self._is_duplicate_name_error(exc):
+                raise CategoryAlreadyExistsError(
+                    "A category with this name already exists"
+                ) from exc
+            raise
+
         return category
 
     async def get_by_id(self, category_id: int) -> Category:
@@ -59,21 +74,21 @@ class CategoryService:
 
         update_data = data.model_dump(exclude_unset=True)
 
-        if not update_data:
+        new_name = update_data.get('name')
+
+        if new_name is None or new_name == category.name:
             return category
 
-        if update_data.get("name") is None:
-            return category
-
-        for field, value in update_data.items():
-            setattr(category, field, value)
+        category.name = new_name
 
         try:
             await self.session.flush()
         except IntegrityError as exc:
-            raise CategoryAlreadyExistsError(
-                "A category with this name already exists"
-            ) from exc
+            if self._is_duplicate_name_error(exc):
+                raise CategoryAlreadyExistsError(
+                    "A category with this name already exists"
+                ) from exc
+            raise
 
         return category
 
@@ -85,6 +100,10 @@ class CategoryService:
         try:
             await self.session.flush()
         except IntegrityError as exc:
-            raise CategoryInUseError(
-                "It is not possible to delete a category that has associated products."
-            ) from exc
+            original_error = exc.orig
+            sqlstate = getattr(original_error, 'sqlstate', None)
+            if sqlstate == '23503':
+                raise CategoryInUseError(
+                    "It is not possible to delete a category that has associated products."
+                ) from exc
+            raise
