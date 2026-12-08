@@ -96,6 +96,12 @@ class Sale(Base):
             "payment_status = 'paid' OR customer_id IS NOT NULL",
             name="ck_sale_customer_required_for_debt",
         ),
+        CheckConstraint(
+            "(payment_status = 'pending' AND paid_amount = 0) OR "
+            "(payment_status = 'partial' AND paid_amount > 0 AND paid_amount < total) OR "
+            "(payment_status = 'paid' AND paid_amount = total)",
+            name="ck_sale_payment_status_consistency",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
