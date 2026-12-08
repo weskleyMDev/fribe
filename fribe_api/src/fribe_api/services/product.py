@@ -1,0 +1,159 @@
+from decimal import Decimal
+
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from fribe_api.models.category import Category
+from fribe_api.models.product import Product
+from fribe_api.schemas.product import ProductCreate, ProductUpdate
+
+class ProductNotFoundError(Exception):
+    """Raised when a product is not found"""
+
+class ProductAlreadyExistsError(Exception):
+    """Raised when a product SKU already exists"""
+
+class ProductCategoryNotFoundError(Exception):
+    """Raised when a product category is not found"""
+
+class ProductInUseError(Exception):
+    """Raised when a product has associated records"""
+
+class ProductService:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    @staticmethod
+    def _get_integrity_error_details(exc: IntegrityError) -> tuple[str | None, str | None]:
+        original_error = exc.orig
+
+        while original_error is not None:
+            sqlstate = getattr(original_error, 'sqlstate', None)
+            constraint = getattr(original_error, 'constraint_name', None)
+
+            if sqlstate is not None or constraint is not None:
+                return sqlstate, constraint
+
+            original_error = (
+                original_error.__cause__ or original_error.__context__
+            )
+        
+        return None, None
+
+    @classmethod
+    def _is_duplicate_sku_error(cls, exc: IntegrityError) -> bool:
+        sqlstate, constraint = cls._get_integrity_error_details(exc)
+
+        return (
+            sqlstate == '23505' and constraint == 'product_sku_key'
+        )
+
+    @classmethod
+    def _is_category_not_found_error(cls, exc: IntegrityError) -> bool:
+        sqlstate, constraint = cls._get_integrity_error_details(exc)
+
+        return (
+            sqlstate == '23503' and constraint == 'products_category_id_fkey'
+        )
+
+    @classmethod
+    def _is_product_in_use_error(cls, exc: IntegrityError) -> bool:
+        sqlstate, constraint = cls._get_integrity_error_details(exc)
+
+        return (
+            sqlstate == '23503' and constraint in {
+                'stock_movements_product_id_fkey',
+                'sale_items_product_id_fkey',
+            }
+        )
+
+    async def create(self, data: ProductCreate) -> Product:
+        category_result = await self.session.execute(select(Category.id).where(Category.id == data.category_id))
+
+        if category_result.scalar_one_or_none() is None:
+            raise ProductCategoryNotFoundError('Product category not found')
+
+        product = Product(**data.model_dump(), quantity=Decimal('0.000'))
+
+        self.session.add(product)
+
+        try:
+            await self.session.flush()
+        except IntegrityError as exc:
+            if self._is_duplicate_sku_error(exc):
+                raise ProductAlreadyExistsError('A product with this SKU already exists') from exc
+            if self._is_category_not_found_error(exc):
+                raise ProductCategoryNotFoundError('Product category not found') from exc
+            raise
+
+        return product
+
+    async def get_by_id(self, product_id: int) -> Product:
+        result = await self.session.execute(select(Product).where(Product.id == product_id))
+
+        product = result.scalar_one_or_none()
+
+        if product is None:
+            raise ProductNotFoundError('Product not found')
+
+        return product
+
+    async def get_by_sku(self, sku: str) -> Product:
+        result = await self.session.execute(select(Product). where(Product.sku == sku))
+
+        product = result.scalar_one_or_none()
+
+        if product is None:
+            raise ProductNotFoundError('Product not found')
+
+        return product
+
+    async def get_all(self) -> list[Product]:
+        result = await self.session.execute(select(Product).order_by(func.lower(Product.name)))
+
+        return list(result.scalars().all())
+
+    async def update(self, product_id: int, data: ProductUpdate) -> Product:
+        product = await self.get_by_id(product_id)
+
+        update_data = data.model_dump(exclude_unset=True)
+
+        if not update_data:
+            return product
+
+        new_category_id = update_data.get('category_id')
+
+        if (new_category_id is not None and new_category_id != product.category_id):
+            category_result = await self.session.execute(select(Category.id).where(Category.id == new_category_id))
+
+            if category_result.scalar_one_or_none() is None:
+                raise ProductCategoryNotFoundError('Product category not found')
+
+        for field, value in update_data.items():
+            setattr(product, field, value)
+
+        try: 
+            await self.session.flush()
+        except IntegrityError as exc:
+            if self._is_duplicate_sku_error(exc):
+                raise ProductAlreadyExistsError('A product with this SKU already exists') from exc
+            if self._is_category_not_found_error(exc):
+                raise ProductCategoryNotFoundError('Product category not found') from exc
+            raise
+
+        return product
+
+    async def delete(self, product_id: int) -> None:
+        product = await self.get_by_id(product_id)
+
+        try:
+            await self.session.delete(product)
+            await self.session.flush()
+        except IntegrityError as exc:
+            if self._is_product_in_use_error(exc):
+                raise ProductInUseError(
+                    'It is not possible to delete a product that has associated stock movements or sale items'
+                ) from exc
+
+            raise

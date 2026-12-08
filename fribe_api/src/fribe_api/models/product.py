@@ -18,6 +18,7 @@ from fribe_api.database.dependencies import Base
 
 if TYPE_CHECKING:
     from .category import Category
+    from .sale_item import SaleItem
     from .stock_movement import StockMovement
 
 
@@ -85,5 +86,9 @@ class Product(Base):
 
     category: Mapped["Category"] = relationship(back_populates="products")
     stock_movements: Mapped[list["StockMovement"]] = relationship(
-        back_populates="product"
+        back_populates="product", passive_deletes="all"
+    )
+    sale_items: Mapped[list["SaleItem"]] = relationship(
+        back_populates="product",
+        passive_deletes="all",
     )

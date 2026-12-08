@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from pydantic import ValidationError
@@ -190,7 +190,7 @@ async def test_delete_customer_with_sales(test_session_factory):
             paid_amount=Decimal("100.00"),
             status=SaleStatus.COMPLETED.value,
             payment_status=PaymentStatus.PAID.value,
-            completed_at=datetime.now(timezone.utc),
+            completed_at=datetime.now(UTC),
             user_id=user.id,
             customer_id=customer_id,
         )
@@ -210,4 +210,3 @@ async def test_delete_customer_with_sales(test_session_factory):
         saved_customer = await service.get_by_id(customer_id)
 
         assert saved_customer.name == "Cliente Com Venda"
-
