@@ -58,6 +58,11 @@ class StockMovement(Base):
         Index(
             "ix_stock_movement_type_created_at", "movement_type", "created_at"
         ),
+        Index(
+            "ix_stock_movement_product_created_at",
+            "product_id",
+            "created_at",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

@@ -7,7 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from fribe_api.models.category import Category
 from fribe_api.models.product import Product
 from fribe_api.models.stock_movement import StockMovement
-from fribe_api.schemas.product import ProductCreate, ProductUpdate
+from fribe_api.schemas.product import (
+    ProductCreate,
+    ProductUpdate,
+    validate_unit_quantity,
+)
 
 
 class ProductNotFoundError(Exception):
@@ -190,6 +194,12 @@ class ProductService:
                 raise ProductCategoryNotFoundError(
                     "Product category not found"
                 )
+
+        new_minimum_quantity = update_data.get(
+            "minimum_quantity", product.minimum_quantity
+        )
+
+        validate_unit_quantity(product.unit_of_measure, new_minimum_quantity)
 
         for field, value in update_data.items():
             setattr(product, field, value)
