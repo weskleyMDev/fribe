@@ -54,8 +54,12 @@ class StockMovementService:
             raise StockMovementProductNotFoundError("Product not found")
 
         validate_unit_quantity(product.unit_of_measure, data.quantity)
+        movement_type = MovementType(data.movement_type)
 
-        if data.movement_type == MovementType.EXIT:
+        if movement_type == MovementType.ENTRY:
+            product.quantity += data.quantity
+
+        elif movement_type == MovementType.EXIT:
             if product.quantity < data.quantity:
                 raise InsufficientStockError(
                     "Insufficient stock for this movement"
@@ -68,9 +72,9 @@ class StockMovementService:
         movement = StockMovement(
             product_id=data.product_id,
             user_id=user_id,
-            movement_type=data.movement_type,
+            movement_type=data.movement_type.value,
             quantity=data.quantity,
-            reason=data.reason,
+            reason=data.reason.value,
         )
 
         self.session.add(movement)
