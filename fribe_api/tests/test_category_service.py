@@ -82,7 +82,6 @@ async def test_duplicate_category(test_session_factory):
 
             await service.create(CategoryCreate(name="Bebidas"))
 
-    # Verifica se uma nova transação continua funcionando.
     async with UnitOfWork(test_session_factory) as uow:
         service = CategoryService(uow.session)
 
@@ -154,7 +153,6 @@ async def test_delete_category_with_products(test_session_factory):
 
             await service.delete(category_id)
 
-    # Confirma que a categoria continua existindo.
     async with UnitOfWork(test_session_factory) as uow:
         service = CategoryService(uow.session)
 
