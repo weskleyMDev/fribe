@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from .role import RoleResponse
 
@@ -19,6 +19,13 @@ class UserUpdate(BaseModel):
     password: str | None = Field(default=None, min_length=8, max_length=255)
 
     model_config = ConfigDict(str_strip_whitespace=True)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("User name cannot be null")
+        return value
 
 
 class UserResponse(BaseModel):
