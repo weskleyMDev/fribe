@@ -128,4 +128,3 @@ def product_kg_data(category_id: int):
         unit_of_measure=UnitOfMeasure.KG,
         category_id=category_id,
     )
-
