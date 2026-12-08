@@ -1,7 +1,12 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+)
 
 from fribe_api.models.product import UnitOfMeasure
 
@@ -24,19 +29,7 @@ class ProductBase(BaseModel):
 
 
 class ProductCreate(ProductBase):
-    quantity: Decimal = Field(ge=0, max_digits=10, decimal_places=3)
-
-    @model_validator(mode="after")
-    def validate_quantity(self):
-        validate_unit_quantity(
-            self.unit_of_measure,
-            self.quantity,
-        )
-        validate_unit_quantity(
-            self.unit_of_measure,
-            self.minimum_quantity,
-        )
-        return self
+    pass
 
 
 class ProductUpdate(BaseModel):
@@ -55,6 +48,48 @@ class ProductUpdate(BaseModel):
     category_id: int | None = Field(default=None, gt=0)
 
     model_config = ConfigDict(str_strip_whitespace=True)
+
+    @field_validator("sku")
+    @classmethod
+    def validate_sku(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("Product sku cannot be null")
+        return value
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("Product name cannot be null")
+        return value
+
+    @field_validator("price")
+    @classmethod
+    def validate_price(cls, value: int | None) -> int:
+        if value is None:
+            raise ValueError("Product price cannot be null")
+        return value
+
+    @field_validator("cost_price")
+    @classmethod
+    def validate_cost_price(cls, value: int | None) -> int:
+        if value is None:
+            raise ValueError("Product cost price cannot be null")
+        return value
+
+    @field_validator("minimum_quantity")
+    @classmethod
+    def validate_minimum_quantity(cls, value: int | None) -> int:
+        if value is None:
+            raise ValueError("Product minimum quantity cannot be null")
+        return value
+
+    @field_validator("category_id")
+    @classmethod
+    def validate_category_id(cls, value: int | None) -> int:
+        if value is None:
+            raise ValueError("Product category cannot be null")
+        return value
 
 
 class ProductResponse(ProductBase):
