@@ -114,3 +114,18 @@ def product_data(category_id: int):
         unit_of_measure=UnitOfMeasure.UNIT,
         category_id=category_id,
     )
+
+
+@pytest.fixture
+def product_kg_data(category_id: int):
+    return ProductCreate(
+        sku="PROD-KG-001",
+        name="Produto em Quilogramas",
+        description="Produto com quantidade fracionada",
+        price=Decimal("15.00"),
+        cost_price=Decimal("8.00"),
+        minimum_quantity=Decimal("2.000"),
+        unit_of_measure=UnitOfMeasure.KG,
+        category_id=category_id,
+    )
+

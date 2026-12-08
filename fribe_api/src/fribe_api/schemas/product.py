@@ -102,7 +102,7 @@ class ProductResponse(ProductBase):
 
 
 def validate_unit_quantity(
-    unit: UnitOfMeasure,
+    unit: str,
     quantity: Decimal,
 ) -> None:
     if unit == UnitOfMeasure.UNIT and quantity != quantity.to_integral_value():
