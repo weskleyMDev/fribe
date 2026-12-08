@@ -19,4 +19,6 @@ class Customer(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-    sales: Mapped[list["Sale"]] = relationship(back_populates="customer")
+    sales: Mapped[list["Sale"]] = relationship(
+        back_populates="customer", passive_deletes="all"
+    )
