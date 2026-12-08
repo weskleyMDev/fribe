@@ -1,11 +1,25 @@
+from decimal import Decimal
+import uuid
+
+import pytest
 import pytest_asyncio
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import (
+    AsyncConnection,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
 
+from fribe_api.core.secutiry import hash_password
 from fribe_api.database.settings import settings
+from fribe_api.infrastructure.unit_of_work import UnitOfWork
+from fribe_api.models.product import UnitOfMeasure
+from fribe_api.models.role import Role, RoleType
+from fribe_api.models.user import User
+from fribe_api.schemas.category import CategoryCreate
+from fribe_api.schemas.product import ProductCreate
+from fribe_api.services.category import CategoryService
 
 
 @pytest_asyncio.fixture
@@ -28,11 +42,75 @@ async def test_connection():
 
 
 @pytest_asyncio.fixture
-async def test_session_factory(test_connection):
+async def test_session_factory(test_connection: AsyncConnection):
     return async_sessionmaker(
         bind=test_connection,
         class_=AsyncSession,
         autoflush=False,
         expire_on_commit=False,
         join_transaction_mode="create_savepoint",
+    )
+
+
+@pytest_asyncio.fixture
+async def category_id(
+    test_session_factory: async_sessionmaker[AsyncSession],
+) -> int:
+    async with UnitOfWork(test_session_factory) as uow:
+        service = CategoryService(uow.session)
+        category = await service.create(CategoryCreate(name="Categoria Teste"))
+        return category.id
+
+
+@pytest_asyncio.fixture
+async def second_category_id(
+    test_session_factory: async_sessionmaker[AsyncSession],
+):
+    async with UnitOfWork(test_session_factory) as uow:
+        service = CategoryService(uow.session)
+        category = await service.create(CategoryCreate(name="Outra Categoria"))
+        return category.id
+
+
+@pytest_asyncio.fixture
+async def test_user_id(test_session_factory: async_sessionmaker[AsyncSession]):
+    async with UnitOfWork(test_session_factory) as uow:
+        result = await uow.session.execute(
+            select(Role.id).where(Role.name == RoleType.USER.value)
+        )
+        role_id = result.scalar_one_or_none()
+
+        if role_id is None:
+            role = Role(
+                name=RoleType.USER.value,
+                description="Usuário comum",
+            )
+            uow.session.add(role)
+            await uow.session.flush()
+            role_id = role.id
+
+        user = User(
+            name="Usuário Teste",
+            email=f"teste-{uuid.uuid4().hex}@example.com",
+            password=hash_password("TestPassword123"),
+            role_id=role_id,
+        )
+
+        uow.session.add(user)
+        await uow.session.flush()
+
+        return user.id
+
+
+@pytest.fixture
+def product_data(category_id: int):
+    return ProductCreate(
+        sku="PROD-001",
+        name="Produto Teste",
+        description="Descrição do produto",
+        price=Decimal("15.00"),
+        cost_price=Decimal("8.00"),
+        minimum_quantity=Decimal("2.000"),
+        unit_of_measure=UnitOfMeasure.UNIT,
+        category_id=category_id,
     )
