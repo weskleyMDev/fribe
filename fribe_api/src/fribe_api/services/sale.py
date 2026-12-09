@@ -357,3 +357,28 @@ class SaleService:
         )
 
         return list(result.scalars().all())
+
+    
+    async def get_by_customer(self, customer_id: int) -> list[Sale]:
+        customer_exists = await self.session.scalar(
+            select(Customer.id).where(Customer.id == customer_id)
+        )
+
+        if customer_exists is None:
+            raise SaleCustomerNotFoundError("Customer not found")
+
+        result = await self.session.execute(
+            select(Sale)
+            .where(Sale.customer_id == customer_id)
+            .options(
+                selectinload(Sale.items),
+                selectinload(Sale.payments),
+            )
+            .order_by(
+                desc(Sale.created_at),
+                desc(Sale.id),
+            )
+        )
+
+        return list(result.scalars().all())
+
