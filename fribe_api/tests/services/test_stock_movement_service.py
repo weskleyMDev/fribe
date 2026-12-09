@@ -1,14 +1,20 @@
-
 from decimal import Decimal
 
-import pytest
 from pydantic import ValidationError
+import pytest
 
 from fribe_api.infrastructure.unit_of_work import UnitOfWork
 from fribe_api.models.stock_movement import MovementReason, MovementType
 from fribe_api.schemas.stock_movement import StockMovementCreate
 from fribe_api.services.product import ProductService
-from fribe_api.services.stock_movement import InsufficientStockError, StockMovementNotFoundError, StockMovementProductNotFoundError, StockMovementService
+from fribe_api.services.stock_movement import (
+    InsufficientStockError,
+    StockMovementNotFoundError,
+    StockMovementProductNotFoundError,
+    StockMovementService,
+)
+
+MIN_LEN = 2
 
 
 @pytest.mark.asyncio
@@ -269,7 +275,7 @@ async def test_get_stock_movements_by_product(
 
         movements = await service.get_by_product(product_id)
 
-        assert len(movements) == 2
+        assert len(movements) == MIN_LEN
         assert movements[0].movement_type == MovementType.EXIT
         assert movements[1].movement_type == MovementType.ENTRY
 
@@ -323,7 +329,7 @@ async def test_get_all_stock_movements(
 
         movements = await service.get_all()
 
-        assert len(movements) == 2
+        assert len(movements) == MIN_LEN
         assert movements[0].movement_type == MovementType.EXIT
         assert movements[1].movement_type == MovementType.ENTRY
 
