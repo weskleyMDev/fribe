@@ -289,12 +289,12 @@ class SaleService:
         }
 
         for item in sale_items:
-            product = products.get(item.product_id)
-
-            if product is None:
+            if item.product_id not in products:
                 raise SaleProductNotFoundError(
                     f'Product {item.product_id} not found'
                 )
+        for item in sale_items:
+            product = products[item.product_id]
 
             product.quantity += item.quantity
 
