@@ -16,7 +16,7 @@ async def get_uow() -> AsyncGenerator[UnitOfWork]:
         yield uow
 
 
-UnitOfWorkDep = Annotated[UnitOfWork, Depends(get_uow)]
+UnitOfWorkDep = Annotated[UnitOfWork, Depends(get_uow, scope="function")]
 
 
 def get_category_service(uow: UnitOfWorkDep) -> CategoryService:

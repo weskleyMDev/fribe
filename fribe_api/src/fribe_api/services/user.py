@@ -4,53 +4,57 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from fribe_api.core.exceptions.user import (
+    AdminRoleNotFoundError,
+    CannotDeleteAdminError,
+    InvalidCurrentPasswordError,
+    UserAlreadyExistsError,
+    UserByEmailNotFoundError,
+    UserByIdNotFoundError,
+    UserInUseError,
+    UserRoleNotFoundError,
+)
 from fribe_api.core.secutiry import hash_password, verify_password
 from fribe_api.models.role import Role, RoleType
 from fribe_api.models.user import User
 from fribe_api.schemas.user import UserCreate, UserPasswordUpdate, UserUpdate
 
 
-class UserNotFoundError(Exception):
-    """Raised when a user is not found"""
-
-
-class UserAlreadyExistsError(Exception):
-    """Raised when a user already exists"""
-
-
-class InvalidCurrentPasswordError(Exception):
-    """Raised when the current password is incorrect"""
-
-
-class UserInUseError(Exception):
-    """Raised when a user cannot be deleted"""
-
-
-class AdminRoleNotFoundError(Exception):
-    """Raised when the admin role does not exist"""
-
-
 class UserService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def create(self, data: UserCreate, role_id: int) -> User:
+    async def create(self, data: UserCreate) -> User:
         result = await self.session.execute(
             select(User).where(User.email == data.email)
         )
 
         if result.scalar_one_or_none() is not None:
-            raise UserAlreadyExistsError("Email already registered")
+            raise UserAlreadyExistsError
+
+        role = await self.session.execute(
+            select(Role.id).where(Role.name == RoleType.USER)
+        )
+
+        user_role_id = role.scalar_one_or_none()
+
+        if user_role_id is None:
+            raise UserRoleNotFoundError
 
         user = User(
             name=data.name,
             email=data.email,
             password=hash_password(data.password),
-            role_id=role_id,
+            role_id=user_role_id,
         )
 
         self.session.add(user)
         await self.session.flush()
+
+        await self.session.refresh(
+            user,
+            attribute_names=["role"],
+        )
 
         return user
 
@@ -64,7 +68,7 @@ class UserService:
         user = result.scalar_one_or_none()
 
         if user is None:
-            raise UserNotFoundError("User not found")
+            raise UserByIdNotFoundError(user_id)
 
         return user
 
@@ -76,7 +80,7 @@ class UserService:
         user = result.scalar_one_or_none()
 
         if user is None:
-            raise UserNotFoundError("User not found")
+            raise UserByEmailNotFoundError(email)
 
         return user
 
@@ -84,6 +88,7 @@ class UserService:
         result = await self.session.execute(
             select(User)
             .options(selectinload(User.role))
+            .where(User.role.has(Role.name != RoleType.ADMIN))
             .order_by(func.lower(User.name), User.name)
         )
 
@@ -112,7 +117,7 @@ class UserService:
             )
 
             if result.scalar_one_or_none() is not None:
-                raise UserAlreadyExistsError("Email already registered")
+                raise UserAlreadyExistsError
 
         for field, value in update_data.items():
             setattr(user, field, value)
@@ -129,7 +134,7 @@ class UserService:
         user = await self.get_by_id(user_id)
 
         if not verify_password(data.old_password, user.password):
-            raise InvalidCurrentPasswordError("Current password is incorrect")
+            raise InvalidCurrentPasswordError
 
         user.password = hash_password(data.new_password)
 
@@ -138,14 +143,15 @@ class UserService:
     async def delete(self, user_id: int) -> None:
         user = await self.get_by_id(user_id)
 
+        if user.role.name == RoleType.ADMIN:
+            raise CannotDeleteAdminError
+
         try:
             await self.session.delete(user)
             await self.session.flush()
 
         except IntegrityError as exc:
-            raise UserInUseError(
-                "It is not possible to delete a user with associated records"
-            ) from exc
+            raise UserInUseError from exc
 
     async def set_default_admin(self, data: UserCreate) -> None:
         result = await self.session.execute(
@@ -155,7 +161,7 @@ class UserService:
         admin_role_id = result.scalar_one_or_none()
 
         if admin_role_id is None:
-            raise AdminRoleNotFoundError("Admin role not found")
+            raise AdminRoleNotFoundError
 
         result = await self.session.execute(
             select(User).where(User.email == data.email)
@@ -165,7 +171,7 @@ class UserService:
 
         if existing_user is not None:
             if existing_user.role_id != admin_role_id:
-                raise UserAlreadyExistsError("Email already in use")
+                raise UserAlreadyExistsError
             return
 
         statement = (

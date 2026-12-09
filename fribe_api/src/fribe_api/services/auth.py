@@ -1,5 +1,5 @@
-from fribe_api.api.dependencies import UserServiceDep
 from fribe_api.core.secutiry import create_access_token, verify_password
+from fribe_api.services.user import UserService
 
 
 class InvalidCredentialsError(Exception):
@@ -7,7 +7,7 @@ class InvalidCredentialsError(Exception):
 
 
 class AuthenticateUser:
-    def __init__(self, user_service: UserServiceDep) -> None:
+    def __init__(self, user_service: UserService) -> None:
         self.user_service = user_service
 
     async def authenticate_user(self, email: str, password: str) -> str:
