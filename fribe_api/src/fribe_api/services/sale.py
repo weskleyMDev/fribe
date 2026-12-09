@@ -157,8 +157,27 @@ class SaleService:
 
         gross_total = _money(gross_total)
 
+        if data.discount_type == DiscountType.NONE:
+            discount_value = ZERO
+
+        elif data.discount_type == DiscountType.PERCENT_3:
+            discount_value = Decimal("3.00")
+
+        elif data.discount_type == DiscountType.PERCENT_5:
+            discount_value = Decimal("5.00")
+
+        elif data.discount_type == DiscountType.FIXED:
+            if data.fixed_discount is None:
+                raise InvalidSaleError("Fixed discount is required")
+            discount_value = data.fixed_discount
+
+        else:
+            raise InvalidSaleError("Invalid discount type")
+
         discount_value, discount_amount = self._calculate_discount(
-            data.discount_type, data.discount_value, gross_total
+            data.discount_type,
+            discount_value,
+            gross_total,
         )
 
         total = _money(gross_total - discount_amount)
@@ -166,6 +185,11 @@ class SaleService:
         paid_amount = _money(
             sum((payment.amount for payment in data.payments), ZERO)
         )
+
+        if paid_amount > total:
+            raise InvalidSaleError(
+                "Payments cannot exceed the sale total"
+            )
 
         remaining_amount = total - paid_amount
 
@@ -237,6 +261,66 @@ class SaleService:
             select(Sale)
             .where(Sale.id == sale.id)
             .options(selectinload(Sale.items), selectinload(Sale.payments))
+        )
+
+        return result.scalar_one()
+
+    async def cancel(self, sale_id: int, user_id: int) -> Sale:
+        result = await self.session.execute(select(Sale).where(Sale.id == sale_id).with_for_update())
+
+        sale = result.scalar_one_or_none()
+
+        if sale is None:
+            raise SaleNotFoundError('Sale not found')
+
+        if sale.status == SaleStatus.CANCELLED.value:
+            raise SaleAlreadyCancelledError('Sale has already been cancelled')
+
+        result = await self.session.execute(select(SaleItem).where(SaleItem.sale_id == sale_id).order_by(SaleItem.product_id))
+
+        sale_items = result.scalars().all()
+
+        product_ids = sorted(item.product_id for item in sale_items)
+
+        result = await self.session.execute(select(Product).where(Product.id.in_(product_ids)).order_by(Product.id).with_for_update())
+
+        products = {
+            product.id: product for product in result.scalars().all()
+        }
+
+        for item in sale_items:
+            product = products.get(item.product_id)
+
+            if product is None:
+                raise SaleProductNotFoundError(
+                    f'Product {item.product_id} not found'
+                )
+
+            product.quantity += item.quantity
+
+            movement = StockMovement(
+                movement_type=MovementType.ENTRY.value,
+                quantity=item.quantity,
+                reason=MovementReason.SALE_CANCELLATION.value,
+                product_id=product.id,
+                user_id=user_id,
+                sale_id=sale.id
+            )
+
+            self.session.add(movement)
+
+        sale.status = SaleStatus.CANCELLED.value
+        sale.cancelled_at = datetime.now(UTC)
+
+        await self.session.flush()
+
+        result = await self.session.execute(
+            select(Sale)
+            .where(Sale.id == sale.id)
+            .options(
+                selectinload(Sale.items),
+                selectinload(Sale.payments)
+            )
         )
 
         return result.scalar_one()
