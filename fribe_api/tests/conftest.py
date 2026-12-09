@@ -175,3 +175,18 @@ async def customer_id(
         )
 
         return customer.id
+
+@pytest_asyncio.fixture
+async def second_customer_id(
+    test_session_factory: async_sessionmaker[AsyncSession],
+) -> int:
+    async with UnitOfWork(test_session_factory) as uow:
+        service = CustomerService(uow.session)
+
+        customer = await service.create(
+            CustomerCreate(
+                name="Cliente Teste 2",
+            )
+        )
+
+        return customer.id
