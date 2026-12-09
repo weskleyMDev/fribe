@@ -6,10 +6,10 @@ from fastapi.security import OAuth2PasswordBearer
 import jwt
 
 from fribe_api.api.dependencies import UserServiceDep
+from fribe_api.core.exceptions.user import UserByIdNotFoundError
 from fribe_api.core.secutiry import decode_access_token
 from fribe_api.models.role import RoleType
 from fribe_api.models.user import User
-from fribe_api.services.user import UserNotFoundError
 
 MAX_INT = 2_147_483_647
 
@@ -46,7 +46,7 @@ async def get_current_user(
         jwt.InvalidTokenError,
         ValueError,
         TypeError,
-        UserNotFoundError,
+        UserByIdNotFoundError,
     ) as err:
         raise credentials_exception from err
 

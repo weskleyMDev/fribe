@@ -1,10 +1,13 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
+from fribe_api.core.exceptions.base import BaseError
 from fribe_api.database.dependencies import AsyncSessionLocal, engine
 from fribe_api.database.settings import settings
 from fribe_api.infrastructure.unit_of_work import UnitOfWork
+from fribe_api.routes.admin.user import router as admin_user_router
 from fribe_api.routes.auth import router as login_router
 from fribe_api.routes.user import router as user_router
 from fribe_api.schemas.user import UserCreate
@@ -33,3 +36,16 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Fribe API", lifespan=lifespan)
 app.include_router(login_router)
 app.include_router(user_router)
+app.include_router(admin_user_router)
+
+
+@app.exception_handler(BaseError)
+async def app_error_handler(request: Request, exc: BaseError):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error": exc.error_code,
+            "message": exc.message,
+            "path": request.url.path,
+        },
+    )

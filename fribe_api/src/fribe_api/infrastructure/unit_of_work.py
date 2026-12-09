@@ -32,7 +32,7 @@ class UnitOfWork:
             else:
                 try:
                     await session.commit()
-                except Exception:
+                except BaseException:
                     await session.rollback()
                     raise
         finally:
