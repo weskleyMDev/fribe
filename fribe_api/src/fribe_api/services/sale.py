@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -104,7 +104,7 @@ class SaleService:
 
         return PaymentStatus.PARTIAL
 
-    async def create(self, data: SaleCreate, user_id: int) -> Sale:
+    async def create(self, data: SaleCreate, user_id: int) -> Sale:  # noqa: PLR0912
         if data.customer_id is not None:
             customer_exists = await self.session.scalar(
                 select(Customer.id).where(Customer.id == data.customer_id)
@@ -187,9 +187,7 @@ class SaleService:
         )
 
         if paid_amount > total:
-            raise InvalidSaleError(
-                "Payments cannot exceed the sale total"
-            )
+            raise InvalidSaleError("Payments cannot exceed the sale total")
 
         remaining_amount = total - paid_amount
 
@@ -266,32 +264,41 @@ class SaleService:
         return result.scalar_one()
 
     async def cancel(self, sale_id: int, user_id: int) -> Sale:
-        result = await self.session.execute(select(Sale).where(Sale.id == sale_id).with_for_update())
+        result = await self.session.execute(
+            select(Sale).where(Sale.id == sale_id).with_for_update()
+        )
 
         sale = result.scalar_one_or_none()
 
         if sale is None:
-            raise SaleNotFoundError('Sale not found')
+            raise SaleNotFoundError("Sale not found")
 
         if sale.status == SaleStatus.CANCELLED.value:
-            raise SaleAlreadyCancelledError('Sale has already been cancelled')
+            raise SaleAlreadyCancelledError("Sale has already been cancelled")
 
-        result = await self.session.execute(select(SaleItem).where(SaleItem.sale_id == sale_id).order_by(SaleItem.product_id))
+        result = await self.session.execute(
+            select(SaleItem)
+            .where(SaleItem.sale_id == sale_id)
+            .order_by(SaleItem.product_id)
+        )
 
         sale_items = result.scalars().all()
 
         product_ids = sorted(item.product_id for item in sale_items)
 
-        result = await self.session.execute(select(Product).where(Product.id.in_(product_ids)).order_by(Product.id).with_for_update())
+        result = await self.session.execute(
+            select(Product)
+            .where(Product.id.in_(product_ids))
+            .order_by(Product.id)
+            .with_for_update()
+        )
 
-        products = {
-            product.id: product for product in result.scalars().all()
-        }
+        products = {product.id: product for product in result.scalars().all()}
 
         for item in sale_items:
             if item.product_id not in products:
                 raise SaleProductNotFoundError(
-                    f'Product {item.product_id} not found'
+                    f"Product {item.product_id} not found"
                 )
         for item in sale_items:
             product = products[item.product_id]
@@ -304,7 +311,7 @@ class SaleService:
                 reason=MovementReason.SALE_CANCELLATION.value,
                 product_id=product.id,
                 user_id=user_id,
-                sale_id=sale.id
+                sale_id=sale.id,
             )
 
             self.session.add(movement)
@@ -317,10 +324,7 @@ class SaleService:
         result = await self.session.execute(
             select(Sale)
             .where(Sale.id == sale.id)
-            .options(
-                selectinload(Sale.items),
-                selectinload(Sale.payments)
-            )
+            .options(selectinload(Sale.items), selectinload(Sale.payments))
         )
 
         return result.scalar_one()
@@ -329,15 +333,27 @@ class SaleService:
         result = await self.session.execute(
             select(Sale)
             .where(Sale.id == sale_id)
-            .options(
-                selectinload(Sale.items),
-                selectinload(Sale.payments)
-            )
+            .options(selectinload(Sale.items), selectinload(Sale.payments))
         )
 
         sale = result.scalar_one_or_none()
 
         if sale is None:
-            raise SaleNotFoundError('Sale not found')
+            raise SaleNotFoundError("Sale not found")
 
         return sale
+
+    async def get_all(self) -> list[Sale]:
+        result = await self.session.execute(
+            select(Sale)
+            .options(
+                selectinload(Sale.items),
+                selectinload(Sale.payments),
+            )
+            .order_by(
+                desc(Sale.created_at),
+                desc(Sale.id),
+            )
+        )
+
+        return list(result.scalars().all())

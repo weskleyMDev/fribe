@@ -160,6 +160,7 @@ def product_kg_data(category_id: int):
         category_id=category_id,
     )
 
+
 @pytest_asyncio.fixture
 async def customer_id(
     test_session_factory: async_sessionmaker[AsyncSession],

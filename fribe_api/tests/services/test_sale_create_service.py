@@ -1,4 +1,3 @@
-
 from decimal import Decimal
 
 from pydantic import ValidationError
@@ -29,6 +28,7 @@ from fribe_api.services.stock_movement import StockMovementService
 
 MIN_LEN = 2
 
+
 @pytest.mark.asyncio
 async def test_create_sale(
     test_session_factory,
@@ -38,9 +38,7 @@ async def test_create_sale(
 ):
     # Arrange: create product.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).create(
-            product_data
-        )
+        product = await ProductService(uow.session).create(product_data)
         product_id = product.id
 
     # Arrange: add initial stock.
@@ -97,19 +95,21 @@ async def test_create_sale(
 
     # Assert: verify persisted stock and movement.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).get_by_id(
-            product_id
-        )
+        product = await ProductService(uow.session).get_by_id(product_id)
 
         assert product.quantity == Decimal("8.000")
 
         movements = (
-            await uow.session.execute(
-                select(StockMovement).where(
-                    StockMovement.sale_id == sale_id
+            (
+                await uow.session.execute(
+                    select(StockMovement).where(
+                        StockMovement.sale_id == sale_id
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         assert len(movements) == 1
         assert movements[0].movement_type == MovementType.EXIT.value
@@ -187,19 +187,19 @@ async def test_create_fully_paid_sale(
 
     # Assert: verify persisted payment and stock.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).get_by_id(
-            product_id
-        )
+        product = await ProductService(uow.session).get_by_id(product_id)
 
         assert product.quantity == Decimal("8.000")
 
         payments = (
-            await uow.session.execute(
-                select(SalePayment).where(
-                    SalePayment.sale_id == sale_id
+            (
+                await uow.session.execute(
+                    select(SalePayment).where(SalePayment.sale_id == sale_id)
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         assert len(payments) == 1
         assert payments[0].amount == Decimal("30.00")
@@ -408,7 +408,6 @@ async def test_create_sale_with_fixed_discount(
         assert sale.total == Decimal("25.00")
         assert sale.paid_amount == Decimal("0.00")
         assert sale.remaining_amount == Decimal("25.00")
-
 
 
 @pytest.mark.asyncio
@@ -798,11 +797,10 @@ async def test_create_sale_with_insufficient_stock(
 
         assert product.quantity == Decimal("1.000")
 
-        sale_count = await uow.session.scalar(
-            select(func.count(Sale.id))
-        )
+        sale_count = await uow.session.scalar(select(func.count(Sale.id)))
 
         assert sale_count == 0
+
 
 @pytest.mark.asyncio
 async def test_create_sale_with_nonexistent_product(
@@ -826,6 +824,7 @@ async def test_create_sale_with_nonexistent_product(
                 ),
                 user_id=test_user_id,
             )
+
 
 @pytest.mark.asyncio
 async def test_create_sale_with_nonexistent_customer(
@@ -865,6 +864,7 @@ async def test_create_sale_with_nonexistent_customer(
                 user_id=test_user_id,
             )
 
+
 @pytest.mark.asyncio
 async def test_create_sale_with_fractional_quantity_for_unit_product(
     test_session_factory,
@@ -903,6 +903,7 @@ async def test_create_sale_with_fractional_quantity_for_unit_product(
                 ),
                 user_id=test_user_id,
             )
+
 
 @pytest.mark.asyncio
 async def test_create_sale_with_fractional_quantity_for_kg_product(
@@ -946,6 +947,7 @@ async def test_create_sale_with_fractional_quantity_for_kg_product(
         assert sale.items[0].unit_of_measure == "kg"
         assert sale.items[0].subtotal == Decimal("22.50")
 
+
 @pytest.mark.asyncio
 async def test_create_sale_with_duplicate_products(
     test_session_factory,
@@ -970,6 +972,7 @@ async def test_create_sale_with_duplicate_products(
                     ),
                 ],
             )
+
 
 @pytest.mark.asyncio
 async def test_create_sale_with_fixed_discount_equal_to_gross_total(
@@ -1018,6 +1021,7 @@ async def test_create_sale_with_fixed_discount_equal_to_gross_total(
         assert sale.remaining_amount == Decimal("0.00")
         assert sale.payment_status == PaymentStatus.PAID
 
+
 @pytest.mark.asyncio
 async def test_create_sale_with_3_percent_discount_rounding(
     test_session_factory,
@@ -1061,6 +1065,7 @@ async def test_create_sale_with_3_percent_discount_rounding(
         assert sale.discount_amount == Decimal("0.45")
         assert sale.total == Decimal("14.55")
 
+
 def test_create_sale_with_zero_quantity(
     product_data,
     category_id,
@@ -1075,6 +1080,7 @@ def test_create_sale_with_zero_quantity(
             ],
         )
 
+
 def test_create_sale_with_negative_quantity():
     with pytest.raises(ValidationError):
         SaleCreate(
@@ -1086,11 +1092,13 @@ def test_create_sale_with_negative_quantity():
             ],
         )
 
+
 def test_create_sale_without_items():
     with pytest.raises(ValidationError):
         SaleCreate(
             items=[],
         )
+
 
 def test_create_sale_with_zero_fixed_discount():
     with pytest.raises(ValidationError):
@@ -1104,6 +1112,7 @@ def test_create_sale_with_zero_fixed_discount():
                 )
             ],
         )
+
 
 def test_create_sale_with_invalid_percent_discount_value():
     with pytest.raises(ValidationError):

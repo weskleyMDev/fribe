@@ -1,4 +1,3 @@
-
 from datetime import UTC, datetime
 from decimal import Decimal
 from unittest.mock import patch
@@ -32,6 +31,7 @@ from fribe_api.services.stock_movement import StockMovementService
 MIN_LEN = 2
 COUNTER = 3
 
+
 @pytest.mark.asyncio
 async def test_cancel_sale(
     test_session_factory,
@@ -41,9 +41,7 @@ async def test_cancel_sale(
 ):
     # Arrange: create product.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).create(
-            product_data
-        )
+        product = await ProductService(uow.session).create(product_data)
         product_id = product.id
 
     # Arrange: add initial stock.
@@ -89,33 +87,33 @@ async def test_cancel_sale(
 
     # Assert: verify restored stock.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).get_by_id(
-            product_id
-        )
+        product = await ProductService(uow.session).get_by_id(product_id)
 
         assert product.quantity == Decimal("10.000")
 
         movements = (
-            await uow.session.execute(
-                select(StockMovement).where(
-                    StockMovement.sale_id == sale_id
+            (
+                await uow.session.execute(
+                    select(StockMovement).where(
+                        StockMovement.sale_id == sale_id
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         assert len(movements) == MIN_LEN
 
         cancellation_movement = [
             movement
             for movement in movements
-            if movement.reason
-            == MovementReason.SALE_CANCELLATION.value
+            if movement.reason == MovementReason.SALE_CANCELLATION.value
         ]
 
         assert len(cancellation_movement) == 1
         assert (
-            cancellation_movement[0].movement_type
-            == MovementType.ENTRY.value
+            cancellation_movement[0].movement_type == MovementType.ENTRY.value
         )
         assert cancellation_movement[0].quantity == Decimal("2.000")
 
@@ -129,9 +127,7 @@ async def test_cancel_sale_twice(
 ):
     # Arrange: create product.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).create(
-            product_data
-        )
+        product = await ProductService(uow.session).create(product_data)
         product_id = product.id
 
     # Arrange: add initial stock.
@@ -164,23 +160,17 @@ async def test_cancel_sale_twice(
 
     # First cancellation.
     async with UnitOfWork(test_session_factory) as uow:
-        sale = await SaleService(uow.session).cancel(
-            sale_id, test_user_id
-        )
+        sale = await SaleService(uow.session).cancel(sale_id, test_user_id)
         first_cancelled_at = sale.cancelled_at
 
     # Second cancellation must fail.
     with pytest.raises(SaleAlreadyCancelledError):
         async with UnitOfWork(test_session_factory) as uow:
-            await SaleService(uow.session).cancel(
-                sale_id, test_user_id
-            )
+            await SaleService(uow.session).cancel(sale_id, test_user_id)
 
     # Assert: stock was restored only once.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).get_by_id(
-            product_id
-        )
+        product = await ProductService(uow.session).get_by_id(product_id)
         assert product.quantity == Decimal("10.000")
 
         result = await uow.session.execute(
@@ -192,12 +182,16 @@ async def test_cancel_sale_twice(
         assert sale.cancelled_at == first_cancelled_at
 
         movements = (
-            await uow.session.execute(
-                select(StockMovement).where(
-                    StockMovement.sale_id == sale_id
+            (
+                await uow.session.execute(
+                    select(StockMovement).where(
+                        StockMovement.sale_id == sale_id
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         assert len(movements) == MIN_LEN
 
@@ -211,9 +205,7 @@ async def test_cancel_partially_paid_sale(
 ):
     # Arrange: create product.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).create(
-            product_data
-        )
+        product = await ProductService(uow.session).create(product_data)
         product_id = product.id
 
     # Arrange: add initial stock.
@@ -257,9 +249,7 @@ async def test_cancel_partially_paid_sale(
 
     # Act: cancel sale.
     async with UnitOfWork(test_session_factory) as uow:
-        sale = await SaleService(uow.session).cancel(
-            sale_id, test_user_id
-        )
+        sale = await SaleService(uow.session).cancel(sale_id, test_user_id)
 
         assert sale.status == SaleStatus.CANCELLED
         assert sale.payment_status == PaymentStatus.PARTIAL
@@ -271,19 +261,21 @@ async def test_cancel_partially_paid_sale(
 
     # Assert: verify stock restoration.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).get_by_id(
-            product_id
-        )
+        product = await ProductService(uow.session).get_by_id(product_id)
 
         assert product.quantity == Decimal("10.000")
 
         movements = (
-            await uow.session.execute(
-                select(StockMovement).where(
-                    StockMovement.sale_id == sale_id
+            (
+                await uow.session.execute(
+                    select(StockMovement).where(
+                        StockMovement.sale_id == sale_id
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         assert len(movements) == MIN_LEN
 
@@ -297,9 +289,7 @@ async def test_cancel_fully_paid_sale(
 ):
     # Arrange: create product.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).create(
-            product_data
-        )
+        product = await ProductService(uow.session).create(product_data)
         product_id = product.id
 
     # Arrange: add initial stock.
@@ -342,9 +332,7 @@ async def test_cancel_fully_paid_sale(
 
     # Act: cancel sale.
     async with UnitOfWork(test_session_factory) as uow:
-        sale = await SaleService(uow.session).cancel(
-            sale_id, test_user_id
-        )
+        sale = await SaleService(uow.session).cancel(sale_id, test_user_id)
 
         assert sale.status == SaleStatus.CANCELLED
         assert sale.payment_status == PaymentStatus.PAID
@@ -356,19 +344,21 @@ async def test_cancel_fully_paid_sale(
 
     # Assert: verify stock restoration.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).get_by_id(
-            product_id
-        )
+        product = await ProductService(uow.session).get_by_id(product_id)
 
         assert product.quantity == Decimal("10.000")
 
         movements = (
-            await uow.session.execute(
-                select(StockMovement).where(
-                    StockMovement.sale_id == sale_id
+            (
+                await uow.session.execute(
+                    select(StockMovement).where(
+                        StockMovement.sale_id == sale_id
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         assert len(movements) == MIN_LEN
 
@@ -408,9 +398,7 @@ async def test_cancel_sale_with_multiple_products(
             }
         )
 
-        product2 = await product_service.create(
-            second_product_data
-        )
+        product2 = await product_service.create(second_product_data)
 
         product1_id = product1.id
         product2_id = product2.id
@@ -453,9 +441,7 @@ async def test_cancel_sale_with_multiple_products(
 
     # Act: cancel sale.
     async with UnitOfWork(test_session_factory) as uow:
-        sale = await SaleService(uow.session).cancel(
-            sale_id, test_user_id
-        )
+        sale = await SaleService(uow.session).cancel(sale_id, test_user_id)
 
         assert sale.status == SaleStatus.CANCELLED
         assert len(sale.items) == MIN_LEN
@@ -471,25 +457,27 @@ async def test_cancel_sale_with_multiple_products(
         assert product2.quantity == Decimal("10.000")
 
         movements = (
-            await uow.session.execute(
-                select(StockMovement).where(
-                    StockMovement.sale_id == sale_id,
-                    StockMovement.reason
-                    == MovementReason.SALE_CANCELLATION.value,
+            (
+                await uow.session.execute(
+                    select(StockMovement).where(
+                        StockMovement.sale_id == sale_id,
+                        StockMovement.reason
+                        == MovementReason.SALE_CANCELLATION.value,
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         assert len(movements) == MIN_LEN
 
         quantities = {
-            movement.product_id: movement.quantity
-            for movement in movements
+            movement.product_id: movement.quantity for movement in movements
         }
 
         assert quantities[product1_id] == Decimal("2.000")
         assert quantities[product2_id] == Decimal("3.000")
-
 
 
 @pytest.mark.asyncio
@@ -501,9 +489,7 @@ async def test_cancel_sale_preserves_sale_history(
 ):
     # Arrange: create product and stock.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).create(
-            product_data
-        )
+        product = await ProductService(uow.session).create(product_data)
         product_id = product.id
 
     async with UnitOfWork(test_session_factory) as uow:
@@ -549,9 +535,7 @@ async def test_cancel_sale_preserves_sale_history(
 
     # Act: cancel sale.
     async with UnitOfWork(test_session_factory) as uow:
-        await SaleService(uow.session).cancel(
-            sale_id, test_user_id
-        )
+        await SaleService(uow.session).cancel(sale_id, test_user_id)
 
     # Assert: verify persisted history.
     async with UnitOfWork(test_session_factory) as uow:
@@ -597,9 +581,7 @@ async def test_cancel_sale_records_cancellation_user(
 ):
     # Arrange: create product and stock.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).create(
-            product_data
-        )
+        product = await ProductService(uow.session).create(product_data)
         product_id = product.id
 
     async with UnitOfWork(test_session_factory) as uow:
@@ -632,7 +614,8 @@ async def test_cancel_sale_records_cancellation_user(
     # Act: cancel sale with another user.
     async with UnitOfWork(test_session_factory) as uow:
         await SaleService(uow.session).cancel(
-            sale_id, test_admin_id,
+            sale_id,
+            test_admin_id,
         )
 
     # Assert: verify cancellation movement user.
@@ -640,13 +623,13 @@ async def test_cancel_sale_records_cancellation_user(
         movement = await uow.session.scalar(
             select(StockMovement).where(
                 StockMovement.sale_id == sale_id,
-                StockMovement.reason
-                == MovementReason.SALE_CANCELLATION.value,
+                StockMovement.reason == MovementReason.SALE_CANCELLATION.value,
             )
         )
 
         assert movement is not None
         assert movement.user_id == test_admin_id
+
 
 @pytest.mark.asyncio
 async def test_cancel_sale_with_missing_product(
@@ -657,9 +640,7 @@ async def test_cancel_sale_with_missing_product(
 ):
     # Arrange: create product and stock.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).create(
-            product_data
-        )
+        product = await ProductService(uow.session).create(product_data)
         product_id = product.id
 
     async with UnitOfWork(test_session_factory) as uow:
@@ -696,21 +677,15 @@ async def test_cancel_sale_with_missing_product(
             original_execute = uow.session.execute
             execute_count = 0
 
-            async def execute_with_missing_product(
-                statement, *args, **kwargs
-            ):
+            async def execute_with_missing_product(statement, *args, **kwargs):
                 nonlocal execute_count
                 execute_count += 1
 
                 # Third query retrieves products.
                 if execute_count == COUNTER:
-                    statement = statement.where(
-                        Product.id != product_id
-                    )
+                    statement = statement.where(Product.id != product_id)
 
-                return await original_execute(
-                    statement, *args, **kwargs
-                )
+                return await original_execute(statement, *args, **kwargs)
 
             with patch.object(
                 uow.session,
@@ -721,12 +696,11 @@ async def test_cancel_sale_with_missing_product(
 
     # Assert: sale remains unchanged.
     async with UnitOfWork(test_session_factory) as uow:
-        sale = await uow.session.scalar(
-            select(Sale).where(Sale.id == sale_id)
-        )
+        sale = await uow.session.scalar(select(Sale).where(Sale.id == sale_id))
 
         assert sale.status == SaleStatus.COMPLETED
         assert sale.cancelled_at is None
+
 
 @pytest.mark.asyncio
 async def test_cancel_sale_does_not_partially_restore_stock(
@@ -750,9 +724,7 @@ async def test_cancel_sale_does_not_partially_restore_stock(
             }
         )
 
-        product2 = await product_service.create(
-            second_product_data
-        )
+        product2 = await product_service.create(second_product_data)
 
         product1_id = product1.id
         product2_id = product2.id
@@ -800,20 +772,14 @@ async def test_cancel_sale_does_not_partially_restore_stock(
             original_execute = uow.session.execute
             execute_count = 0
 
-            async def execute_with_missing_product(
-                statement, *args, **kwargs
-            ):
+            async def execute_with_missing_product(statement, *args, **kwargs):
                 nonlocal execute_count
                 execute_count += 1
 
                 if execute_count == COUNTER:
-                    statement = statement.where(
-                        Product.id != product2_id
-                    )
+                    statement = statement.where(Product.id != product2_id)
 
-                return await original_execute(
-                    statement, *args, **kwargs
-                )
+                return await original_execute(statement, *args, **kwargs)
 
             with patch.object(
                 uow.session,
@@ -832,24 +798,27 @@ async def test_cancel_sale_does_not_partially_restore_stock(
         assert product1.quantity == Decimal("8.000")
         assert product2.quantity == Decimal("7.000")
 
-        sale = await uow.session.scalar(
-            select(Sale).where(Sale.id == sale_id)
-        )
+        sale = await uow.session.scalar(select(Sale).where(Sale.id == sale_id))
 
         assert sale.status == SaleStatus.COMPLETED
         assert sale.cancelled_at is None
 
         cancellation_movements = (
-            await uow.session.execute(
-                select(StockMovement).where(
-                    StockMovement.sale_id == sale_id,
-                    StockMovement.reason
-                    == MovementReason.SALE_CANCELLATION.value,
+            (
+                await uow.session.execute(
+                    select(StockMovement).where(
+                        StockMovement.sale_id == sale_id,
+                        StockMovement.reason
+                        == MovementReason.SALE_CANCELLATION.value,
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         assert len(cancellation_movements) == 0
+
 
 @pytest.mark.asyncio
 async def test_cancel_sale_movement_references_correct_product_and_sale(
@@ -873,9 +842,7 @@ async def test_cancel_sale_movement_references_correct_product_and_sale(
             }
         )
 
-        product2 = await product_service.create(
-            second_product_data
-        )
+        product2 = await product_service.create(second_product_data)
 
         product_ids = {product1.id, product2.id}
 
@@ -917,21 +884,23 @@ async def test_cancel_sale_movement_references_correct_product_and_sale(
 
     # Act: cancel sale.
     async with UnitOfWork(test_session_factory) as uow:
-        await SaleService(uow.session).cancel(
-            sale_id, test_user_id
-        )
+        await SaleService(uow.session).cancel(sale_id, test_user_id)
 
     # Assert: verify movement references.
     async with UnitOfWork(test_session_factory) as uow:
         movements = (
-            await uow.session.execute(
-                select(StockMovement).where(
-                    StockMovement.sale_id == sale_id,
-                    StockMovement.reason
-                    == MovementReason.SALE_CANCELLATION.value,
+            (
+                await uow.session.execute(
+                    select(StockMovement).where(
+                        StockMovement.sale_id == sale_id,
+                        StockMovement.reason
+                        == MovementReason.SALE_CANCELLATION.value,
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
         assert len(movements) == MIN_LEN
 
@@ -944,12 +913,12 @@ async def test_cancel_sale_movement_references_correct_product_and_sale(
             assert movement.reason == MovementReason.SALE_CANCELLATION.value
 
         quantities = {
-            movement.product_id: movement.quantity
-            for movement in movements
+            movement.product_id: movement.quantity for movement in movements
         }
 
         assert quantities[product1.id] == Decimal("2.000")
         assert quantities[product2.id] == Decimal("3.000")
+
 
 @pytest.mark.asyncio
 async def test_cancel_sale_does_not_modify_other_product_fields(
@@ -960,9 +929,7 @@ async def test_cancel_sale_does_not_modify_other_product_fields(
 ):
     # Arrange: create product.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).create(
-            product_data
-        )
+        product = await ProductService(uow.session).create(product_data)
         product_id = product.id
 
     # Arrange: add stock.
@@ -996,9 +963,7 @@ async def test_cancel_sale_does_not_modify_other_product_fields(
 
     # Arrange: capture original product data.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).get_by_id(
-            product_id
-        )
+        product = await ProductService(uow.session).get_by_id(product_id)
 
         original_data = {
             "sku": product.sku,
@@ -1013,20 +978,17 @@ async def test_cancel_sale_does_not_modify_other_product_fields(
 
     # Act: cancel sale.
     async with UnitOfWork(test_session_factory) as uow:
-        await SaleService(uow.session).cancel(
-            sale_id, test_user_id
-        )
+        await SaleService(uow.session).cancel(sale_id, test_user_id)
 
     # Assert: verify product data.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).get_by_id(
-            product_id
-        )
+        product = await ProductService(uow.session).get_by_id(product_id)
 
         for field, expected_value in original_data.items():
             assert getattr(product, field) == expected_value
 
         assert product.quantity == Decimal("10.000")
+
 
 @pytest.mark.asyncio
 async def test_cancel_sale_without_items(
@@ -1076,6 +1038,7 @@ async def test_cancel_sale_without_items(
 
         assert movements == 0
 
+
 @pytest.mark.asyncio
 async def test_cancel_sale_preserves_sale_creation_user(
     test_session_factory,
@@ -1086,9 +1049,7 @@ async def test_cancel_sale_preserves_sale_creation_user(
 ):
     # Arrange: create product.
     async with UnitOfWork(test_session_factory) as uow:
-        product = await ProductService(uow.session).create(
-            product_data
-        )
+        product = await ProductService(uow.session).create(product_data)
         product_id = product.id
 
     # Arrange: add initial stock.
@@ -1133,15 +1094,12 @@ async def test_cancel_sale_preserves_sale_creation_user(
 
     # Assert: verify original sale user and cancellation user.
     async with UnitOfWork(test_session_factory) as uow:
-        sale = await uow.session.scalar(
-            select(Sale).where(Sale.id == sale_id)
-        )
+        sale = await uow.session.scalar(select(Sale).where(Sale.id == sale_id))
 
         movement = await uow.session.scalar(
             select(StockMovement).where(
                 StockMovement.sale_id == sale_id,
-                StockMovement.reason
-                == MovementReason.SALE_CANCELLATION.value,
+                StockMovement.reason == MovementReason.SALE_CANCELLATION.value,
             )
         )
 
