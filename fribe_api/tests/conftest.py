@@ -18,8 +18,48 @@ from fribe_api.models.product import UnitOfMeasure
 from fribe_api.models.role import Role, RoleType
 from fribe_api.models.user import User
 from fribe_api.schemas.category import CategoryCreate
+from fribe_api.schemas.customer import CustomerCreate
 from fribe_api.schemas.product import ProductCreate
 from fribe_api.services.category import CategoryService
+from fribe_api.services.customer import CustomerService
+
+async def _create_test_user(
+    session_factory: async_sessionmaker[AsyncSession],
+    role_type: RoleType,
+) -> int:
+    async with UnitOfWork(session_factory) as uow:
+        result = await uow.session.execute(
+            select(Role).where(Role.name == role_type.value)
+        )
+        role = result.scalar_one_or_none()
+
+        if role is None:
+            role = Role(
+                name=role_type.value,
+                description=(
+                    "Administrador"
+                    if role_type == RoleType.ADMIN
+                    else "Usuário comum"
+                ),
+            )
+            uow.session.add(role)
+            await uow.session.flush()
+
+        user = User(
+            name=(
+                "Administrador Teste"
+                if role_type == RoleType.ADMIN
+                else "Usuário Teste"
+            ),
+            email=f"teste-{uuid.uuid4().hex}@example.com",
+            password=hash_password("TestPassword123"),
+            role_id=role.id,
+        )
+
+        uow.session.add(user)
+        await uow.session.flush()
+
+        return user.id
 
 
 @pytest_asyncio.fixture
@@ -73,33 +113,23 @@ async def second_category_id(
 
 
 @pytest_asyncio.fixture
-async def test_user_id(test_session_factory: async_sessionmaker[AsyncSession]):
-    async with UnitOfWork(test_session_factory) as uow:
-        result = await uow.session.execute(
-            select(Role.id).where(Role.name == RoleType.USER.value)
-        )
-        role_id = result.scalar_one_or_none()
+async def test_user_id(
+    test_session_factory: async_sessionmaker[AsyncSession],
+):
+    return await _create_test_user(
+        test_session_factory,
+        RoleType.USER,
+    )
 
-        if role_id is None:
-            role = Role(
-                name=RoleType.USER.value,
-                description="Usuário comum",
-            )
-            uow.session.add(role)
-            await uow.session.flush()
-            role_id = role.id
 
-        user = User(
-            name="Usuário Teste",
-            email=f"teste-{uuid.uuid4().hex}@example.com",
-            password=hash_password("TestPassword123"),
-            role_id=role_id,
-        )
-
-        uow.session.add(user)
-        await uow.session.flush()
-
-        return user.id
+@pytest_asyncio.fixture
+async def test_admin_id(
+    test_session_factory: async_sessionmaker[AsyncSession],
+):
+    return await _create_test_user(
+        test_session_factory,
+        RoleType.ADMIN,
+    )
 
 
 @pytest.fixture
@@ -128,3 +158,18 @@ def product_kg_data(category_id: int):
         unit_of_measure=UnitOfMeasure.KG,
         category_id=category_id,
     )
+
+@pytest_asyncio.fixture
+async def customer_id(
+    test_session_factory: async_sessionmaker[AsyncSession],
+) -> int:
+    async with UnitOfWork(test_session_factory) as uow:
+        service = CustomerService(uow.session)
+
+        customer = await service.create(
+            CustomerCreate(
+                name="Cliente Teste",
+            )
+        )
+
+        return customer.id

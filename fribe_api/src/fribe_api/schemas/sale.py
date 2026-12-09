@@ -12,12 +12,16 @@ from .sale_payment import SalePaymentCreate, SalePaymentResponse
 class SaleCreate(BaseModel):
     customer_id: int | None = Field(default=None, gt=0)
     discount_type: DiscountType = DiscountType.NONE
-    discount_value: Decimal = Field(
-        default=Decimal("0.00"), ge=0, max_digits=10, decimal_places=2
+    fixed_discount: Decimal | None = Field(
+        default=None,
+        gt=0,
+        max_digits=10,
+        decimal_places=2,
     )
     items: list[SaleItemCreate] = Field(min_length=1)
     payments: list[SalePaymentCreate] = Field(default_factory=list)  # type: ignore
 
+    
     @model_validator(mode="after")
     def validate_sale(self):
         product_ids = [item.product_id for item in self.items]
@@ -27,27 +31,18 @@ class SaleCreate(BaseModel):
                 "A product cannot appear more than once in a sale"
             )
 
-        if self.discount_type == DiscountType.NONE:
-            if self.discount_value != Decimal("0.00"):
+        if self.discount_type == DiscountType.FIXED:
+            if self.fixed_discount is None:
                 raise ValueError(
-                    "Discount value must be zero when discount type is NONE"
+                    "Fixed discount value is required"
                 )
-
-        elif self.discount_type == DiscountType.PERCENT_3:
-            if self.discount_value != Decimal("3.00"):
-                raise ValueError("Discount value must be 3 for PERCENT_3")
-
-        elif self.discount_type == DiscountType.PERCENT_5:
-            if self.discount_value != Decimal("5.00"):
-                raise ValueError("Discount value must be 5 for PERCENT_5")
-
-        elif (
-            self.discount_type == DiscountType.FIXED
-            and self.discount_value <= 0
-        ):
-            raise ValueError("Fixed discount must be greater than zero")
+        elif self.fixed_discount is not None:
+            raise ValueError(
+                "Fixed discount must only be provided for FIXED discount type"
+            )
 
         return self
+
 
 
 class SaleResponse(BaseModel):
