@@ -21,7 +21,6 @@ class SaleCreate(BaseModel):
     items: list[SaleItemCreate] = Field(min_length=1)
     payments: list[SalePaymentCreate] = Field(default_factory=list)  # type: ignore
 
-
     @model_validator(mode="after")
     def validate_sale(self):
         product_ids = [item.product_id for item in self.items]
@@ -33,16 +32,13 @@ class SaleCreate(BaseModel):
 
         if self.discount_type == DiscountType.FIXED:
             if self.fixed_discount is None:
-                raise ValueError(
-                    "Fixed discount value is required"
-                )
+                raise ValueError("Fixed discount value is required")
         elif self.fixed_discount is not None:
             raise ValueError(
                 "Fixed discount must only be provided for FIXED discount type"
             )
 
         return self
-
 
 
 class SaleResponse(BaseModel):

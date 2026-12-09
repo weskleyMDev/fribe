@@ -16,6 +16,7 @@ from fribe_api.services.stock_movement import StockMovementService
 
 MIN_LEN = 2
 
+
 @pytest.mark.asyncio
 async def test_get_sale_by_id(
     test_session_factory,
@@ -81,6 +82,7 @@ async def test_get_sale_by_id(
         assert sale.status == SaleStatus.COMPLETED
         assert sale.payment_status == PaymentStatus.PARTIAL
 
+
 @pytest.mark.asyncio
 async def test_get_sale_by_id_not_found(
     test_session_factory,
@@ -88,6 +90,7 @@ async def test_get_sale_by_id_not_found(
     with pytest.raises(SaleNotFoundError):
         async with UnitOfWork(test_session_factory) as uow:
             await SaleService(uow.session).get_by_id(999999)
+
 
 @pytest.mark.asyncio
 async def test_get_sale_by_id_loads_items_and_payments(
@@ -156,14 +159,14 @@ async def test_get_sale_by_id_loads_items_and_payments(
         assert item.subtotal == Decimal("30.00")
 
         payments = {
-            payment.method: payment.amount
-            for payment in sale.payments
+            payment.method: payment.amount for payment in sale.payments
         }
 
         assert payments == {
             PaymentMethod.PIX.value: Decimal("10.00"),
             PaymentMethod.CASH.value: Decimal("5.00"),
         }
+
 
 @pytest.mark.asyncio
 async def test_get_cancelled_sale_by_id(
