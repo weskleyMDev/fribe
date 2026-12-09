@@ -324,3 +324,20 @@ class SaleService:
         )
 
         return result.scalar_one()
+
+    async def get_by_id(self, sale_id: int) -> Sale:
+        result = await self.session.execute(
+            select(Sale)
+            .where(Sale.id == sale_id)
+            .options(
+                selectinload(Sale.items),
+                selectinload(Sale.payments)
+            )
+        )
+
+        sale = result.scalar_one_or_none()
+
+        if sale is None:
+            raise SaleNotFoundError('Sale not found')
+
+        return sale
