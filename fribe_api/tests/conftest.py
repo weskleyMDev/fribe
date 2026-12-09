@@ -99,7 +99,6 @@ async def test_session(test_session_factory: async_sessionmaker[AsyncSession]):
         yield session
 
 
-
 @pytest_asyncio.fixture
 async def category_id(
     test_session_factory: async_sessionmaker[AsyncSession],
