@@ -11,8 +11,8 @@ if TYPE_CHECKING:
 
 
 class RoleType(StrEnum):
-    ADMIN = "admin"
     USER = "user"
+    ADMIN = "admin"
 
 
 class Role(Base):

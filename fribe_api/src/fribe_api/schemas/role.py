@@ -1,10 +1,8 @@
 from pydantic import BaseModel, ConfigDict, Field
 
-from fribe_api.models.role import RoleType
-
 
 class RoleBase(BaseModel):
-    name: RoleType
+    name: str
     description: str | None = Field(default=None, max_length=255)
 
     model_config = ConfigDict(str_strip_whitespace=True)
