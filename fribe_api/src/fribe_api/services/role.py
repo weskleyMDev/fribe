@@ -31,7 +31,10 @@ class RoleService:
 
         statement = (
             insert(Role)
-            .values(default_roles)
+            .values([
+                role.model_dump(mode="json")
+                for role in default_roles
+            ])
             .on_conflict_do_nothing(index_elements=[Role.name])
         )
 
