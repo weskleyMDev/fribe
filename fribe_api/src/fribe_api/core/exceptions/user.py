@@ -8,7 +8,7 @@ class UserByIdNotFoundError(BaseError):
         super().__init__(
             message=f"User with id={user_id} not found",
             status_code=404,
-            error_code="USER_NOT_FOUND",
+            error_type="USER_NOT_FOUND",
         )
 
 
@@ -19,7 +19,7 @@ class UserByEmailNotFoundError(BaseError):
         super().__init__(
             message=f"User with email={user_email} not found",
             status_code=404,
-            error_code="USER_NOT_FOUND",
+            error_type="USER_NOT_FOUND",
         )
 
 
@@ -30,7 +30,7 @@ class UserAlreadyExistsError(BaseError):
         super().__init__(
             message="This user already exists",
             status_code=409,
-            error_code="USER_ALREADY_EXISTS",
+            error_type="USER_ALREADY_EXISTS",
         )
 
 
@@ -41,7 +41,7 @@ class InvalidCurrentPasswordError(BaseError):
         super().__init__(
             message="Current password mismatch",
             status_code=409,
-            error_code="PASSWORD_MISMATCH",
+            error_type="PASSWORD_MISMATCH",
         )
 
 
@@ -52,7 +52,7 @@ class UserInUseError(BaseError):
         super().__init__(
             message="This user has records associated",
             status_code=409,
-            error_code="USER_IN_USE",
+            error_type="USER_IN_USE",
         )
 
 
@@ -63,7 +63,7 @@ class AdminRoleNotFoundError(BaseError):
         super().__init__(
             message="Admin role not found",
             status_code=404,
-            error_code="ADMIN_ROLE_NOT_FOUND",
+            error_type="ADMIN_ROLE_NOT_FOUND",
         )
 
 
@@ -74,7 +74,7 @@ class UserRoleNotFoundError(BaseError):
         super().__init__(
             message="User role not found",
             status_code=404,
-            error_code="USER_ROLE_NOT_FOUND",
+            error_type="USER_ROLE_NOT_FOUND",
         )
 
 
@@ -85,5 +85,5 @@ class CannotDeleteAdminError(BaseError):
         super().__init__(
             message="The administrator account cannot be deleted",
             status_code=409,
-            error_code="CANNOT_DELETE_ADMIN",
+            error_type="CANNOT_DELETE_ADMIN",
         )

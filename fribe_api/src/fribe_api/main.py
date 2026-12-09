@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from fribe_api.core.exceptions.base import BaseError
@@ -44,8 +45,18 @@ async def app_error_handler(request: Request, exc: BaseError):
     return JSONResponse(
         status_code=exc.status_code,
         content={
-            "error": exc.error_code,
+            "error": exc.error_type,
             "message": exc.message,
             "path": request.url.path,
         },
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    _: Request, exc: RequestValidationError
+):
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={"detail": [error["msg"] for error in exc.errors()]},
     )

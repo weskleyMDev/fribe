@@ -2,7 +2,7 @@ from fastapi import APIRouter, status
 
 from fribe_api.api.dependencies import UserServiceDep
 from fribe_api.core.dependencies import CurrentUserDep
-from fribe_api.schemas.user import UserResponse
+from fribe_api.schemas.user import UserResponse, UserUpdate
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -15,6 +15,15 @@ async def get_all_users(user: UserServiceDep, current_user: CurrentUserDep):
 @router.get("/me", response_model=UserResponse)
 async def get_me(user_service: UserServiceDep, current_user: CurrentUserDep):
     return await user_service.get_by_email(current_user.email)
+
+
+@router.patch("/me", response_model=UserResponse)
+async def update_me(
+    data: UserUpdate,
+    user_service: UserServiceDep,
+    current_user: CurrentUserDep,
+):
+    return await user_service.update(current_user.id, data)
 
 
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
