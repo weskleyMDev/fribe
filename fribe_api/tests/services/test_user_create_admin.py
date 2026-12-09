@@ -21,7 +21,6 @@ async def test_set_default_admin_creates_user(
         password="admin123456",
     )
 
-    # Cria o role necessário
     role = Role(
         name=RoleType.ADMIN,
         description="System Administrator",
@@ -66,7 +65,6 @@ async def test_set_default_admin_does_not_duplicate_user(
     test_session.add(role)
     await test_session.flush()
 
-    # Executa várias vezes
     await service.set_default_admin(data)
     await service.set_default_admin(data)
     await service.set_default_admin(data)
