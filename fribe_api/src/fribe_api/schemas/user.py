@@ -1,6 +1,13 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from .role import RoleResponse
 
@@ -9,22 +16,42 @@ class UserCreate(BaseModel):
     name: str = Field(min_length=3, max_length=150)
     email: EmailStr
     password: str = Field(min_length=8, max_length=255)
+    confirm_password: str = Field(min_length=8, max_length=255)
 
     model_config = ConfigDict(str_strip_whitespace=True)
+
+    @field_validator("name")
+    @classmethod
+    def normalize_name(cls, value: str):
+        return " ".join(value.split()).title()
+
+    @model_validator(mode="after")
+    def validate_password(self):
+        if self.password != self.confirm_password:
+            raise ValueError("Passwords do not match")
+
+        return self
 
 
 class UserUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=3, max_length=150)
     email: EmailStr | None = None
 
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(str_strip_whitespace=True, str_to_lower=True)
 
-    @field_validator("name", "email")
+    @field_validator("name")
     @classmethod
-    def validate_name(cls, value: str | None) -> str:
+    def normalize_name(cls, value: str | None) -> str | None:
         if value is None:
-            raise ValueError("User fields cannot be null")
-        return value
+            return None
+        return " ".join(value.split())
+
+    @model_validator(mode="after")
+    def validate_fields(self):
+        for field in ("name", "email"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null")
+        return self
 
 
 class UserPasswordUpdate(BaseModel):

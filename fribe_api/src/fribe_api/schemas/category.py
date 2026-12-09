@@ -4,7 +4,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 class CategoryBase(BaseModel):
     name: str = Field(min_length=3, max_length=80)
 
-    model_config = ConfigDict(str_strip_whitespace=True)
+    @field_validator("name")
+    @classmethod
+    def normalize_str(cls, value: str):
+        return " ".join(value.split()).lower()
 
 
 class CategoryCreate(CategoryBase):
@@ -19,7 +22,7 @@ class CategoryUpdate(BaseModel):
     def validate_name(cls, value: str | None) -> str:
         if value is None:
             raise ValueError("Category name cannot be null")
-        return value
+        return " ".join(value.split()).lower()
 
 
 class CategoryResponse(CategoryBase):

@@ -46,9 +46,8 @@ class CategoryService:
     async def create(self, data: CategoryCreate) -> Category:
         category = Category(**data.model_dump())
 
-        self.session.add(category)
-
         try:
+            self.session.add(category)
             await self.session.flush()
         except IntegrityError as exc:
             if self._is_duplicate_name_error(exc):
