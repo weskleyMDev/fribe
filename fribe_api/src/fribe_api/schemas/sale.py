@@ -21,7 +21,7 @@ class SaleCreate(BaseModel):
     items: list[SaleItemCreate] = Field(min_length=1)
     payments: list[SalePaymentCreate] = Field(default_factory=list)  # type: ignore
 
-    
+
     @model_validator(mode="after")
     def validate_sale(self):
         product_ids = [item.product_id for item in self.items]

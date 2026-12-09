@@ -1,22 +1,33 @@
 
-from pydantic import ValidationError
-import pytest
 from decimal import Decimal
 
+from pydantic import ValidationError
+import pytest
 from sqlalchemy import func, select
 
 from fribe_api.infrastructure.unit_of_work import UnitOfWork
 from fribe_api.models.sale import DiscountType, PaymentStatus, Sale, SaleStatus
 from fribe_api.models.sale_payment import PaymentMethod, SalePayment
-from fribe_api.models.stock_movement import MovementReason, MovementType, StockMovement
+from fribe_api.models.stock_movement import (
+    MovementReason,
+    MovementType,
+    StockMovement,
+)
 from fribe_api.schemas.sale import SaleCreate
 from fribe_api.schemas.sale_item import SaleItemCreate
 from fribe_api.schemas.sale_payment import SalePaymentCreate
 from fribe_api.schemas.stock_movement import StockMovementCreate
 from fribe_api.services.product import ProductService
-from fribe_api.services.sale import InsufficientSaleStockError, InvalidSaleError, SaleCustomerNotFoundError, SaleProductNotFoundError, SaleService
+from fribe_api.services.sale import (
+    InsufficientSaleStockError,
+    InvalidSaleError,
+    SaleCustomerNotFoundError,
+    SaleProductNotFoundError,
+    SaleService,
+)
 from fribe_api.services.stock_movement import StockMovementService
 
+MIN_LEN = 2
 
 @pytest.mark.asyncio
 async def test_create_sale(
@@ -683,7 +694,7 @@ async def test_create_sale_with_multiple_payments(
         assert sale.paid_amount == Decimal("30.00")
         assert sale.remaining_amount == Decimal("0.00")
         assert sale.payment_status == PaymentStatus.PAID
-        assert len(sale.payments) == 2
+        assert len(sale.payments) == MIN_LEN
 
 
 @pytest.mark.asyncio
@@ -739,7 +750,7 @@ async def test_create_sale_with_multiple_partial_payments(
         assert sale.paid_amount == Decimal("15.00")
         assert sale.remaining_amount == Decimal("15.00")
         assert sale.payment_status == PaymentStatus.PARTIAL
-        assert len(sale.payments) == 2
+        assert len(sale.payments) == MIN_LEN
 
 
 @pytest.mark.asyncio

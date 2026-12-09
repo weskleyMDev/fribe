@@ -23,6 +23,7 @@ from fribe_api.schemas.product import ProductCreate
 from fribe_api.services.category import CategoryService
 from fribe_api.services.customer import CustomerService
 
+
 async def _create_test_user(
     session_factory: async_sessionmaker[AsyncSession],
     role_type: RoleType,
