@@ -358,7 +358,6 @@ class SaleService:
 
         return list(result.scalars().all())
 
-    
     async def get_by_customer(self, customer_id: int) -> list[Sale]:
         customer_exists = await self.session.scalar(
             select(Customer.id).where(Customer.id == customer_id)
@@ -381,4 +380,3 @@ class SaleService:
         )
 
         return list(result.scalars().all())
-

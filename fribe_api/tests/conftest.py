@@ -94,6 +94,13 @@ async def test_session_factory(test_connection: AsyncConnection):
 
 
 @pytest_asyncio.fixture
+async def test_session(test_session_factory: async_sessionmaker[AsyncSession]):
+    async with test_session_factory() as session:
+        yield session
+
+
+
+@pytest_asyncio.fixture
 async def category_id(
     test_session_factory: async_sessionmaker[AsyncSession],
 ) -> int:
@@ -175,6 +182,7 @@ async def customer_id(
         )
 
         return customer.id
+
 
 @pytest_asyncio.fixture
 async def second_customer_id(

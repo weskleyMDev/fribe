@@ -1,4 +1,3 @@
-
 from decimal import Decimal
 
 import pytest
@@ -14,6 +13,9 @@ from fribe_api.schemas.stock_movement import StockMovementCreate
 from fribe_api.services.product import ProductService
 from fribe_api.services.sale import SaleService
 from fribe_api.services.stock_movement import StockMovementService
+
+MIN_LEN = 2
+COUNTER = 3
 
 
 @pytest.mark.asyncio
@@ -63,7 +65,7 @@ async def test_get_all_sales(
         sales = await SaleService(uow.session).get_all()
 
         # Assert.
-        assert len(sales) == 2
+        assert len(sales) == MIN_LEN
         assert {sale.id for sale in sales} == set(sale_ids)
 
 
@@ -188,7 +190,7 @@ async def test_get_all_sales_ordered_by_created_at(
         sales = await SaleService(uow.session).get_all()
 
         # Assert.
-        assert len(sales) == 3
+        assert len(sales) == COUNTER
 
         returned_ids = [sale.id for sale in sales]
 
@@ -261,19 +263,13 @@ async def test_get_all_sales_includes_cancelled_sales(
         sales = await SaleService(uow.session).get_all()
 
         # Assert.
-        assert len(sales) == 2
+        assert len(sales) == MIN_LEN
 
         sales_by_id = {sale.id: sale for sale in sales}
 
         assert cancelled_sale_id in sales_by_id
         assert active_sale_id in sales_by_id
 
-        assert (
-            sales_by_id[cancelled_sale_id].status
-            == SaleStatus.CANCELLED
-        )
+        assert sales_by_id[cancelled_sale_id].status == SaleStatus.CANCELLED
 
-        assert (
-            sales_by_id[active_sale_id].status
-            == SaleStatus.COMPLETED
-        )
+        assert sales_by_id[active_sale_id].status == SaleStatus.COMPLETED

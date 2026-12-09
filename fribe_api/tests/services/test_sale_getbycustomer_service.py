@@ -1,4 +1,3 @@
-
 from decimal import Decimal
 
 import pytest
@@ -14,6 +13,9 @@ from fribe_api.schemas.stock_movement import StockMovementCreate
 from fribe_api.services.product import ProductService
 from fribe_api.services.sale import SaleCustomerNotFoundError, SaleService
 from fribe_api.services.stock_movement import StockMovementService
+
+MIN_LEN = 2
+COUNTER = 3
 
 
 @pytest.mark.asyncio
@@ -75,18 +77,13 @@ async def test_get_sales_by_customer(
 
     # Act.
     async with UnitOfWork(test_session_factory) as uow:
-        sales = await SaleService(uow.session).get_by_customer(
-            customer_id
-        )
+        sales = await SaleService(uow.session).get_by_customer(customer_id)
 
         # Assert.
-        assert len(sales) == 2
+        assert len(sales) == MIN_LEN
         assert {sale.id for sale in sales} == set(expected_sale_ids)
 
-        assert all(
-            sale.customer_id == customer_id
-            for sale in sales
-        )
+        assert all(sale.customer_id == customer_id for sale in sales)
 
 
 @pytest.mark.asyncio
@@ -95,9 +92,7 @@ async def test_get_sales_by_customer_empty(
     customer_id,
 ):
     async with UnitOfWork(test_session_factory) as uow:
-        sales = await SaleService(uow.session).get_by_customer(
-            customer_id
-        )
+        sales = await SaleService(uow.session).get_by_customer(customer_id)
 
         assert sales == []
         assert isinstance(sales, list)
@@ -109,9 +104,7 @@ async def test_get_sales_by_customer_not_found(
 ):
     with pytest.raises(SaleCustomerNotFoundError):
         async with UnitOfWork(test_session_factory) as uow:
-            await SaleService(uow.session).get_by_customer(
-                customer_id=999999
-            )
+            await SaleService(uow.session).get_by_customer(customer_id=999999)
 
 
 @pytest.mark.asyncio
@@ -161,9 +154,7 @@ async def test_get_sales_by_customer_loads_items_and_payments(
 
     # Act.
     async with UnitOfWork(test_session_factory) as uow:
-        sales = await SaleService(uow.session).get_by_customer(
-            customer_id
-        )
+        sales = await SaleService(uow.session).get_by_customer(customer_id)
 
         # Assert.
         assert len(sales) == 1
@@ -226,12 +217,10 @@ async def test_get_sales_by_customer_ordered_by_created_at(
 
     # Act.
     async with UnitOfWork(test_session_factory) as uow:
-        sales = await SaleService(uow.session).get_by_customer(
-            customer_id
-        )
+        sales = await SaleService(uow.session).get_by_customer(customer_id)
 
         # Assert.
-        assert len(sales) == 3
+        assert len(sales) == COUNTER
 
         returned_ids = [sale.id for sale in sales]
 
@@ -289,24 +278,16 @@ async def test_get_sales_by_customer_includes_cancelled_sales(
 
     # Act.
     async with UnitOfWork(test_session_factory) as uow:
-        sales = await SaleService(uow.session).get_by_customer(
-            customer_id
-        )
+        sales = await SaleService(uow.session).get_by_customer(customer_id)
 
         # Assert.
-        assert len(sales) == 2
+        assert len(sales) == MIN_LEN
 
         sales_by_id = {sale.id: sale for sale in sales}
 
         assert sale_ids[0] in sales_by_id
         assert sale_ids[1] in sales_by_id
 
-        assert (
-            sales_by_id[sale_ids[0]].status
-            == SaleStatus.CANCELLED
-        )
+        assert sales_by_id[sale_ids[0]].status == SaleStatus.CANCELLED
 
-        assert (
-            sales_by_id[sale_ids[1]].status
-            == SaleStatus.COMPLETED
-        )
+        assert sales_by_id[sale_ids[1]].status == SaleStatus.COMPLETED
