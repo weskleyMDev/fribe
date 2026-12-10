@@ -1,9 +1,15 @@
 from decimal import Decimal
+from uuid import uuid4
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from fribe_api.core.exceptions.product import (
+    ProductCategoryNotFoundError,
+    ProductInUseError,
+    ProductNotFoundError,
+)
 from fribe_api.models.category import Category
 from fribe_api.models.product import Product
 from fribe_api.models.stock_movement import StockMovement
@@ -12,22 +18,6 @@ from fribe_api.schemas.product import (
     ProductUpdate,
     validate_unit_quantity,
 )
-
-
-class ProductNotFoundError(Exception):
-    """Raised when a product is not found"""
-
-
-class ProductAlreadyExistsError(Exception):
-    """Raised when a product SKU already exists"""
-
-
-class ProductCategoryNotFoundError(Exception):
-    """Raised when a product category is not found"""
-
-
-class ProductInUseError(Exception):
-    """Raised when a product has associated records"""
 
 
 class ProductService:
@@ -69,12 +59,6 @@ class ProductService:
             )
 
         return sqlstate, constraint
-
-    @classmethod
-    def _is_duplicate_sku_error(cls, exc: IntegrityError) -> bool:
-        sqlstate, constraint = cls._get_integrity_error_details(exc)
-
-        return sqlstate == "23505" and constraint == "products_sku_key"
 
     @classmethod
     def _is_category_not_found_error(cls, exc: IntegrityError) -> bool:
@@ -120,23 +104,20 @@ class ProductService:
         )
 
         if category_result.scalar_one_or_none() is None:
-            raise ProductCategoryNotFoundError("Product category not found")
+            raise ProductCategoryNotFoundError
 
-        product = Product(**data.model_dump(), quantity=Decimal("0.000"))
-
-        self.session.add(product)
+        product = Product(
+            **data.model_dump(),
+            sku=f"PRD-{uuid4().hex.upper()}",
+            quantity=Decimal("0.000"),
+        )
 
         try:
+            self.session.add(product)
             await self.session.flush()
         except IntegrityError as exc:
-            if self._is_duplicate_sku_error(exc):
-                raise ProductAlreadyExistsError(
-                    "A product with this SKU already exists"
-                ) from exc
             if self._is_category_not_found_error(exc):
-                raise ProductCategoryNotFoundError(
-                    "Product category not found"
-                ) from exc
+                raise ProductCategoryNotFoundError from exc
             raise
 
         return product
@@ -149,7 +130,7 @@ class ProductService:
         product = result.scalar_one_or_none()
 
         if product is None:
-            raise ProductNotFoundError("Product not found")
+            raise ProductNotFoundError
 
         return product
 
@@ -161,7 +142,7 @@ class ProductService:
         product = result.scalar_one_or_none()
 
         if product is None:
-            raise ProductNotFoundError("Product not found")
+            raise ProductNotFoundError
 
         return product
 
@@ -191,9 +172,7 @@ class ProductService:
             )
 
             if category_result.scalar_one_or_none() is None:
-                raise ProductCategoryNotFoundError(
-                    "Product category not found"
-                )
+                raise ProductCategoryNotFoundError
 
         new_minimum_quantity = update_data.get(
             "minimum_quantity", product.minimum_quantity
@@ -207,14 +186,8 @@ class ProductService:
         try:
             await self.session.flush()
         except IntegrityError as exc:
-            if self._is_duplicate_sku_error(exc):
-                raise ProductAlreadyExistsError(
-                    "A product with this SKU already exists"
-                ) from exc
             if self._is_category_not_found_error(exc):
-                raise ProductCategoryNotFoundError(
-                    "Product category not found"
-                ) from exc
+                raise ProductCategoryNotFoundError from exc
             raise
 
         return product
@@ -229,9 +202,12 @@ class ProductService:
         )
 
         if movement_exists is not None:
-            raise ProductInUseError(
-                "Não é possível excluir um produto que possui movimentações de estoque."
-            )
+            raise ProductInUseError
 
-        await self.session.delete(product)
-        await self.session.flush()
+        try:
+            await self.session.delete(product)
+            await self.session.flush()
+        except IntegrityError as exc:
+            if self._is_product_in_use_error(exc):
+                raise ProductInUseError from exc
+            raise

@@ -7,6 +7,7 @@ from fribe_api.database.dependencies import AsyncSessionLocal
 from fribe_api.infrastructure.unit_of_work import UnitOfWork
 from fribe_api.services.auth import AuthenticateUser
 from fribe_api.services.category import CategoryService
+from fribe_api.services.product import ProductService
 from fribe_api.services.role import RoleService
 from fribe_api.services.user import UserService
 
@@ -40,10 +41,17 @@ def get_user_service(uow: UnitOfWorkDep) -> UserService:
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 
 
-def get_authenticate_user(user_service: UserServiceDep):
+def get_authenticate_user(user_service: UserServiceDep) -> AuthenticateUser:
     return AuthenticateUser(user_service)
 
 
 AuthenticateUserDep = Annotated[
     AuthenticateUser, Depends(get_authenticate_user)
 ]
+
+
+def get_product_service(uow: UnitOfWorkDep) -> ProductService:
+    return ProductService(uow.session)
+
+
+ProductServiceDep = Annotated[ProductService, Depends(get_product_service)]

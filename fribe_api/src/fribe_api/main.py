@@ -9,6 +9,7 @@ from fribe_api.database.dependencies import AsyncSessionLocal, engine
 from fribe_api.database.settings import settings
 from fribe_api.infrastructure.unit_of_work import UnitOfWork
 from fribe_api.routes.admin.category import router as admin_category_router
+from fribe_api.routes.admin.product import router as admin_product_router
 from fribe_api.routes.admin.user import router as admin_user_router
 from fribe_api.routes.auth import router as login_router
 from fribe_api.routes.user import router as user_router
@@ -41,6 +42,7 @@ app.include_router(login_router, include_in_schema=False)
 app.include_router(user_router)
 app.include_router(admin_user_router)
 app.include_router(admin_category_router)
+app.include_router(admin_product_router)
 
 
 @app.exception_handler(BaseError)

@@ -2,20 +2,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from fribe_api.core.exceptions.category import (
+    CategoryAlreadyExistsError,
+    CategoryInUseError,
+    CategoryNotFoundError,
+)
 from fribe_api.models.category import Category
 from fribe_api.schemas.category import CategoryCreate, CategoryUpdate
-
-
-class CategoryNotFoundError(Exception):
-    """Raised when a category is not found"""
-
-
-class CategoryAlreadyExistsError(Exception):
-    """Raised when a category already exists"""
-
-
-class CategoryInUseError(Exception):
-    """Raised when a category is already in use"""
 
 
 class CategoryService:
@@ -51,9 +44,7 @@ class CategoryService:
             await self.session.flush()
         except IntegrityError as exc:
             if self._is_duplicate_name_error(exc):
-                raise CategoryAlreadyExistsError(
-                    "A category with this name already exists"
-                ) from exc
+                raise CategoryAlreadyExistsError from exc
             raise
 
         return category
@@ -66,7 +57,7 @@ class CategoryService:
         category = result.scalar_one_or_none()
 
         if category is None:
-            raise CategoryNotFoundError("Category not found")
+            raise CategoryNotFoundError
 
         return category
 
@@ -93,9 +84,7 @@ class CategoryService:
             await self.session.flush()
         except IntegrityError as exc:
             if self._is_duplicate_name_error(exc):
-                raise CategoryAlreadyExistsError(
-                    "A category with this name already exists"
-                ) from exc
+                raise CategoryAlreadyExistsError from exc
             raise
 
         return category
@@ -107,6 +96,4 @@ class CategoryService:
             await self.session.delete(category)
             await self.session.flush()
         except IntegrityError as exc:
-            raise CategoryInUseError(
-                "It is not possible to delete a category that has associated products."
-            ) from exc
+            raise CategoryInUseError from exc

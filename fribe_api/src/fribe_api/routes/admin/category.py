@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Path, status
 
 from fribe_api.api.dependencies import CategoryServiceDep
 from fribe_api.core.dependencies import require_role
@@ -22,3 +22,10 @@ async def create_category(service: CategoryServiceDep, data: CategoryCreate):
 @router.get("/", response_model=list[CategoryResponse])
 async def get_all(service: CategoryServiceDep):
     return await service.get_all()
+
+
+@router.get("/{category_id}")
+async def get_category(
+    service: CategoryServiceDep, category_id: int = Path(..., gt=0)
+):
+    return await service.get_by_id(category_id)

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
@@ -24,4 +26,4 @@ class Role(Base):
         Text, nullable=True, default=None
     )
 
-    users: Mapped[list["User"]] = relationship(back_populates="role")
+    users: Mapped[list[User]] = relationship(back_populates="role")
