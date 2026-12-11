@@ -185,6 +185,7 @@ class ProductService:
 
         try:
             await self.session.flush()
+            await self.session.refresh(product, attribute_names=["updated_at"])
         except IntegrityError as exc:
             if self._is_category_not_found_error(exc):
                 raise ProductCategoryNotFoundError from exc

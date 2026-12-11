@@ -3,7 +3,11 @@ from fastapi import APIRouter, Depends, Path, status
 from fribe_api.api.dependencies import CategoryServiceDep
 from fribe_api.core.dependencies import require_role
 from fribe_api.models.role import RoleType
-from fribe_api.schemas.category import CategoryCreate, CategoryResponse
+from fribe_api.schemas.category import (
+    CategoryCreate,
+    CategoryResponse,
+    CategoryUpdate,
+)
 
 router = APIRouter(
     prefix="/admin/categories",
@@ -24,8 +28,17 @@ async def get_all(service: CategoryServiceDep):
     return await service.get_all()
 
 
-@router.get("/{category_id}")
+@router.get("/{category_id}", response_model=CategoryResponse)
 async def get_category(
     service: CategoryServiceDep, category_id: int = Path(..., gt=0)
 ):
     return await service.get_by_id(category_id)
+
+
+@router.patch("/{category_id}", response_model=CategoryResponse)
+async def update_category(
+    service: CategoryServiceDep,
+    data: CategoryUpdate,
+    category_id: int = Path(..., gt=0),
+):
+    return await service.update(category_id, data)

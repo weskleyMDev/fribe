@@ -44,12 +44,13 @@ class UserUpdate(BaseModel):
     def normalize_name(cls, value: str | None) -> str | None:
         if value is None:
             return None
-        return " ".join(value.split())
+        return " ".join(value.split()).title()
 
     @model_validator(mode="after")
     def validate_fields(self):
-        for field in ("name", "email"):
-            if field in self.model_fields_set and getattr(self, field) is None:
+        non_nullable_fields = {"name", "email"}
+        for field in non_nullable_fields & self.model_fields_set:
+            if getattr(self, field) is None:
                 raise ValueError(f"{field} cannot be null")
         return self
 

@@ -10,7 +10,11 @@ from pydantic import (
     model_validator,
 )
 
-from fribe_api.core.utils import normalize_decimal, validate_unit_quantity
+from fribe_api.core.utils import (
+    normalize_decimal,
+    normalize_name,
+    validate_unit_quantity,
+)
 from fribe_api.models.product import UnitOfMeasure
 
 
@@ -33,8 +37,8 @@ class ProductBase(BaseModel):
 class ProductCreate(ProductBase):
     @field_validator("name")
     @classmethod
-    def normalize_name(cls, value: str) -> str:
-        return " ".join(value.split()).title()
+    def normalize_name_field(cls, value: str) -> str:
+        return normalize_name(value)
 
     @field_validator("price", "cost_price", "minimum_quantity", mode="before")
     @classmethod
@@ -68,6 +72,13 @@ class ProductUpdate(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
+    @field_validator("name")
+    @classmethod
+    def normalize_name_field(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return normalize_name(value)
+
     @field_validator("price", "cost_price", "minimum_quantity", mode="before")
     @classmethod
     def normalize_decimal_fields(cls, value: Any) -> Any:
@@ -79,8 +90,8 @@ class ProductUpdate(BaseModel):
     def validate_not_null_fields(self):
         nullable_fields = {"description"}
 
-        for field in self.model_fields_set:
-            if field not in nullable_fields and getattr(self, field) is None:
+        for field in self.model_fields_set - nullable_fields:
+            if getattr(self, field) is None:
                 raise ValueError(f"Product {field} cannot be null")
 
         return self

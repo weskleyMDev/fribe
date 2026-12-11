@@ -21,6 +21,10 @@ def normalize_decimal(value: str) -> str:
     return value
 
 
+def normalize_name(value: str) -> str:
+    return " ".join(value.split()).title()
+
+
 def validate_unit_quantity(
     unit: str,
     quantity: Decimal,
