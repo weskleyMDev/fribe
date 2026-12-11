@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -7,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from fribe_api.database.dependencies import Base
 
 if TYPE_CHECKING:
+    from .audit_log import AuditLog
     from .role import Role
     from .sale import Sale
     from .stock_movement import StockMovement
@@ -29,8 +32,9 @@ class User(Base):
         Integer, ForeignKey("roles.id", ondelete="RESTRICT"), nullable=False
     )
 
-    role: Mapped["Role"] = relationship(back_populates="users")
-    stock_movements: Mapped[list["StockMovement"]] = relationship(
+    role: Mapped[Role] = relationship(back_populates="users")
+    stock_movements: Mapped[list[StockMovement]] = relationship(
         back_populates="user"
     )
-    sales: Mapped[list["Sale"]] = relationship(back_populates="user")
+    sales: Mapped[list[Sale]] = relationship(back_populates="user")
+    audit_logs: Mapped[list[AuditLog]] = relationship(back_populates="user")
