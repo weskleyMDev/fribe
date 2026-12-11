@@ -1,13 +1,16 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    field_validator,
     model_validator,
 )
 
+from fribe_api.core.utils import normalize_decimal
 from fribe_api.models.product import UnitOfMeasure
 
 
@@ -28,6 +31,18 @@ class ProductBase(BaseModel):
 
 
 class ProductCreate(ProductBase):
+    @field_validator("name")
+    @classmethod
+    def normalize_name(cls, value: str) -> str:
+        return " ".join(value.split()).title()
+
+    @field_validator("price", "cost_price", "minimum_quantity", mode="before")
+    @classmethod
+    def normalize_decimal_fields(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return normalize_decimal(value)
+        return value
+
     @model_validator(mode="after")
     def validate_minimum_quantity(self):
         validate_unit_quantity(

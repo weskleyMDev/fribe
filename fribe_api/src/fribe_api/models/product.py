@@ -23,8 +23,8 @@ if TYPE_CHECKING:
 
 
 class UnitOfMeasure(StrEnum):
-    UNIT = "un"
     KG = "kg"
+    UNIT = "un"
 
 
 class Product(Base):
