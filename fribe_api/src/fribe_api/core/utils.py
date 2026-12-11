@@ -1,4 +1,7 @@
+from decimal import Decimal
 import re
+
+from fribe_api.models.product import UnitOfMeasure
 
 DECIMAL_PATTERN = re.compile(
     r"^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$"
@@ -16,3 +19,13 @@ def normalize_decimal(value: str) -> str:
         return value.replace(".", "").replace(",", ".")
 
     return value
+
+
+def validate_unit_quantity(
+    unit: str,
+    quantity: Decimal,
+) -> None:
+    if unit == UnitOfMeasure.UNIT and quantity != quantity.to_integral_value():
+        raise ValueError(
+            "Products measured in units cannot have fractional quantities."
+        )

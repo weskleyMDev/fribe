@@ -10,7 +10,7 @@ from pydantic import (
     model_validator,
 )
 
-from fribe_api.core.utils import normalize_decimal
+from fribe_api.core.utils import normalize_decimal, validate_unit_quantity
 from fribe_api.models.product import UnitOfMeasure
 
 
@@ -68,6 +68,13 @@ class ProductUpdate(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
+    @field_validator("price", "cost_price", "minimum_quantity", mode="before")
+    @classmethod
+    def normalize_decimal_fields(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return normalize_decimal(value)
+        return value
+
     @model_validator(mode="after")
     def validate_not_null_fields(self):
         nullable_fields = {"description"}
@@ -87,13 +94,3 @@ class ProductResponse(ProductBase):
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
-
-
-def validate_unit_quantity(
-    unit: str,
-    quantity: Decimal,
-) -> None:
-    if unit == UnitOfMeasure.UNIT and quantity != quantity.to_integral_value():
-        raise ValueError(
-            "Products measured in units cannot have fractional quantities."
-        )
