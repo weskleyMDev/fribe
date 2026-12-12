@@ -55,12 +55,12 @@ async def test_concurrent_sales_cannot_oversell_stock(
     )
 
     successful_sales = [
-        result for result in results
-        if isinstance(result, Sale)
+        result for result in results if isinstance(result, Sale)
     ]
 
     failed_sales = [
-        result for result in results
+        result
+        for result in results
         if isinstance(result, InsufficientSaleStockError)
     ]
 
@@ -89,6 +89,7 @@ async def test_concurrent_sales_cannot_oversell_stock(
         )
 
         assert movements_count == 1
+
 
 @pytest.mark.asyncio
 async def test_concurrent_sales_with_different_products(
@@ -133,6 +134,7 @@ async def test_concurrent_sales_with_different_products(
 
             assert product is not None
             assert product.quantity == Decimal("0.000")
+
 
 @pytest.mark.asyncio
 async def test_failed_sale_does_not_create_stock_movement(
@@ -188,6 +190,7 @@ async def test_failed_sale_does_not_create_stock_movement(
         assert sales_count == 0
         assert movements_count == 0
 
+
 @pytest.mark.asyncio
 async def test_concurrent_sales_with_sufficient_stock(
     concurrency_session_factory,
@@ -228,6 +231,7 @@ async def test_concurrent_sales_with_sufficient_stock(
         product = await session.get(Product, product_id)
 
         assert product.quantity == Decimal("0.000")
+
 
 async def _create_product_with_stock(
     session_factory: async_sessionmaker[AsyncSession],

@@ -11,6 +11,7 @@ from fribe_api.infrastructure.unit_of_work import UnitOfWork
 from fribe_api.routes.admin.audit_log import router as admin_audit_router
 from fribe_api.routes.admin.category import router as admin_category_router
 from fribe_api.routes.admin.product import router as admin_product_router
+from fribe_api.routes.admin.sale import router as admin_sale_router
 from fribe_api.routes.admin.stock_movement import (
     router as admin_stock_movement_router,
 )
@@ -53,6 +54,7 @@ app.include_router(admin_audit_router)
 app.include_router(admin_stock_movement_router)
 app.include_router(sale_router)
 app.include_router(customer_router)
+app.include_router(admin_sale_router)
 
 
 @app.exception_handler(BaseError)

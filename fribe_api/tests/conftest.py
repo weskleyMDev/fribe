@@ -62,6 +62,7 @@ async def _create_committed_test_user(
 
         return user_id
 
+
 @pytest_asyncio.fixture
 async def concurrency_session_factory():
     engine = create_async_engine(
@@ -78,6 +79,7 @@ async def concurrency_session_factory():
         )
     finally:
         await engine.dispose()
+
 
 @pytest_asyncio.fixture
 async def concurrency_user_id(concurrency_session_factory):
@@ -117,6 +119,7 @@ async def concurrency_customer_id(concurrency_session_factory):
         await session.commit()
 
         return customer_id
+
 
 async def _create_test_user(
     session_factory: async_sessionmaker[AsyncSession],
@@ -289,4 +292,3 @@ async def second_customer_id(
         )
 
         return customer.id
-

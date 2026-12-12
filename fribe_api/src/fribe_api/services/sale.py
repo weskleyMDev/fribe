@@ -236,7 +236,7 @@ class SaleService:
 
         return result.scalar_one()
 
-    async def cancel(self, sale_id: int, user_id: int) -> Sale:
+    async def cancel(self, sale_id: int) -> Sale:
         result = await self.session.execute(
             select(Sale).where(Sale.id == sale_id).with_for_update()
         )
@@ -281,7 +281,7 @@ class SaleService:
                 quantity=item.quantity,
                 reason=MovementReason.SALE_CANCELLATION.value,
                 product_id=product.id,
-                user_id=user_id,
+                user_id=self.user_id,
                 sale_id=sale.id,
             )
 
