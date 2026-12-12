@@ -24,6 +24,100 @@ from fribe_api.services.category import CategoryService
 from fribe_api.services.customer import CustomerService
 
 
+async def _create_committed_test_user(
+    session_factory: async_sessionmaker[AsyncSession],
+    role_type: RoleType,
+) -> int:
+    async with session_factory() as session:
+        result = await session.execute(
+            select(Role).where(Role.name == role_type.value)
+        )
+        role = result.scalar_one_or_none()
+
+        if role is None:
+            role = Role(
+                name=role_type.value,
+                description=(
+                    "Administrador"
+                    if role_type == RoleType.ADMIN
+                    else "Usuário comum"
+                ),
+            )
+            session.add(role)
+            await session.flush()
+
+        user = User(
+            name="Usuário Teste",
+            email=f"teste-{uuid.uuid4().hex}@example.com",
+            password=hash_password("TestPassword123"),
+            role_id=role.id,
+        )
+
+        session.add(user)
+        await session.flush()
+
+        user_id = user.id
+
+        await session.commit()
+
+        return user_id
+
+@pytest_asyncio.fixture
+async def concurrency_session_factory():
+    engine = create_async_engine(
+        settings.TEST_DATABASE_URL,
+        echo=False,
+    )
+
+    try:
+        yield async_sessionmaker(
+            bind=engine,
+            class_=AsyncSession,
+            autoflush=False,
+            expire_on_commit=False,
+        )
+    finally:
+        await engine.dispose()
+
+@pytest_asyncio.fixture
+async def concurrency_user_id(concurrency_session_factory):
+    return await _create_committed_test_user(
+        concurrency_session_factory,
+        RoleType.USER,
+    )
+
+
+@pytest_asyncio.fixture
+async def concurrency_category_id(concurrency_session_factory):
+    async with concurrency_session_factory() as session:
+        service = CategoryService(session)
+
+        category = await service.create(
+            CategoryCreate(name=f"Categoria {uuid.uuid4().hex[:8]}")
+        )
+
+        category_id = category.id
+
+        await session.commit()
+
+        return category_id
+
+
+@pytest_asyncio.fixture
+async def concurrency_customer_id(concurrency_session_factory):
+    async with concurrency_session_factory() as session:
+        service = CustomerService(session)
+
+        customer = await service.create(
+            CustomerCreate(name="Cliente Concorrência")
+        )
+
+        customer_id = customer.id
+
+        await session.commit()
+
+        return customer_id
+
 async def _create_test_user(
     session_factory: async_sessionmaker[AsyncSession],
     role_type: RoleType,
@@ -142,7 +236,6 @@ async def test_admin_id(
 @pytest.fixture
 def product_data(category_id: int):
     return ProductCreate(
-        sku="PROD-001",
         name="Produto Teste",
         description="Descrição do produto",
         price=Decimal("15.00"),
@@ -156,7 +249,6 @@ def product_data(category_id: int):
 @pytest.fixture
 def product_kg_data(category_id: int):
     return ProductCreate(
-        sku="PROD-KG-001",
         name="Produto em Quilogramas",
         description="Produto com quantidade fracionada",
         price=Decimal("15.00"),
@@ -197,3 +289,4 @@ async def second_customer_id(
         )
 
         return customer.id
+

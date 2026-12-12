@@ -6,6 +6,17 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from fribe_api.core.exceptions.sale import (
+    CustomerRequiredError,
+    InsufficientSaleStockError,
+    InvalidDiscountTypeError,
+    InvalidFixedDiscountError,
+    PaymentExceedTotalError,
+    SaleAlreadyCancelledError,
+    SaleCustomerNotFoundError,
+    SaleNotFoundError,
+    SaleProductNotFoundError,
+)
 from fribe_api.models.customer import Customer
 from fribe_api.models.product import Product
 from fribe_api.models.sale import DiscountType, PaymentStatus, Sale, SaleStatus
@@ -18,35 +29,6 @@ from fribe_api.models.stock_movement import (
 )
 from fribe_api.schemas.product import validate_unit_quantity
 from fribe_api.schemas.sale import SaleCreate
-
-
-class SaleError(Exception):
-    """Base exception for sale operations."""
-
-
-class SaleNotFoundError(SaleError):
-    """Raised when a sale is not found."""
-
-
-class SaleCustomerNotFoundError(SaleError):
-    """Raised when a customer is not found."""
-
-
-class SaleProductNotFoundError(SaleError):
-    """Raised when a product is not found."""
-
-
-class InsufficientSaleStockError(SaleError):
-    """Raised when there is insufficient stock for a sale."""
-
-
-class InvalidSaleError(SaleError):
-    """Raised when sale data violates business rules."""
-
-
-class SaleAlreadyCancelledError(SaleError):
-    """Raised when attempting to cancel an already cancelled sale."""
-
 
 CENT = Decimal("0.01")
 ZERO = Decimal("0.00")
@@ -79,17 +61,13 @@ class SaleService:
 
         elif discount_type == DiscountType.FIXED:
             if discount_value <= ZERO:
-                raise InvalidSaleError(
-                    "Fixed discount must be greater than zero"
-                )
+                raise InvalidFixedDiscountError
             if discount_value > gross_total:
-                raise InvalidSaleError(
-                    "Fixed discount cannot exceed gross total"
-                )
+                raise InvalidFixedDiscountError
             discount_amount = discount_value
 
         else:
-            raise InvalidSaleError("Invalid discount type")
+            raise InvalidDiscountTypeError
 
         return discount_value, discount_amount
 
@@ -112,7 +90,7 @@ class SaleService:
             )
 
             if customer_exists is None:
-                raise SaleCustomerNotFoundError("Customer not found")
+                raise SaleCustomerNotFoundError
 
         products_ids = sorted(item.product_id for item in data.items)
 
@@ -131,16 +109,12 @@ class SaleService:
         for item in data.items:
             product = products.get(item.product_id)
             if product is None:
-                raise SaleProductNotFoundError(
-                    f"Product {item.product_id} not found"
-                )
+                raise SaleProductNotFoundError(item.product_id)
 
             validate_unit_quantity(product.unit_of_measure, item.quantity)
 
             if product.quantity < item.quantity:
-                raise InsufficientSaleStockError(
-                    f"Insufficient stock for product {product.name}"
-                )
+                raise InsufficientSaleStockError(product.name)
 
             unit_price = product.price
             subtotal = _money(item.quantity * unit_price)
@@ -169,11 +143,11 @@ class SaleService:
 
         elif data.discount_type == DiscountType.FIXED:
             if data.fixed_discount is None:
-                raise InvalidSaleError("Fixed discount is required")
+                raise InvalidFixedDiscountError
             discount_value = data.fixed_discount
 
         else:
-            raise InvalidSaleError("Invalid discount type")
+            raise InvalidDiscountTypeError
 
         discount_value, discount_amount = self._calculate_discount(
             data.discount_type,
@@ -188,14 +162,12 @@ class SaleService:
         )
 
         if paid_amount > total:
-            raise InvalidSaleError("Payments cannot exceed the sale total")
+            raise PaymentExceedTotalError
 
         remaining_amount = total - paid_amount
 
         if remaining_amount > ZERO and data.customer_id is None:
-            raise InvalidSaleError(
-                "A customer is required for unpaid or partially paid sales"
-            )
+            raise CustomerRequiredError
 
         payment_status = self._calculate_payment_status(total, paid_amount)
 
@@ -272,10 +244,10 @@ class SaleService:
         sale = result.scalar_one_or_none()
 
         if sale is None:
-            raise SaleNotFoundError("Sale not found")
+            raise SaleNotFoundError
 
         if sale.status == SaleStatus.CANCELLED.value:
-            raise SaleAlreadyCancelledError("Sale has already been cancelled")
+            raise SaleAlreadyCancelledError
 
         result = await self.session.execute(
             select(SaleItem)
@@ -298,9 +270,7 @@ class SaleService:
 
         for item in sale_items:
             if item.product_id not in products:
-                raise SaleProductNotFoundError(
-                    f"Product {item.product_id} not found"
-                )
+                raise SaleProductNotFoundError(item.product_id)
         for item in sale_items:
             product = products[item.product_id]
 
@@ -340,7 +310,7 @@ class SaleService:
         sale = result.scalar_one_or_none()
 
         if sale is None:
-            raise SaleNotFoundError("Sale not found")
+            raise SaleNotFoundError
 
         return sale
 
@@ -365,7 +335,7 @@ class SaleService:
         )
 
         if customer_exists is None:
-            raise SaleCustomerNotFoundError("Customer not found")
+            raise SaleCustomerNotFoundError
 
         result = await self.session.execute(
             select(Sale)
