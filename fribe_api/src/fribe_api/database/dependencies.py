@@ -1,3 +1,4 @@
+from collections.abc import AsyncGenerator
 from typing import Annotated
 
 from fastapi import Depends
@@ -8,6 +9,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 from sqlalchemy.orm import DeclarativeBase
+
+from fribe_api.infrastructure.unit_of_work import UnitOfWork
 
 from .settings import settings
 
@@ -42,3 +45,11 @@ async def get_db():
 
 
 T_Database = Annotated[AsyncSession, Depends(get_db)]
+
+
+async def get_uow() -> AsyncGenerator[UnitOfWork]:
+    async with UnitOfWork(AsyncSessionLocal) as uow:
+        yield uow
+
+
+UnitOfWorkDep = Annotated[UnitOfWork, Depends(get_uow, scope="function")]

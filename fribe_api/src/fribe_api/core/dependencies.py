@@ -5,11 +5,12 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 import jwt
 
-from fribe_api.api.dependencies import UserServiceDep
 from fribe_api.core.exceptions.user import UserByIdNotFoundError
 from fribe_api.core.secutiry import decode_access_token
+from fribe_api.database.dependencies import UnitOfWorkDep
 from fribe_api.models.role import RoleType
 from fribe_api.models.user import User
+from fribe_api.services.user import UserService
 
 MAX_INT = 2_147_483_647
 
@@ -18,9 +19,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 AccessTokenDep = Annotated[str, Depends(oauth2_scheme)]
 
 
-async def get_current_user(
-    token: AccessTokenDep, user_service: UserServiceDep
-):
+async def get_current_user(token: AccessTokenDep, uow: UnitOfWorkDep):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -39,6 +38,8 @@ async def get_current_user(
 
         if not 1 <= user_id <= MAX_INT:
             raise ValueError("Invalid user ID")
+
+        user_service = UserService(uow.session)
 
         return await user_service.get_by_id(user_id)
 
