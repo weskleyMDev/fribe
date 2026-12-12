@@ -12,6 +12,7 @@ class AuditLogCreate(BaseModel):
     action: AuditAction
     changes: dict[str, Any] | None = None
 
+
 class AuditLogResponse(BaseModel):
     id: int
     entity_type: AuditEntity

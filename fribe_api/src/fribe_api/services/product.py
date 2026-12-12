@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import func, select
@@ -10,19 +11,24 @@ from fribe_api.core.exceptions.product import (
     ProductInUseError,
     ProductNotFoundError,
 )
+from fribe_api.models.audit_log import AuditAction, AuditEntity
 from fribe_api.models.category import Category
 from fribe_api.models.product import Product
 from fribe_api.models.stock_movement import StockMovement
+from fribe_api.schemas.audit_log import AuditLogCreate
 from fribe_api.schemas.product import (
     ProductCreate,
     ProductUpdate,
     validate_unit_quantity,
 )
+from fribe_api.services.audit_log import AuditLogService
 
 
 class ProductService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, user_id: int) -> None:
         self.session = session
+        self.user_id = user_id
+        self.audit_service = AuditLogService(session)
 
     @staticmethod
     def _get_integrity_error_details(
@@ -180,12 +186,31 @@ class ProductService:
 
         validate_unit_quantity(product.unit_of_measure, new_minimum_quantity)
 
-        for field, value in update_data.items():
-            setattr(product, field, value)
+        changes: dict[str, Any] = {}
+
+        for field, new_value in update_data.items():
+            old_value = getattr(product, field)
+
+            if old_value != new_value:
+                changes[field] = {"old": old_value, "new": new_value}
+
+                setattr(product, field, new_value)
+
+        if not changes:
+            return product
 
         try:
             await self.session.flush()
             await self.session.refresh(product, attribute_names=["updated_at"])
+            await self.audit_service.create_log(
+                data=AuditLogCreate(
+                    entity_type=AuditEntity.PRODUCT,
+                    entity_id=product.id,
+                    action=AuditAction.UPDATE,
+                    changes=changes,
+                ),
+                user_id=self.user_id,
+            )
         except IntegrityError as exc:
             if self._is_category_not_found_error(exc):
                 raise ProductCategoryNotFoundError from exc
