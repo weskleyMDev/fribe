@@ -39,14 +39,6 @@ class Base(DeclarativeBase):
     pass
 
 
-async def get_db():
-    async with AsyncSessionLocal() as db:
-        yield db
-
-
-T_Database = Annotated[AsyncSession, Depends(get_db)]
-
-
 async def get_uow() -> AsyncGenerator[UnitOfWork]:
     async with UnitOfWork(AsyncSessionLocal) as uow:
         yield uow
