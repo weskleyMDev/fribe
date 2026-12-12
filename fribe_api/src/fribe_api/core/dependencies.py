@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -30,9 +31,15 @@ async def get_current_user(token: AccessTokenDep, uow: UnitOfWorkDep):
         payload = decode_access_token(token)
 
         subject = payload.get("sub")
+        jti = payload.get("jti")
 
         if not isinstance(subject, str):
             raise ValueError("Invalid token subject")
+
+        if not isinstance(jti, str):
+            raise ValueError("Invalid token ID")
+
+        UUID(jti)
 
         user_id = int(subject)
 
