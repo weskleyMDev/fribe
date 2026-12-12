@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import Depends
 
+from fribe_api.core.dependencies import CurrentUserDep
 from fribe_api.database.dependencies import AsyncSessionLocal
 from fribe_api.infrastructure.unit_of_work import UnitOfWork
 from fribe_api.services.auth import AuthenticateUser
@@ -50,8 +51,10 @@ AuthenticateUserDep = Annotated[
 ]
 
 
-def get_product_service(uow: UnitOfWorkDep) -> ProductService:
-    return ProductService(uow.session)
+def get_product_service(
+    uow: UnitOfWorkDep, current_user: CurrentUserDep
+) -> ProductService:
+    return ProductService(uow.session, current_user.id)
 
 
 ProductServiceDep = Annotated[ProductService, Depends(get_product_service)]
