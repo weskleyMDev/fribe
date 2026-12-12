@@ -100,3 +100,25 @@ class CustomerRequiredError(BaseError):
             status_code=status.HTTP_400_BAD_REQUEST,
             error_type="CUSTOMER_REQUIRED",
         )
+
+
+class SaleAlreadyPaidError(BaseError):
+    """Raised when attempting to add payment to a fully paid sale."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            message="Sale has already been fully paid",
+            status_code=status.HTTP_409_CONFLICT,
+            error_type="SALE_ALREADY_PAID",
+        )
+
+
+class SalePaymentNotAllowedError(BaseError):
+    """Raised when attempting to add payment to a cancelled sale."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            message="It is not possible to add a payment to a cancelled sale",
+            status_code=status.HTTP_409_CONFLICT,
+            error_type="PAYMENT_NOT_ALLOWED",
+        )

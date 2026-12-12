@@ -13,8 +13,10 @@ from fribe_api.core.exceptions.sale import (
     InvalidFixedDiscountError,
     PaymentExceedTotalError,
     SaleAlreadyCancelledError,
+    SaleAlreadyPaidError,
     SaleCustomerNotFoundError,
     SaleNotFoundError,
+    SalePaymentNotAllowedError,
     SaleProductNotFoundError,
 )
 from fribe_api.models.customer import Customer
@@ -29,6 +31,7 @@ from fribe_api.models.stock_movement import (
 )
 from fribe_api.schemas.product import validate_unit_quantity
 from fribe_api.schemas.sale import SaleCreate
+from fribe_api.schemas.sale_payment import SalePaymentCreate
 
 CENT = Decimal("0.01")
 ZERO = Decimal("0.00")
@@ -296,6 +299,62 @@ class SaleService:
             select(Sale)
             .where(Sale.id == sale.id)
             .options(selectinload(Sale.items), selectinload(Sale.payments))
+        )
+
+        return result.scalar_one()
+
+    async def add_payment(
+        self,
+        sale_id: int,
+        data: SalePaymentCreate,
+    ) -> Sale:
+        result = await self.session.execute(
+            select(Sale).where(Sale.id == sale_id).with_for_update()
+        )
+
+        sale = result.scalar_one_or_none()
+
+        if sale is None:
+            raise SaleNotFoundError
+
+        if sale.status == SaleStatus.CANCELLED.value:
+            raise SalePaymentNotAllowedError
+
+        if sale.payment_status == PaymentStatus.PAID.value:
+            raise SaleAlreadyPaidError
+
+        remaining_amount = _money(sale.total - sale.paid_amount)
+
+        amount = _money(data.amount)
+
+        if amount > remaining_amount:
+            raise PaymentExceedTotalError
+
+        payment = SalePayment(
+            sale_id=sale.id,
+            method=data.method.value,
+            amount=amount,
+        )
+
+        self.session.add(payment)
+
+        sale.paid_amount = _money(sale.paid_amount + amount)
+
+        sale.payment_status = self._calculate_payment_status(
+            sale.total,
+            sale.paid_amount,
+        ).value
+
+        await self.session.flush()
+
+        result = await self.session.execute(
+            select(Sale)
+            .where(Sale.id == sale.id)
+            .options(
+                selectinload(Sale.items),
+                selectinload(Sale.payments),
+            )
+            .execution_options(populate_existing=True)
         )
 
         return result.scalar_one()
