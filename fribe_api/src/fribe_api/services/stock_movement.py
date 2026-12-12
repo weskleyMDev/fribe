@@ -28,12 +28,11 @@ class InvalidStockMovementError(Exception):
 
 
 class StockMovementService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, user_id: int) -> None:
         self.session = session
+        self.user_id = user_id
 
-    async def create(
-        self, data: StockMovementCreate, user_id: int
-    ) -> StockMovement:
+    async def create(self, data: StockMovementCreate) -> StockMovement:
         if data.reason in {
             MovementReason.SALE,
             MovementReason.SALE_CANCELLATION,
@@ -71,7 +70,7 @@ class StockMovementService:
 
         movement = StockMovement(
             product_id=data.product_id,
-            user_id=user_id,
+            user_id=self.user_id,
             movement_type=data.movement_type.value,
             quantity=data.quantity,
             reason=data.reason.value,

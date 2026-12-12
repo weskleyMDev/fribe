@@ -30,9 +30,9 @@ class MovementType(StrEnum):
 
 class MovementReason(StrEnum):
     SALE = "sale"
+    SALE_CANCELLATION = "sale_cancellation"
     INVENTORY_ADJUSTMENT = "inventory_adjustment"
     OWN_USE = "own_use"
-    SALE_CANCELLATION = "sale_cancellation"
 
 
 class StockMovement(Base):

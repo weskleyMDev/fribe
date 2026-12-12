@@ -1,24 +1,18 @@
-from collections.abc import AsyncGenerator
 from typing import Annotated
 
 from fastapi import Depends
 
 from fribe_api.core.dependencies import CurrentUserDep
-from fribe_api.database.dependencies import AsyncSessionLocal
-from fribe_api.infrastructure.unit_of_work import UnitOfWork
+from fribe_api.database.dependencies import UnitOfWorkDep
+from fribe_api.services.audit_log import AuditLogService
 from fribe_api.services.auth import AuthenticateUser
 from fribe_api.services.category import CategoryService
+from fribe_api.services.customer import CustomerService
 from fribe_api.services.product import ProductService
 from fribe_api.services.role import RoleService
+from fribe_api.services.sale import SaleService
+from fribe_api.services.stock_movement import StockMovementService
 from fribe_api.services.user import UserService
-
-
-async def get_uow() -> AsyncGenerator[UnitOfWork]:
-    async with UnitOfWork(AsyncSessionLocal) as uow:
-        yield uow
-
-
-UnitOfWorkDep = Annotated[UnitOfWork, Depends(get_uow, scope="function")]
 
 
 def get_category_service(uow: UnitOfWorkDep) -> CategoryService:
@@ -58,3 +52,35 @@ def get_product_service(
 
 
 ProductServiceDep = Annotated[ProductService, Depends(get_product_service)]
+
+
+def get_auditlog_service(uow: UnitOfWorkDep) -> AuditLogService:
+    return AuditLogService(uow.session)
+
+
+AuditLogServiceDep = Annotated[AuditLogService, Depends(get_auditlog_service)]
+
+
+def get_stock_movement_service(
+    uow: UnitOfWorkDep, current_user: CurrentUserDep
+):
+    return StockMovementService(uow.session, current_user.id)
+
+
+StockMovementServiceDep = Annotated[
+    StockMovementService, Depends(get_stock_movement_service)
+]
+
+
+def get_sale_service(uow: UnitOfWorkDep, current_user: CurrentUserDep):
+    return SaleService(uow.session, current_user.id)
+
+
+SaleServiceDep = Annotated[SaleService, Depends(get_sale_service)]
+
+
+def get_customer_service(uow: UnitOfWorkDep) -> CustomerService:
+    return CustomerService(uow.session)
+
+
+CustomerServiceDep = Annotated[CustomerService, Depends(get_customer_service)]

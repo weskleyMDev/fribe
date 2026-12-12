@@ -57,8 +57,9 @@ def _money(value: Decimal) -> Decimal:
 
 
 class SaleService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, user_id: int) -> None:
         self.session = session
+        self.user_id = user_id
 
     @staticmethod
     def _calculate_discount(
@@ -104,7 +105,7 @@ class SaleService:
 
         return PaymentStatus.PARTIAL
 
-    async def create(self, data: SaleCreate, user_id: int) -> Sale:  # noqa: PLR0912
+    async def create(self, data: SaleCreate) -> Sale:  # noqa: PLR0912
         if data.customer_id is not None:
             customer_exists = await self.session.scalar(
                 select(Customer.id).where(Customer.id == data.customer_id)
@@ -209,7 +210,7 @@ class SaleService:
             paid_amount=paid_amount,
             status=SaleStatus.COMPLETED.value,
             payment_status=payment_status.value,
-            user_id=user_id,
+            user_id=self.user_id,
             customer_id=data.customer_id,
             completed_at=completed_at,
         )
@@ -238,7 +239,7 @@ class SaleService:
                 quantity=item["quantity"],
                 reason=MovementReason.SALE.value,
                 product_id=product.id,
-                user_id=user_id,
+                user_id=self.user_id,
                 sale_id=sale.id,
             )
 

@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import uuid4
 
 from argon2 import PasswordHasher
 from argon2.exceptions import (
@@ -38,7 +39,12 @@ def create_access_token(subject: str) -> str:
         minutes=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES
     )
 
-    payload: dict[str, Any] = {"sub": subject, "iat": now, "exp": expires_at}
+    payload: dict[str, Any] = {
+        "sub": subject,
+        "jti": str(uuid4()),
+        "iat": now,
+        "exp": expires_at,
+    }
 
     return jwt.encode(  # pyright: ignore[reportUnknownMemberType]
         payload,
@@ -52,5 +58,5 @@ def decode_access_token(token: str):
         token,
         settings.JWT_SECRET_KEY.get_secret_value(),
         algorithms=[settings.JWT_ALGORITHM],
-        options={"require": ["sub", "iat", "exp"]},
+        options={"require": ["sub", "jti", "iat", "exp"]},
     )
