@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, Path, Query, status
 
 from fribe_api.api.dependencies import ProductServiceDep
 from fribe_api.core.dependencies import require_role
@@ -24,8 +24,8 @@ async def create_product(service: ProductServiceDep, data: ProductCreate):
 
 
 @router.get("/", response_model=list[ProductResponse])
-async def get_all(service: ProductServiceDep):
-    return await service.get_all()
+async def get_all(service: ProductServiceDep, skip: int = Query(0, ge=0)):
+    return await service.get_all(skip)
 
 
 @router.get("/id/{product_id}", response_model=ProductResponse)

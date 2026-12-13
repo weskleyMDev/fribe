@@ -1,10 +1,8 @@
+import asyncio
 from decimal import Decimal
 
 import pytest
-import asyncio
-
-from sqlalchemy import select, func
-
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fribe_api.core.exceptions.sale import PaymentExceedTotalError
@@ -81,6 +79,7 @@ async def _create_sale_with_initial_payment(
 
         return sale.id
 
+
 @pytest.mark.asyncio
 async def test_concurrent_payments_do_not_exceed_sale_total(
     concurrency_session_factory,
@@ -114,11 +113,7 @@ async def test_concurrent_payments_do_not_exceed_sale_total(
         return_exceptions=True,
     )
 
-    successful = [
-        result
-        for result in results
-        if isinstance(result, Sale)
-    ]
+    successful = [result for result in results if isinstance(result, Sale)]
 
     failed = [
         result

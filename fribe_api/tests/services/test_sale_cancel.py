@@ -1,9 +1,7 @@
 import asyncio
-
 from decimal import Decimal
 
 import pytest
-
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -102,13 +100,12 @@ async def test_cancel_sale_restores_stock(
         product = await session.get(Product, product_id)
         assert product.quantity == Decimal("3.000")
 
-    async with concurrency_session_factory() as session:
-        async with session.begin():
-            service = SaleService(session, concurrency_user_id)
-            sale = await service.cancel(sale_id)
+    async with concurrency_session_factory() as session, session.begin():
+        service = SaleService(session, concurrency_user_id)
+        sale = await service.cancel(sale_id)
 
-            assert sale.status == SaleStatus.CANCELLED.value
-            assert sale.cancelled_at is not None
+        assert sale.status == SaleStatus.CANCELLED.value
+        assert sale.cancelled_at is not None
 
     async with concurrency_session_factory() as session:
         product = await session.get(Product, product_id)
@@ -130,10 +127,9 @@ async def test_cancel_sale_creates_stock_movements(
         concurrency_customer_id,
     )
 
-    async with concurrency_session_factory() as session:
-        async with session.begin():
-            service = SaleService(session, concurrency_user_id)
-            await service.cancel(sale_id)
+    async with concurrency_session_factory() as session, session.begin():
+        service = SaleService(session, concurrency_user_id)
+        await service.cancel(sale_id)
 
     async with concurrency_session_factory() as session:
         result = await session.execute(
@@ -169,10 +165,9 @@ async def test_cancel_already_cancelled_sale(
         concurrency_customer_id,
     )
 
-    async with concurrency_session_factory() as session:
-        async with session.begin():
-            service = SaleService(session, concurrency_user_id)
-            await service.cancel(sale_id)
+    async with concurrency_session_factory() as session, session.begin():
+        service = SaleService(session, concurrency_user_id)
+        await service.cancel(sale_id)
 
     with pytest.raises(SaleAlreadyCancelledError):
         async with concurrency_session_factory() as session:

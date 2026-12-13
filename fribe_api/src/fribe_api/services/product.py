@@ -23,6 +23,7 @@ from fribe_api.schemas.product import (
 )
 from fribe_api.services.audit_log import AuditLogService
 
+LIMIT = 10
 
 class ProductService:
     def __init__(self, session: AsyncSession, user_id: int) -> None:
@@ -152,9 +153,12 @@ class ProductService:
 
         return product
 
-    async def get_all(self) -> list[Product]:
+    async def get_all(self, skip: int = 0) -> list[Product]:
         result = await self.session.execute(
-            select(Product).order_by(func.lower(Product.name))
+            select(Product)
+            .order_by(func.lower(Product.name), Product.id)
+            .offset(skip)
+            .limit(LIMIT)
         )
 
         return list(result.scalars().all())
