@@ -170,7 +170,7 @@ async def test_cancel_already_cancelled_sale(
         await service.cancel(sale_id)
 
     with pytest.raises(SaleAlreadyCancelledError):
-        async with concurrency_session_factory() as session:
+        async with concurrency_session_factory() as session:  # noqa: SIM117
             async with session.begin():
                 service = SaleService(session, concurrency_user_id)
                 await service.cancel(sale_id)
@@ -196,7 +196,7 @@ async def test_cancel_nonexistent_sale(
     concurrency_user_id,
 ):
     with pytest.raises(SaleNotFoundError):
-        async with concurrency_session_factory() as session:
+        async with concurrency_session_factory() as session:  # noqa: SIM117
             async with session.begin():
                 service = SaleService(session, concurrency_user_id)
                 await service.cancel(999999999)
@@ -217,7 +217,7 @@ async def test_concurrent_cancellation_does_not_duplicate_stock(
     )
 
     async def execute_cancellation():
-        async with concurrency_session_factory() as session:
+        async with concurrency_session_factory() as session:  # noqa: SIM117
             async with session.begin():
                 service = SaleService(session, concurrency_user_id)
                 return await service.cancel(sale_id)

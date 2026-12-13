@@ -25,6 +25,7 @@ from fribe_api.services.audit_log import AuditLogService
 
 LIMIT = 10
 
+
 class ProductService:
     def __init__(self, session: AsyncSession, user_id: int) -> None:
         self.session = session

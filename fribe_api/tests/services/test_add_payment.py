@@ -19,6 +19,7 @@ from fribe_api.schemas.stock_movement import StockMovementCreate
 from fribe_api.services.product import ProductService
 from fribe_api.services.sale import SaleService
 from fribe_api.services.stock_movement import StockMovementService
+from tests.services.test_sale_create import MIN_LENGTH
 
 
 async def _create_sale_with_initial_payment(
@@ -95,7 +96,7 @@ async def test_concurrent_payments_do_not_exceed_sale_total(
     )
 
     async def execute_payment():
-        async with concurrency_session_factory() as session:
+        async with concurrency_session_factory() as session:  # noqa: SIM117
             async with session.begin():
                 service = SaleService(session, concurrency_user_id)
 
@@ -137,4 +138,4 @@ async def test_concurrent_payments_do_not_exceed_sale_total(
             )
         )
 
-        assert payments_count == 2
+        assert payments_count == MIN_LENGTH

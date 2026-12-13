@@ -4,10 +4,10 @@ from enum import Enum
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from fribe_api.models.audit_log import AuditLog
+from fribe_api.repositories.audit_log import AuditLogRepository
 from fribe_api.schemas.audit_log import AuditLogCreate
 
 
@@ -43,7 +43,7 @@ def serialize_changes(value: Any) -> Any:
 
 class AuditLogService:
     def __init__(self, session: AsyncSession):
-        self.session = session
+        self.repository = AuditLogRepository(session)
 
     async def create_log(
         self,
@@ -59,33 +59,13 @@ class AuditLogService:
             user_id=user_id,
         )
 
-        self.session.add(audit_log)
+        return await self.repository.create(audit_log)
 
-        await self.session.flush()
+    async def get_all(self, skip: int) -> list[AuditLog]:
+        return await self.repository.get_all(skip)
 
-        return audit_log
+    async def get_by_user_id(self, user_id: int, skip: int) -> list[AuditLog]:
+        return await self.repository.get_by_user_id(user_id, skip)
 
-    async def get_all(self) -> list[AuditLog]:
-        result = await self.session.execute(
-            select(AuditLog).order_by(AuditLog.created_at.desc())
-        )
-
-        return list(result.scalars().all())
-
-    async def get_by_user_id(self, user_id: int):
-        result = await self.session.execute(
-            select(AuditLog)
-            .where(AuditLog.user_id == user_id)
-            .order_by(AuditLog.created_at.desc())
-        )
-
-        return list(result.scalars().all())
-
-    async def get_by_entity(self, entity_id: int):
-        result = await self.session.execute(
-            select(AuditLog)
-            .where(AuditLog.entity_id == entity_id)
-            .order_by(AuditLog.created_at.desc())
-        )
-
-        return list(result.scalars().all())
+    async def get_by_entity(self, entity_id: int, skip: int) -> list[AuditLog]:
+        return await self.repository.get_by_entity(entity_id, skip)

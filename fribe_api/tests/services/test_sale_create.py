@@ -23,6 +23,8 @@ from fribe_api.services.product import ProductService
 from fribe_api.services.sale import SaleService
 from fribe_api.services.stock_movement import StockMovementService
 
+MIN_LENGTH = 2
+
 
 @pytest.mark.asyncio
 async def test_concurrent_sales_cannot_oversell_stock(
@@ -126,7 +128,7 @@ async def test_concurrent_sales_with_different_products(
         result for result in results if isinstance(result, Sale)
     ]
 
-    assert len(successful_sales) == 2
+    assert len(successful_sales) == MIN_LENGTH
 
     async with concurrency_session_factory() as session:
         for product_id in product_ids:
@@ -151,7 +153,7 @@ async def test_failed_sale_does_not_create_stock_movement(
     )
 
     with pytest.raises(InsufficientSaleStockError):
-        async with concurrency_session_factory() as session:
+        async with concurrency_session_factory() as session:  # noqa: SIM117
             async with session.begin():
                 service = SaleService(session, concurrency_user_id)
 
@@ -225,7 +227,7 @@ async def test_concurrent_sales_with_sufficient_stock(
         result for result in results if isinstance(result, Sale)
     ]
 
-    assert len(successful_sales) == 2
+    assert len(successful_sales) == MIN_LENGTH
 
     async with concurrency_session_factory() as session:
         product = await session.get(Product, product_id)
