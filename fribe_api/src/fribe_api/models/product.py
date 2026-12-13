@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -78,11 +80,11 @@ class Product(Base):
         nullable=False,
     )
 
-    category: Mapped["Category"] = relationship(back_populates="products")
-    stock_movements: Mapped[list["StockMovement"]] = relationship(
+    category: Mapped[Category] = relationship(back_populates="products")
+    stock_movements: Mapped[list[StockMovement]] = relationship(
         back_populates="product", passive_deletes="all"
     )
-    sale_items: Mapped[list["SaleItem"]] = relationship(
+    sale_items: Mapped[list[SaleItem]] = relationship(
         back_populates="product",
         passive_deletes="all",
     )
