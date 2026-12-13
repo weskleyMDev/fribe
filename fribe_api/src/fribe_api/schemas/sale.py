@@ -3,7 +3,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from fribe_api.models.sale import DiscountType, PaymentStatus, SaleStatus
+from fribe_api.enums.sale import SaleStatus
+from fribe_api.models.sale import DiscountType, PaymentStatus
 
 from .sale_item import SaleItemCreate, SaleItemResponse
 from .sale_payment import SalePaymentCreate, SalePaymentResponse

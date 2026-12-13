@@ -3,7 +3,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from fribe_api.models.audit_log import AuditAction, AuditEntity
+from fribe_api.enums.audit_log import AuditAction, AuditEntity
 
 
 class AuditLogCreate(BaseModel):

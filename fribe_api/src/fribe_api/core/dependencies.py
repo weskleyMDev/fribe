@@ -9,7 +9,7 @@ import jwt
 from fribe_api.core.exceptions.user import UserByIdNotFoundError
 from fribe_api.core.secutiry import decode_access_token
 from fribe_api.database.dependencies import UnitOfWorkDep
-from fribe_api.models.role import RoleType
+from fribe_api.enums.role import RoleType
 from fribe_api.models.user import User
 from fribe_api.services.user import UserService
 

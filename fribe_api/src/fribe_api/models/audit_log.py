@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import datetime
-from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
@@ -20,20 +19,6 @@ from fribe_api.database.dependencies import Base
 
 if TYPE_CHECKING:
     from .user import User
-
-
-class AuditEntity(StrEnum):
-    PRODUCT = "product"
-    CATEGORY = "category"
-    USER = "user"
-
-
-class AuditAction(StrEnum):
-    CREATE = "create"
-    UPDATE = "update"
-    DELETE = "delete"
-    ACTIVATE = "activate"
-    DEACTIVATE = "deactivate"
 
 
 class AuditLog(Base):

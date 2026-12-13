@@ -1,6 +1,5 @@
 from datetime import datetime
 from decimal import Decimal
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -21,18 +20,6 @@ if TYPE_CHECKING:
     from .product import Product
     from .sale import Sale
     from .user import User
-
-
-class MovementType(StrEnum):
-    ENTRY = "entry"
-    EXIT = "exit"
-
-
-class MovementReason(StrEnum):
-    SALE = "sale"
-    SALE_CANCELLATION = "sale_cancellation"
-    INVENTORY_ADJUSTMENT = "inventory_adjustment"
-    OWN_USE = "own_use"
 
 
 class StockMovement(Base):

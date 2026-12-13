@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Integer, String, Text
@@ -10,11 +9,6 @@ from fribe_api.database.dependencies import Base
 
 if TYPE_CHECKING:
     from .user import User
-
-
-class RoleType(StrEnum):
-    USER = "user"
-    ADMIN = "admin"
 
 
 class Role(Base):

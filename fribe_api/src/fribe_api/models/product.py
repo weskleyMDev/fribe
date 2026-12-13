@@ -1,6 +1,5 @@
 from datetime import datetime
 from decimal import Decimal
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -20,11 +19,6 @@ if TYPE_CHECKING:
     from .category import Category
     from .sale_item import SaleItem
     from .stock_movement import StockMovement
-
-
-class UnitOfMeasure(StrEnum):
-    KG = "kg"
-    UNIT = "un"
 
 
 class Product(Base):
