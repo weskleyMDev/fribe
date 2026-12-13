@@ -1,38 +1,33 @@
-from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from fribe_api.models.role import Role, RoleType
-from fribe_api.schemas.role import RoleCreate
-
-
-class RoleAlreadyExistsError(Exception):
-    """Raised when a role already exists"""
+from fribe_api.core.constants import DEFAULT_ROLES
+from fribe_api.core.exceptions.role import RoleNotFoundError
+from fribe_api.models.role import Role
+from fribe_api.repositories.role import RoleRepository
+from fribe_api.schemas.role import RoleResponse
 
 
 class RoleService:
     def __init__(self, session: AsyncSession) -> None:
-        self.session = session
+        self.repository = RoleRepository(session)
 
-    async def get_role_by_name(self, name: str) -> Role | None:
-        result = await self.session.execute(
-            select(Role).where(Role.name == name)
-        )
+    @staticmethod
+    def _to_response(role: Role) -> RoleResponse:
+        return RoleResponse.model_validate(role)
 
-        return result.scalar_one_or_none()
+    async def get_role_by_name(self, name: str) -> RoleResponse:
+        role = await self.repository.get_by_name(name)
+
+        if role is None:
+            raise RoleNotFoundError(name)
+
+        return self._to_response(role)
+
+    async def get_all(self, skip: int) -> list[RoleResponse]:
+        roles = await self.repository.get_all(skip)
+
+        return [self._to_response(role) for role in roles]
 
     async def set_standards_roles(self) -> None:
-        default_roles: list[RoleCreate] = [
-            RoleCreate(
-                name=RoleType.ADMIN, description="System Administrator"
-            ),
-            RoleCreate(name=RoleType.USER, description="Regular User"),
-        ]
 
-        statement = (
-            insert(Role)
-            .values([role.model_dump(mode="json") for role in default_roles])
-            .on_conflict_do_nothing(index_elements=[Role.name])
-        )
-
-        await self.session.execute(statement)
+        await self.repository.set_standards_roles(DEFAULT_ROLES)

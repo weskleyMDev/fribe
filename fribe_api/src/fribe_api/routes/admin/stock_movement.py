@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, status
 
 from fribe_api.api.dependencies import StockMovementServiceDep
 from fribe_api.core.dependencies import require_role
-from fribe_api.models.role import RoleType
+from fribe_api.enums.role import RoleType
 from fribe_api.schemas.stock_movement import (
     StockMovementCreate,
     StockMovementResponse,

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Path
 
 from fribe_api.api.dependencies import SaleServiceDep
 from fribe_api.core.dependencies import require_role
-from fribe_api.models.role import RoleType
+from fribe_api.enums.role import RoleType
 from fribe_api.schemas.sale import SaleResponse
 
 router = APIRouter(
