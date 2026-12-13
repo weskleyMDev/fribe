@@ -1,77 +1,68 @@
-from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from fribe_api.core.exceptions.customer import CustomerNotFoundError
 from fribe_api.models.customer import Customer
-from fribe_api.schemas.customer import CustomerCreate, CustomerUpdate
-
-
-class CustomerNotFoundError(Exception):
-    """Raised when a customer is not found"""
-
-
-class CustomerInUseError(Exception):
-    """Raised when a customer is already in use"""
+from fribe_api.repositories.customer import CustomerRepository
+from fribe_api.schemas.customer import (
+    CustomerCreate,
+    CustomerResponse,
+    CustomerUpdate,
+)
 
 
 class CustomerService:
     def __init__(self, session: AsyncSession) -> None:
-        self.session = session
+        self.repository = CustomerRepository(session)
 
-    async def create(self, data: CustomerCreate) -> Customer:
-        customer = Customer(**data.model_dump())
+    @staticmethod
+    def _to_response(customer: Customer) -> CustomerResponse:
+        return CustomerResponse.model_validate(customer)
 
-        self.session.add(customer)
-        await self.session.flush()
-
-        return customer
-
-    async def get_by_id(self, customer_id: int) -> Customer:
-        result = await self.session.execute(
-            select(Customer).where(Customer.id == customer_id)
-        )
-
-        customer = result.scalar_one_or_none()
+    async def get_by_id(self, customer_id: int) -> CustomerResponse:
+        customer = await self.repository.get_by_id(customer_id)
 
         if customer is None:
-            raise CustomerNotFoundError("Customer not found")
+            raise CustomerNotFoundError(customer_id)
 
-        return customer
+        return self._to_response(customer)
 
-    async def get_all(self) -> list[Customer]:
-        result = await self.session.execute(
-            select(Customer).order_by(func.lower(Customer.name), Customer.name)
-        )
+    async def get_all(self, skip: int) -> list[CustomerResponse]:
+        customers = await self.repository.get_all(skip)
 
-        return list(result.scalars().all())
+        return [self._to_response(customer) for customer in customers]
 
-    async def update(self, customer_id: int, data: CustomerUpdate) -> Customer:
-        customer = await self.get_by_id(customer_id)
+    async def create(self, data: CustomerCreate) -> CustomerResponse:
+        customer = Customer(**data.model_dump())
+
+        customer = await self.repository.create(customer)
+
+        return self._to_response(customer)
+
+    async def update(
+        self, customer_id: int, data: CustomerUpdate
+    ) -> CustomerResponse:
+        customer = await self.repository.get_by_id(customer_id)
+
+        if customer is None:
+            raise CustomerNotFoundError(customer_id)
 
         update_data = data.model_dump(exclude_unset=True)
 
-        if not update_data:
-            return customer
-
         new_name = update_data.get("name")
 
-        if new_name == customer.name:
-            return customer
+        if new_name is None or new_name == customer.name:
+            return self._to_response(customer)
 
-        if new_name is not None:
-            customer.name = new_name
-            await self.session.flush()
+        customer.name = new_name
 
-        return customer
+        customer = await self.repository.update(customer)
+
+        return self._to_response(customer)
 
     async def delete(self, customer_id: int) -> None:
-        customer = await self.get_by_id(customer_id)
+        customer = await self.repository.get_by_id(customer_id)
 
-        try:
-            await self.session.delete(customer)
-            await self.session.flush()
+        if customer is None:
+            raise CustomerNotFoundError(customer_id)
 
-        except IntegrityError as exc:
-            raise CustomerInUseError(
-                "It is no possible to delete a customer that has associated sales"
-            ) from exc
+        await self.repository.delete(customer)
