@@ -15,7 +15,7 @@ from fribe_api.core.utils import (
     normalize_name,
     validate_unit_quantity,
 )
-from fribe_api.models.product import UnitOfMeasure
+from fribe_api.enums.product import UnitOfMeasure
 
 
 class ProductBase(BaseModel):

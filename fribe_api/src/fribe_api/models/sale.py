@@ -1,6 +1,5 @@
 from datetime import datetime
 from decimal import Decimal
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -15,6 +14,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from fribe_api.database.dependencies import Base
+from fribe_api.enums.sale import DiscountType, PaymentStatus
 
 if TYPE_CHECKING:
     from .customer import Customer
@@ -22,24 +22,6 @@ if TYPE_CHECKING:
     from .sale_payment import SalePayment
     from .stock_movement import StockMovement
     from .user import User
-
-
-class SaleStatus(StrEnum):
-    COMPLETED = "completed"
-    CANCELLED = "cancelled"
-
-
-class PaymentStatus(StrEnum):
-    PENDING = "pending"
-    PARTIAL = "partial"
-    PAID = "paid"
-
-
-class DiscountType(StrEnum):
-    NONE = "none"
-    PERCENT_3 = "percent_3"
-    PERCENT_5 = "percent_5"
-    FIXED = "fixed"
 
 
 class Sale(Base):

@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from fribe_api.models.sale_payment import PaymentMethod
+from fribe_api.enums.sale_payment import PaymentMethod
 
 
 class SalePaymentCreate(BaseModel):

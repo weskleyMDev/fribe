@@ -1,6 +1,5 @@
 from datetime import datetime
 from decimal import Decimal
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -18,13 +17,6 @@ from fribe_api.database.dependencies import Base
 
 if TYPE_CHECKING:
     from .sale import Sale
-
-
-class PaymentMethod(StrEnum):
-    CASH = "cash"
-    PIX = "pix"
-    CREDIT_CARD = "credit_card"
-    DEBIT_CARD = "debit_card"
 
 
 class SalePayment(Base):

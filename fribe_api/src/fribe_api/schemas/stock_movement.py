@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from fribe_api.models.stock_movement import MovementReason, MovementType
+from fribe_api.enums.stock_movement import MovementReason, MovementType
 
 
 class StockMovementCreate(BaseModel):
