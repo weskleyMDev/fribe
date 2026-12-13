@@ -22,7 +22,27 @@ class CategoryRepository:
             sqlstate = getattr(original_error, "sqlstate", None)
             constraint = getattr(original_error, "constraint_name", None)
 
-            if sqlstate == "23505" and constraint == "category_name_key":
+            if sqlstate == "23505" and constraint == "categories_name_key":
+                return True
+
+            original_error = (
+                original_error.__cause__ or original_error.__context__
+            )
+
+        return False
+
+    @staticmethod
+    def _is_category_in_use_error(exc: IntegrityError) -> bool:
+        original_error = exc.orig
+
+        while original_error is not None:
+            sqlstate = getattr(original_error, "sqlstate", None)
+            constraint = getattr(original_error, "constraint_name", None)
+
+            if (
+                sqlstate == "23503"
+                and constraint == "products_category_id_fkey"
+            ):
                 return True
 
             original_error = (
@@ -70,8 +90,11 @@ class CategoryRepository:
         return category
 
     async def delete(self, category: Category) -> None:
+        await self.session.delete(category)
+
         try:
-            await self.session.delete(category)
             await self.session.flush()
         except IntegrityError as exc:
-            raise CategoryInUseError from exc
+            if self._is_category_in_use_error(exc):
+                raise CategoryInUseError from exc
+            raise
