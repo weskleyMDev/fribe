@@ -7,13 +7,13 @@ from fastapi.responses import JSONResponse
 from fribe_api.v1.core.exceptions.base import BaseError
 from fribe_api.v1.database.dependencies import AsyncSessionLocal, engine
 from fribe_api.v1.database.settings import settings
+from fribe_api.v1.infrastructure.redis import redis_connection
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
 from fribe_api.v1.middleware.rate_limit import rate_limit_middleware
 from fribe_api.v1.router import api_router
 from fribe_api.v1.schemas.user import UserCreate
 from fribe_api.v1.services.role import RoleService
 from fribe_api.v1.services.user import UserService
-from fribe_api.v1.infrastructure.redis import redis_connection
 
 
 @asynccontextmanager
@@ -37,7 +37,7 @@ async def lifespan(app: FastAPI):
             )
 
         yield
-        
+
     finally:
         await redis_connection.disconnect()
         await engine.dispose()
@@ -45,7 +45,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Fribe API", version="1.0.0", lifespan=lifespan)
 
-app.middleware('http')(rate_limit_middleware)
+app.middleware("http")(rate_limit_middleware)
 
 app.include_router(api_router, prefix="/api/v1")
 

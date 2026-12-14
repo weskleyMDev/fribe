@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from fribe_api.v1.core.secutiry import hash_password
-from fribe_api.v1.database.settings import settings
 from fribe_api.v1.enums.product import UnitOfMeasure
 from fribe_api.v1.enums.role import RoleType
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
@@ -67,7 +66,7 @@ async def _create_committed_test_user(
 @pytest_asyncio.fixture
 async def concurrency_session_factory():
     engine = create_async_engine(
-        settings.TEST_DATABASE_URL,
+        # settings.TEST_DATABASE_URL,
         echo=False,
     )
 
@@ -164,7 +163,7 @@ async def _create_test_user(
 @pytest_asyncio.fixture
 async def test_connection():
     test_engine = create_async_engine(
-        settings.TEST_DATABASE_URL,
+        # settings.TEST_DATABASE_URL,
         echo=False,
     )
 

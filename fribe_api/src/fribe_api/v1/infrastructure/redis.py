@@ -1,6 +1,8 @@
 import redis.asyncio as redis
 from redis.asyncio import Redis
 
+from fribe_api.v1.database.settings import settings
+
 
 class RedisConnection:
     def __init__(self) -> None:
@@ -8,13 +10,13 @@ class RedisConnection:
 
     async def connect(self):
         self.client = redis.from_url(
-            "redis://localhost:6379", encoding="utf-8", decode_response=True
+            settings.REDIS_URL, encoding="utf-8", decode_responses=True
         )
 
         await self.client.ping()  # type: ignore
 
     async def disconnect(self):
-        if self.client is not None:
+        if self.client:
             await self.client.aclose()
             self.client = None
 

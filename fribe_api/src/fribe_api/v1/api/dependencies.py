@@ -86,7 +86,9 @@ def get_customer_service(uow: UnitOfWorkDep) -> CustomerService:
 
 CustomerServiceDep = Annotated[CustomerService, Depends(get_customer_service)]
 
+
 def get_redis(request: Request) -> Redis:
     return request.app.state.redis
+
 
 RedisDep = Annotated[Redis, Depends(get_redis)]
