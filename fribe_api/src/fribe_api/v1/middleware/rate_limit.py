@@ -31,22 +31,25 @@ async def rate_limit_middleware(
 
     remaining = max(0, RATE_LIMIT - request_count)
 
+    headers = {
+        "X-RateLimit-Limit": str(RATE_LIMIT),
+        "X-RateLimit-Remaining": str(remaining),
+    }
+
     if request_count > RATE_LIMIT:
         return JSONResponse(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             content={"detail": "Too mane requests. Try again later"},
             headers={
+                **headers,
                 "Retry-After": str(
                     WINDOW_SECONDS - current_time % WINDOW_SECONDS
                 ),
-                "X-RateLimit-Limit": str(RATE_LIMIT),
-                "X-RateLimit-Remaining": "0",
             },
         )
 
     response = await call_next(request)
 
-    response.headers["X-RateLimit-Limit"] = str(RATE_LIMIT)
-    response.headers["X-RateLimit-Remaining"] = str(remaining)
+    response.headers.update(headers)
 
     return response

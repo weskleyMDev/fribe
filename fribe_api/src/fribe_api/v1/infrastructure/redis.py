@@ -1,5 +1,6 @@
 import redis.asyncio as redis
 from redis.asyncio import Redis
+
 from fribe_api.v1.database.settings import settings
 
 
