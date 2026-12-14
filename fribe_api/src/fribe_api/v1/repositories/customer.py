@@ -44,7 +44,7 @@ class CustomerRepository:
     async def get_all(self, skip: int) -> list[Customer]:
         result = await self.session.execute(
             select(Customer)
-            .order_by(func.lowe(Customer.name), Customer.id)
+            .order_by(func.lower(Customer.name), Customer.id)
             .offset(skip)
             .limit(DEFAULT_RESULT_LIMIT)
         )

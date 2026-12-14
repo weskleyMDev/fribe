@@ -13,9 +13,10 @@ from sqlalchemy.ext.asyncio import (
 
 from fribe_api.v1.core.secutiry import hash_password
 from fribe_api.v1.database.settings import settings
+from fribe_api.v1.enums.product import UnitOfMeasure
+from fribe_api.v1.enums.role import RoleType
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
-from fribe_api.v1.models.product import UnitOfMeasure
-from fribe_api.v1.models.role import Role, RoleType
+from fribe_api.v1.models.role import Role
 from fribe_api.v1.models.user import User
 from fribe_api.v1.schemas.category import CategoryCreate
 from fribe_api.v1.schemas.customer import CustomerCreate

@@ -59,12 +59,13 @@ ignore = [
 ]
 fixable = ["ALL"]
 unfixable = []
-extend-select = ["PLR0913", "PLR0915", "PLR0911"]
+extend-select = ["PLR0913", "PLR0915", "PLR0911", "PLR0912"]
 
 [tool.ruff.lint.pylint]
 max-args = 7
 max-statements = 60
 max-returns = 8
+max-branches = 18
 
 
 [tool.ruff.lint.isort]

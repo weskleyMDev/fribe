@@ -1,4 +1,4 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 
 from fribe_api.v1.api.dependencies import SaleServiceDep
 from fribe_api.v1.schemas.sale import SaleCreate, SaleResponse
@@ -28,5 +28,5 @@ async def add_payment(
 
 
 @router.get("/", response_model=list[SaleResponse])
-async def get_all_sales(service: SaleServiceDep):
-    return await service.get_all()
+async def get_all_sales(service: SaleServiceDep, skip: int = Query(0, ge=0)):
+    return await service.get_all(skip)

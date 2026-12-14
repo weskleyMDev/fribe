@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from fribe_api.v1.enums.role import RoleType
 from fribe_api.v1.schemas.role import RoleCreate
 
@@ -11,3 +13,6 @@ DEFAULT_ROLES: list[RoleCreate] = [
 TOKEN_URL = "/api/v1/auth/login"
 
 MAX_INT = 2_147_483_647
+
+CENT = Decimal("0.01")
+ZERO = Decimal("0.00")

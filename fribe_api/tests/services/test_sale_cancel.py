@@ -9,16 +9,15 @@ from fribe_api.v1.core.exceptions.sale import (
     SaleAlreadyCancelledError,
     SaleNotFoundError,
 )
+from fribe_api.v1.enums.product import UnitOfMeasure
+from fribe_api.v1.enums.sale import DiscountType, SaleStatus
+from fribe_api.v1.enums.stock_movement import MovementReason, MovementType
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
-from fribe_api.v1.models.product import Product, UnitOfMeasure
-from fribe_api.v1.models.sale import DiscountType, Sale, SaleStatus
-from fribe_api.v1.models.stock_movement import (
-    MovementReason,
-    MovementType,
-    StockMovement,
-)
+from fribe_api.v1.models.product import Product
+from fribe_api.v1.models.sale import Sale
+from fribe_api.v1.models.stock_movement import StockMovement
 from fribe_api.v1.schemas.product import ProductCreate
-from fribe_api.v1.schemas.sale import SaleCreate
+from fribe_api.v1.schemas.sale import SaleCreate, SaleResponse
 from fribe_api.v1.schemas.sale_item import SaleItemCreate
 from fribe_api.v1.schemas.stock_movement import StockMovementCreate
 from fribe_api.v1.services.product import ProductService
@@ -228,7 +227,9 @@ async def test_concurrent_cancellation_does_not_duplicate_stock(
         return_exceptions=True,
     )
 
-    successful = [result for result in results if isinstance(result, Sale)]
+    successful = [
+        result for result in results if isinstance(result, SaleResponse)
+    ]
 
     failed = [
         result

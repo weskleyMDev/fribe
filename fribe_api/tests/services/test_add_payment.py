@@ -6,13 +6,15 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fribe_api.v1.core.exceptions.sale import PaymentExceedTotalError
+from fribe_api.v1.enums.product import UnitOfMeasure
+from fribe_api.v1.enums.sale import DiscountType, PaymentStatus
+from fribe_api.v1.enums.sale_payment import PaymentMethod
+from fribe_api.v1.enums.stock_movement import MovementReason, MovementType
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
-from fribe_api.v1.models.product import UnitOfMeasure
-from fribe_api.v1.models.sale import DiscountType, PaymentStatus, Sale
-from fribe_api.v1.models.sale_payment import PaymentMethod, SalePayment
-from fribe_api.v1.models.stock_movement import MovementReason, MovementType
+from fribe_api.v1.models.sale import Sale
+from fribe_api.v1.models.sale_payment import SalePayment
 from fribe_api.v1.schemas.product import ProductCreate
-from fribe_api.v1.schemas.sale import SaleCreate
+from fribe_api.v1.schemas.sale import SaleCreate, SaleResponse
 from fribe_api.v1.schemas.sale_item import SaleItemCreate
 from fribe_api.v1.schemas.sale_payment import SalePaymentCreate
 from fribe_api.v1.schemas.stock_movement import StockMovementCreate
@@ -114,7 +116,9 @@ async def test_concurrent_payments_do_not_exceed_sale_total(
         return_exceptions=True,
     )
 
-    successful = [result for result in results if isinstance(result, Sale)]
+    successful = [
+        result for result in results if isinstance(result, SaleResponse)
+    ]
 
     failed = [
         result

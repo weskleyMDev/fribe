@@ -1,6 +1,9 @@
+from dataclasses import dataclass
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from fribe_api.v1.models.product import Product
 
 
 class SaleItemCreate(BaseModel):
@@ -18,3 +21,11 @@ class SaleItemResponse(BaseModel):
     subtotal: Decimal
 
     model_config = ConfigDict(from_attributes=True)
+
+
+@dataclass(frozen=True)
+class SaleItemData:
+    product: Product
+    quantity: Decimal
+    unit_price: Decimal
+    subtotal: Decimal

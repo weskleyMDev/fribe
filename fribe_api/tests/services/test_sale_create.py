@@ -6,17 +6,16 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fribe_api.v1.core.exceptions.sale import InsufficientSaleStockError
+from fribe_api.v1.enums.product import UnitOfMeasure
+from fribe_api.v1.enums.sale import PaymentStatus, SaleStatus
+from fribe_api.v1.enums.stock_movement import MovementReason, MovementType
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
-from fribe_api.v1.models.product import Product, UnitOfMeasure
+from fribe_api.v1.models.product import Product
 from fribe_api.v1.models.sale import DiscountType, Sale
 from fribe_api.v1.models.sale_item import SaleItem
-from fribe_api.v1.models.stock_movement import (
-    MovementReason,
-    MovementType,
-    StockMovement,
-)
+from fribe_api.v1.models.stock_movement import StockMovement
 from fribe_api.v1.schemas.product import ProductCreate
-from fribe_api.v1.schemas.sale import SaleCreate
+from fribe_api.v1.schemas.sale import SaleCreate, SaleResponse
 from fribe_api.v1.schemas.sale_item import SaleItemCreate
 from fribe_api.v1.schemas.stock_movement import StockMovementCreate
 from fribe_api.v1.services.product import ProductService
@@ -57,7 +56,7 @@ async def test_concurrent_sales_cannot_oversell_stock(
     )
 
     successful_sales = [
-        result for result in results if isinstance(result, Sale)
+        result for result in results if isinstance(result, SaleResponse)
     ]
 
     failed_sales = [
@@ -125,7 +124,7 @@ async def test_concurrent_sales_with_different_products(
     )
 
     successful_sales = [
-        result for result in results if isinstance(result, Sale)
+        result for result in results if isinstance(result, SaleResponse)
     ]
 
     assert len(successful_sales) == MIN_LENGTH
@@ -224,7 +223,7 @@ async def test_concurrent_sales_with_sufficient_stock(
     )
 
     successful_sales = [
-        result for result in results if isinstance(result, Sale)
+        result for result in results if isinstance(result, SaleResponse)
     ]
 
     assert len(successful_sales) == MIN_LENGTH
@@ -233,6 +232,12 @@ async def test_concurrent_sales_with_sufficient_stock(
         product = await session.get(Product, product_id)
 
         assert product.quantity == Decimal("0.000")
+
+    for sale in successful_sales:
+        assert sale.status == SaleStatus.COMPLETED
+        assert sale.payment_status == PaymentStatus.PENDING
+        assert sale.paid_amount == Decimal("0.00")
+        assert len(sale.items) == 1
 
 
 async def _create_product_with_stock(
