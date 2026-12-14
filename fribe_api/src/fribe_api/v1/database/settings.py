@@ -9,6 +9,8 @@ class DatabaseSettings(BaseSettings):
     DATABASE_NAME: str
     DATABASE_PORT: int = Field(ge=1, le=65535)
 
+    REDIS_URL: str
+
     JWT_SECRET_KEY: SecretStr
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=15, gt=0)
