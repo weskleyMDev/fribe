@@ -5,23 +5,23 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from fribe_api.core.exceptions.sale import InsufficientSaleStockError
-from fribe_api.infrastructure.unit_of_work import UnitOfWork
-from fribe_api.models.product import Product, UnitOfMeasure
-from fribe_api.models.sale import DiscountType, Sale
-from fribe_api.models.sale_item import SaleItem
-from fribe_api.models.stock_movement import (
+from fribe_api.v1.core.exceptions.sale import InsufficientSaleStockError
+from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
+from fribe_api.v1.models.product import Product, UnitOfMeasure
+from fribe_api.v1.models.sale import DiscountType, Sale
+from fribe_api.v1.models.sale_item import SaleItem
+from fribe_api.v1.models.stock_movement import (
     MovementReason,
     MovementType,
     StockMovement,
 )
-from fribe_api.schemas.product import ProductCreate
-from fribe_api.schemas.sale import SaleCreate
-from fribe_api.schemas.sale_item import SaleItemCreate
-from fribe_api.schemas.stock_movement import StockMovementCreate
-from fribe_api.services.product import ProductService
-from fribe_api.services.sale import SaleService
-from fribe_api.services.stock_movement import StockMovementService
+from fribe_api.v1.schemas.product import ProductCreate
+from fribe_api.v1.schemas.sale import SaleCreate
+from fribe_api.v1.schemas.sale_item import SaleItemCreate
+from fribe_api.v1.schemas.stock_movement import StockMovementCreate
+from fribe_api.v1.services.product import ProductService
+from fribe_api.v1.services.sale import SaleService
+from fribe_api.v1.services.stock_movement import StockMovementService
 
 MIN_LENGTH = 2
 

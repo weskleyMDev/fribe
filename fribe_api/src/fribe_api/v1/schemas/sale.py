@@ -1,0 +1,71 @@
+from datetime import datetime
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from fribe_api.v1.enums.sale import SaleStatus
+from fribe_api.v1.models.sale import DiscountType, PaymentStatus
+
+from .sale_item import SaleItemCreate, SaleItemResponse
+from .sale_payment import SalePaymentCreate, SalePaymentResponse
+
+
+class SaleCreate(BaseModel):
+    customer_id: int | None = Field(default=None, gt=0)
+    discount_type: DiscountType = DiscountType.NONE
+    fixed_discount: Decimal | None = Field(
+        default=None,
+        gt=0,
+        max_digits=10,
+        decimal_places=2,
+    )
+    items: list[SaleItemCreate] = Field(min_length=1)
+    payments: list[SalePaymentCreate] = Field(default_factory=list)  # type: ignore
+
+    @model_validator(mode="after")
+    def validate_sale(self):
+        product_ids = [item.product_id for item in self.items]
+
+        if len(product_ids) != len(set(product_ids)):
+            raise ValueError(
+                "A product cannot appear more than once in a sale"
+            )
+
+        if self.discount_type == DiscountType.FIXED:
+            if self.fixed_discount is None:
+                raise ValueError("Fixed discount value is required")
+        elif self.fixed_discount is not None:
+            raise ValueError(
+                "Fixed discount must only be provided for FIXED discount type"
+            )
+
+        return self
+
+
+class SaleResponse(BaseModel):
+    id: int
+
+    gross_total: Decimal
+    discount_type: DiscountType
+    discount_value: Decimal
+    discount_amount: Decimal
+    total: Decimal
+
+    paid_amount: Decimal
+    remaining_amount: Decimal
+
+    status: SaleStatus
+    payment_status: PaymentStatus
+
+    user_id: int
+    customer_id: int | None
+
+    created_at: datetime
+    updated_at: datetime
+    completed_at: datetime | None
+    cancelled_at: datetime | None
+
+    items: list[SaleItemResponse]
+    payments: list[SalePaymentResponse]
+
+    model_config = ConfigDict(from_attributes=True)

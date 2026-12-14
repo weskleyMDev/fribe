@@ -1,0 +1,13 @@
+from fribe_api.v1.enums.role import RoleType
+from fribe_api.v1.schemas.role import RoleCreate
+
+DEFAULT_RESULT_LIMIT = 10
+
+DEFAULT_ROLES: list[RoleCreate] = [
+    RoleCreate(name=RoleType.ADMIN, description="System Administrator"),
+    RoleCreate(name=RoleType.USER, description="Regular User"),
+]
+
+TOKEN_URL = "/api/v1/auth/login"
+
+MAX_INT = 2_147_483_647

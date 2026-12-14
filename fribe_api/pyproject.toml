@@ -81,7 +81,7 @@ skip-magic-trailing-comma = false
 
 [tool.taskipy.tasks]
 
-run = { cmd = "uvicorn fribe_api.main:app --reload", help = "Run the FastAPI application with uvicorn in development mode." }
+run = { cmd = "uvicorn fribe_api.v1.main:app --reload", help = "Run the FastAPI application with uvicorn in development mode." }
 
 pre_test = "task lint-format"
 test = { cmd = "pytest --cov=fribe_api -vv", help = "Run tests with coverage" }

@@ -11,17 +11,17 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from fribe_api.core.secutiry import hash_password
-from fribe_api.database.settings import settings
-from fribe_api.infrastructure.unit_of_work import UnitOfWork
-from fribe_api.models.product import UnitOfMeasure
-from fribe_api.models.role import Role, RoleType
-from fribe_api.models.user import User
-from fribe_api.schemas.category import CategoryCreate
-from fribe_api.schemas.customer import CustomerCreate
-from fribe_api.schemas.product import ProductCreate
-from fribe_api.services.category import CategoryService
-from fribe_api.services.customer import CustomerService
+from fribe_api.v1.core.secutiry import hash_password
+from fribe_api.v1.database.settings import settings
+from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
+from fribe_api.v1.models.product import UnitOfMeasure
+from fribe_api.v1.models.role import Role, RoleType
+from fribe_api.v1.models.user import User
+from fribe_api.v1.schemas.category import CategoryCreate
+from fribe_api.v1.schemas.customer import CustomerCreate
+from fribe_api.v1.schemas.product import ProductCreate
+from fribe_api.v1.services.category import CategoryService
+from fribe_api.v1.services.customer import CustomerService
 
 
 async def _create_committed_test_user(
