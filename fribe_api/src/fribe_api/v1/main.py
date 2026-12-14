@@ -8,32 +8,44 @@ from fribe_api.v1.core.exceptions.base import BaseError
 from fribe_api.v1.database.dependencies import AsyncSessionLocal, engine
 from fribe_api.v1.database.settings import settings
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
+from fribe_api.v1.middleware.rate_limit import rate_limit_middleware
 from fribe_api.v1.router import api_router
 from fribe_api.v1.schemas.user import UserCreate
 from fribe_api.v1.services.role import RoleService
 from fribe_api.v1.services.user import UserService
+from fribe_api.v1.infrastructure.redis import redis_connection
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    async with UnitOfWork(AsyncSessionLocal) as uow:
-        role_service = RoleService(uow.session)
-        await role_service.set_standards_roles()
+    await redis_connection.connect()
+    app.state.redis = redis_connection.client
 
-        user_service = UserService(uow.session)
-        await user_service.set_default_admin(
-            UserCreate(
-                name=settings.ADMIN_NAME,
-                email=settings.ADMIN_EMAIL,
-                password=settings.ADMIN_PASSWORD,
-                confirm_password=settings.ADMIN_PASSWORD,
+    try:
+        async with UnitOfWork(AsyncSessionLocal) as uow:
+            role_service = RoleService(uow.session)
+            await role_service.set_standards_roles()
+
+            user_service = UserService(uow.session)
+            await user_service.set_default_admin(
+                UserCreate(
+                    name=settings.ADMIN_NAME,
+                    email=settings.ADMIN_EMAIL,
+                    password=settings.ADMIN_PASSWORD,
+                    confirm_password=settings.ADMIN_PASSWORD,
+                )
             )
-        )
-    yield
-    await engine.dispose()
+
+        yield
+        
+    finally:
+        await redis_connection.disconnect()
+        await engine.dispose()
 
 
 app = FastAPI(title="Fribe API", version="1.0.0", lifespan=lifespan)
+
+app.middleware('http')(rate_limit_middleware)
 
 app.include_router(api_router, prefix="/api/v1")
 

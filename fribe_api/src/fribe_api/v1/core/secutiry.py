@@ -46,7 +46,7 @@ def create_access_token(subject: str) -> str:
         "exp": expires_at,
     }
 
-    return jwt.encode(  # pyright: ignore[reportUnknownMemberType]
+    return jwt.encode(
         payload,
         settings.JWT_SECRET_KEY.get_secret_value(),
         algorithm=settings.JWT_ALGORITHM,
@@ -54,7 +54,7 @@ def create_access_token(subject: str) -> str:
 
 
 def decode_access_token(token: str):
-    return jwt.decode(  # pyright: ignore[reportUnknownMemberType]
+    return jwt.decode(
         token,
         settings.JWT_SECRET_KEY.get_secret_value(),
         algorithms=[settings.JWT_ALGORITHM],
