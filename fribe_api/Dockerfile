@@ -25,4 +25,6 @@ RUN uv sync --frozen \
 
 EXPOSE 8000
 
+ENTRYPOINT ["./entrypoint.sh"]
+
 CMD ["uv", "run", "--no-sync", "uvicorn", "fribe_api.v1.main:app", "--host", "0.0.0.0", "--port", "8000"]

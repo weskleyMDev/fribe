@@ -9,7 +9,7 @@ class RedisConnection:
 
     async def connect(self):
         self.client = redis.from_url(
-            settings.REDIS_URL, encoding="utf-8", decode_response=True
+            settings.REDIS_URL, encoding="utf-8", decode_responses=True
         )
 
         await self.client.ping()  # type: ignore

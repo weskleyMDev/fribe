@@ -67,7 +67,7 @@ async def _create_committed_test_user(
 @pytest_asyncio.fixture
 async def concurrency_session_factory():
     engine = create_async_engine(
-        settings.TEST_DATABASE_URL,
+        # settings.TEST_DATABASE_URL,
         echo=False,
     )
 
@@ -164,7 +164,7 @@ async def _create_test_user(
 @pytest_asyncio.fixture
 async def test_connection():
     test_engine = create_async_engine(
-        settings.TEST_DATABASE_URL,
+        # settings.TEST_DATABASE_URL,
         echo=False,
     )
 
