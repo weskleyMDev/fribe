@@ -1,6 +1,7 @@
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
+from redis.asyncio import Redis
 
 from fribe_api.v1.core.dependencies import CurrentUserDep
 from fribe_api.v1.database.dependencies import UnitOfWorkDep
@@ -84,3 +85,8 @@ def get_customer_service(uow: UnitOfWorkDep) -> CustomerService:
 
 
 CustomerServiceDep = Annotated[CustomerService, Depends(get_customer_service)]
+
+def get_redis(request: Request) -> Redis:
+    return request.app.state.redis
+
+RedisDep = Annotated[Redis, Depends(get_redis)]
