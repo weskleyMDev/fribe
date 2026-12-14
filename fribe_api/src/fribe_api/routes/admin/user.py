@@ -1,15 +1,9 @@
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Path, status
 
 from fribe_api.api.dependencies import UserServiceDep
-from fribe_api.core.dependencies import require_role
-from fribe_api.enums.role import RoleType
 from fribe_api.schemas.user import UserCreate, UserResponse
 
-router = APIRouter(
-    prefix="/admin/users",
-    tags=["Admin - Users"],
-    dependencies=[Depends(require_role(RoleType.ADMIN))],
-)
+router = APIRouter()
 
 
 @router.post(

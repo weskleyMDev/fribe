@@ -64,7 +64,7 @@ CurrentUserDep = Annotated[User, Depends(get_current_user)]
 
 def require_role(required_role: RoleType) -> Callable[..., User]:
     def role_checker(current_user: CurrentUserDep) -> User:
-        if current_user.role.name != required_role:
+        if current_user.role.name != required_role.value:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Insufficient permissions",

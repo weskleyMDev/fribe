@@ -7,7 +7,7 @@ from fribe_api.api.dependencies import AuthenticateUserDep
 from fribe_api.schemas.token import TokenResponse
 from fribe_api.services.auth import InvalidCredentialsError
 
-router = APIRouter(prefix="/auth", tags=["Authentication"])
+router = APIRouter()
 
 LoginFormDep = Annotated[OAuth2PasswordRequestForm, Depends()]
 

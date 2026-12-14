@@ -1,13 +1,10 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, status
 
 from fribe_api.api.dependencies import SaleServiceDep
-from fribe_api.core.dependencies import get_current_user
 from fribe_api.schemas.sale import SaleCreate, SaleResponse
 from fribe_api.schemas.sale_payment import SalePaymentCreate
 
-router = APIRouter(
-    prefix="/sales", tags=["Sales"], dependencies=[Depends(get_current_user)]
-)
+router = APIRouter()
 
 
 @router.post(

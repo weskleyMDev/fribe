@@ -1,7 +1,7 @@
 from decimal import Decimal
 import re
 
-from fribe_api.models.product import UnitOfMeasure
+from fribe_api.enums.product import UnitOfMeasure
 
 DECIMAL_PATTERN = re.compile(
     r"^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$"

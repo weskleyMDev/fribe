@@ -1,15 +1,15 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Query, status
 
 from fribe_api.api.dependencies import UserServiceDep
 from fribe_api.core.dependencies import CurrentUserDep
 from fribe_api.schemas.user import UserResponse, UserUpdate
 
-router = APIRouter(prefix="/users", tags=["Users"])
+router = APIRouter()
 
 
 @router.get("/", response_model=list[UserResponse])
-async def get_all_users(user: UserServiceDep, current_user: CurrentUserDep):
-    return await user.get_all()
+async def get_all_users(user: UserServiceDep, skip: int = Query(0, ge=0)):
+    return await user.get_all(skip)
 
 
 @router.get("/me", response_model=UserResponse)

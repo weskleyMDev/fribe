@@ -1,19 +1,13 @@
-from fastapi import APIRouter, Depends, Path, Query, status
+from fastapi import APIRouter, Path, Query, status
 
 from fribe_api.api.dependencies import ProductServiceDep
-from fribe_api.core.dependencies import require_role
-from fribe_api.enums.role import RoleType
 from fribe_api.schemas.product import (
     ProductCreate,
     ProductResponse,
     ProductUpdate,
 )
 
-router = APIRouter(
-    prefix="/admin/products",
-    tags=["Admin - Products"],
-    dependencies=[Depends(require_role(RoleType.ADMIN))],
-)
+router = APIRouter()
 
 
 @router.post(

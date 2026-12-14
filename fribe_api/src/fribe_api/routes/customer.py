@@ -1,14 +1,9 @@
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Query, status
 
 from fribe_api.api.dependencies import CustomerServiceDep
-from fribe_api.core.dependencies import get_current_user
 from fribe_api.schemas.customer import CustomerCreate, CustomerResponse
 
-router = APIRouter(
-    prefix="/customers",
-    tags=["Customers"],
-    dependencies=[Depends(get_current_user)],
-)
+router = APIRouter()
 
 
 @router.post(

@@ -1,12 +1,9 @@
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from fribe_api.enums.stock_movement import MovementReason, MovementType
 from fribe_api.models.product import Product
-from fribe_api.models.stock_movement import (
-    MovementReason,
-    MovementType,
-    StockMovement,
-)
+from fribe_api.models.stock_movement import StockMovement
 from fribe_api.schemas.product import validate_unit_quantity
 from fribe_api.schemas.stock_movement import StockMovementCreate
 

@@ -19,16 +19,14 @@ from fribe_api.core.exceptions.sale import (
     SalePaymentNotAllowedError,
     SaleProductNotFoundError,
 )
+from fribe_api.enums.sale import SaleStatus
+from fribe_api.enums.stock_movement import MovementReason, MovementType
 from fribe_api.models.customer import Customer
 from fribe_api.models.product import Product
-from fribe_api.models.sale import DiscountType, PaymentStatus, Sale, SaleStatus
+from fribe_api.models.sale import DiscountType, PaymentStatus, Sale
 from fribe_api.models.sale_item import SaleItem
 from fribe_api.models.sale_payment import SalePayment
-from fribe_api.models.stock_movement import (
-    MovementReason,
-    MovementType,
-    StockMovement,
-)
+from fribe_api.models.stock_movement import StockMovement
 from fribe_api.schemas.product import validate_unit_quantity
 from fribe_api.schemas.sale import SaleCreate
 from fribe_api.schemas.sale_payment import SalePaymentCreate

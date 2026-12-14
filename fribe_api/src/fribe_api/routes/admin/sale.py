@@ -1,15 +1,9 @@
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Path
 
 from fribe_api.api.dependencies import SaleServiceDep
-from fribe_api.core.dependencies import require_role
-from fribe_api.enums.role import RoleType
 from fribe_api.schemas.sale import SaleResponse
 
-router = APIRouter(
-    prefix="/admin/sales",
-    tags=["Admin - Sales"],
-    dependencies=[Depends(require_role(RoleType.ADMIN))],
-)
+router = APIRouter()
 
 
 @router.post("/{sale_id}", response_model=SaleResponse)
