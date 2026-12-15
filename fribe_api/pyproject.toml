@@ -1,7 +1,7 @@
 [project]
 name = "fribe-api"
-version = "0.1.0"
-description = "Add your description here"
+version = "1.0.0"
+description = "Fribe API"
 readme = "README.md"
 authors = [{ name = "Weskley Moreira", email = "weskleymdev@gmail.com" }]
 requires-python = ">=3.13"
@@ -17,9 +17,6 @@ dependencies = [
     "redis>=8.2.1",
     "sqlalchemy[asyncio]>=2.1.9",
 ]
-
-[project.scripts]
-fribe-api = "fribe_api.v1.main:app"
 
 [tool.ruff]
 target-version = "py313"
@@ -59,8 +56,6 @@ ignore = [
     "E501", # Comprimento tratado pelo formatter
 ]
 fixable = ["ALL"]
-unfixable = []
-extend-select = ["PLR0913", "PLR0915", "PLR0911", "PLR0912"]
 
 [tool.ruff.lint.pylint]
 max-args = 7
@@ -72,7 +67,7 @@ max-branches = 18
 [tool.ruff.lint.isort]
 combine-as-imports = true
 force-sort-within-sections = true
-known-first-party = ["src"]
+known-first-party = ["fribe_api"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -81,26 +76,23 @@ line-ending = "lf"
 docstring-code-format = true
 skip-magic-trailing-comma = false
 
-[tool.taskipy.tasks]
-
-run = { cmd = "uvicorn fribe_api.v1.main:app --reload", help = "Run the FastAPI application with uvicorn in development mode." }
-
-pre_test = "task lint-format"
-test = { cmd = "pytest --cov=fribe_api -vv", help = "Run tests with coverage" }
-post_test = "coverage html"
-
-lint = { cmd = "ruff check . --fix", help = "Run ruff linter to check and fix code style issues." }
-lint-unsafe = { cmd = "ruff check . --fix --unsafe-fixes", help = "Run ruff linter to check and fix code style issues, including unsafe fixes." }
-format = { cmd = "ruff format .", help = "Run ruff formatter to format code." }
-lint-format = { cmd = "task lint && task format", help = "Run ruff linter and formatter to check and fix code style issues." }
-
-migrations = { cmd = "alembic revision --autogenerate -m", help = "Create a new migration" }
-up_db = { cmd = "alembic upgrade head", help = "Apply migrations to the database" }
-down_db = { cmd = "alembic downgrade base", help = "Revert all migrations" }
-
 [tool.pytest.ini_options]
-pythonpath = "."
+pythonpath = ["src"]
+asyncio_mode = "auto"
 addopts = "-p no:warnings"
+
+[tool.taskipy.tasks]
+run = "uvicorn fribe_api.v1.main:app --reload"
+pre_test = "task lint-format"
+test = "pytest --cov=fribe_api -vv"
+post_test = "coverage html"
+lint = "ruff check . --fix"
+lint-unsafe = "ruff check . --fix --unsafe-fixes"
+format = "ruff format ."
+lint-format = "task lint && task format"
+migration-create = "alembic revision --autogenerate -m"
+migration-upgrade = "alembic upgrade head"
+migration-downgrade = "alembic downgrade -1"
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
