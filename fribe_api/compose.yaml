@@ -31,12 +31,33 @@ services:
       timeout: 3s
       retries: 10
 
+  fribe_migrations:
+    image: fribe_api
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command:
+      - uv
+      - run
+      - --no-sync
+      - alembic
+      - upgrade
+      - head
+    restart: "no"
+    depends_on:
+      fribe_database:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_HOST: fribe_database
+      DATABASE_PORT: "5432"
+
   fribe_api:
     image: fribe_api
     build:
       context: .
       dockerfile: Dockerfile
-    entrypoint: ["./entrypoint.sh"]
     restart: unless-stopped
     init: true
     ports:
@@ -46,6 +67,8 @@ services:
         condition: service_healthy
       fribe_redis:
         condition: service_healthy
+      fribe_migrations:
+        condition: service_completed_successfully
     env_file:
       - .env
     environment:

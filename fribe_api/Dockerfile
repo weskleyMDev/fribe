@@ -23,8 +23,7 @@ RUN sed -i 's/\r$//' entrypoint.sh \
     && chmod +x entrypoint.sh
 
 # Instala o projeto
-RUN uv sync --frozen \
-    && chmod +x entrypoint.sh
+RUN uv sync --frozen
 
 EXPOSE 8000
 

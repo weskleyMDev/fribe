@@ -1,0 +1,15 @@
+services:
+  fribe_api:
+    command:
+      - uv
+      - run
+      - --no-sync
+      - uvicorn
+      - fribe_api.v1.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+    volumes:
+      - ./fribe_api:/app/fribe_api
