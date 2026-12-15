@@ -62,14 +62,33 @@ redis.call('SADD', sessions_key, jti)
 return 1
 """
 
+
 REVOKE_SESSION_SCRIPT = """
 local sessions_key = KEYS[1]
 local session_key = KEYS[2]
+
 local jti = ARGV[1]
+local user_id = tonumber(ARGV[2])
 
-local removed = redis.call('DEL', session_key)
+-- Consulta os dados da sessão
+local session_data = redis.call('GET', session_key)
 
+if not session_data then
+    redis.call('SREM', sessions_key, jti)
+    return 0
+end
+
+-- Decodifica os dados armazenados
+local success, session = pcall(cjson.decode, session_data)
+
+if not success or tonumber(session.user_id) ~= user_id
+    or session.jti ~= jti then
+    return 0
+end
+
+-- Revoga a sessão e atualiza o índice
+redis.call('DEL', session_key)
 redis.call('SREM', sessions_key, jti)
 
-return removed
+return 1
 """

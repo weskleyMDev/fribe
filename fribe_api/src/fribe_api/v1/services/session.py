@@ -65,13 +65,13 @@ class SessionService:
         return session.get("user_id") == user_id and session.get("jti") == jti
 
     async def revoke_session(self, user_id: int, jti: str) -> bool:
-
         result = await self.redis.eval(
             REVOKE_SESSION_SCRIPT,
             2,
             f"user_sessions:{user_id}",
             f"session:{jti}",
             jti,
+            user_id,
         )
 
         return result == 1
