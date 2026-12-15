@@ -8,8 +8,10 @@ from fribe_api.v1.api.dependencies import (
     AuthenticateUserDep,
     SessionServiceDep,
 )
-from fribe_api.v1.core.dependencies import AccessTokenDep, CurrentUserDep
-from fribe_api.v1.core.secutiry import decode_access_token
+from fribe_api.v1.core.dependencies import (
+    AccessTokenPayloadDep,
+    CurrentUserDep,
+)
 from fribe_api.v1.schemas.session import SessionResponse
 from fribe_api.v1.schemas.token import TokenResponse
 from fribe_api.v1.services.auth import InvalidCredentialsError
@@ -45,15 +47,12 @@ async def login(auth: AuthenticateUserDep, form_data: LoginFormDep):
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(
     current_user: CurrentUserDep,
-    access_token: AccessTokenDep,
+    payload: AccessTokenPayloadDep,
     session_service: SessionServiceDep,
 ):
-    payload = decode_access_token(access_token)
-    jti = payload["jti"]
-
     await session_service.revoke_session(
         user_id=current_user.id,
-        jti=jti,
+        jti=str(payload.jti),
     )
 
 

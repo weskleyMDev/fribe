@@ -117,4 +117,5 @@ dev = [
     "pytest-repeat>=0.9.4",
     "ruff>=0.17.6",
     "taskipy>=1.14.1",
+    "testcontainers[postgres]>=4.15.0",
 ]
