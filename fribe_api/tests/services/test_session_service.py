@@ -6,10 +6,16 @@ import uuid
 import pytest
 from redis.asyncio import Redis
 
+from fribe_api.v1.core.constants import (
+    MAX_SESSION,
+    MAX_TEST_TTL,
+    TEST_SESSIONS_REJECTED,
+)
 from fribe_api.v1.services.session import (
     SessionLimitExceededError,
     SessionService,
 )
+from tests.services.test_sale_create import MIN_LENGTH
 
 
 @pytest.mark.asyncio
@@ -36,11 +42,10 @@ async def test_create_session(test_redis: Redis):
     assert "created_at" in session
     assert "expires_at" in session
 
-    sessions_index = await test_redis.smembers(
-        f"user_sessions:{user_id}"
-    )
+    sessions_index = await test_redis.smembers(f"user_sessions:{user_id}")
 
     assert jti in sessions_index
+
 
 @pytest.mark.asyncio
 async def test_is_session_active(test_redis: Redis):
@@ -56,6 +61,7 @@ async def test_is_session_active(test_redis: Redis):
     )
 
     assert await service.is_session_active(user_id, jti) is True
+
 
 @pytest.mark.asyncio
 async def test_session_belongs_to_user(test_redis: Redis):
@@ -73,10 +79,14 @@ async def test_session_belongs_to_user(test_redis: Redis):
 
     assert await service.is_session_active(user_id, jti) is True
 
-    assert await service.is_session_active(
-        another_user_id,
-        jti,
-    ) is False
+    assert (
+        await service.is_session_active(
+            another_user_id,
+            jti,
+        )
+        is False
+    )
+
 
 @pytest.mark.asyncio
 async def test_session_ttl(test_redis: Redis):
@@ -93,7 +103,8 @@ async def test_session_ttl(test_redis: Redis):
 
     ttl = await test_redis.ttl(f"session:{jti}")
 
-    assert 0 < ttl <= 900
+    assert 0 < ttl <= MAX_TEST_TTL
+
 
 @pytest.mark.asyncio
 async def test_revoke_session(test_redis: Redis):
@@ -119,13 +130,12 @@ async def test_revoke_session(test_redis: Redis):
 
     assert session_data is None
 
-    sessions_index = await test_redis.smembers(
-        f"user_sessions:{user_id}"
-    )
+    sessions_index = await test_redis.smembers(f"user_sessions:{user_id}")
 
     assert jti not in sessions_index
 
     assert await service.is_session_active(user_id, jti) is False
+
 
 @pytest.mark.asyncio
 async def test_cannot_revoke_another_users_session(test_redis: Redis):
@@ -149,6 +159,7 @@ async def test_cannot_revoke_another_users_session(test_redis: Redis):
     assert result is False
 
     assert await service.is_session_active(owner_id, jti) is True
+
 
 @pytest.mark.asyncio
 async def test_revoke_all_sessions(test_redis: Redis):
@@ -175,23 +186,23 @@ async def test_revoke_all_sessions(test_redis: Redis):
 
     revoked_count = await service.revoke_all_sessions(user_id)
 
-    assert revoked_count == 3
+    assert revoked_count == MAX_SESSION
 
     for jti in user_jtis:
         assert await test_redis.exists(f"session:{jti}") == 0
 
-    assert await test_redis.exists(
-        f"session:{another_user_jti}"
-    ) == 1
+    assert await test_redis.exists(f"session:{another_user_jti}") == 1
 
-    assert await test_redis.exists(
-        f"user_sessions:{user_id}"
-    ) == 0
+    assert await test_redis.exists(f"user_sessions:{user_id}") == 0
 
-    assert await service.is_session_active(
-        another_user_id,
-        another_user_jti,
-    ) is True
+    assert (
+        await service.is_session_active(
+            another_user_id,
+            another_user_jti,
+        )
+        is True
+    )
+
 
 @pytest.mark.asyncio
 async def test_list_active_sessions(test_redis: Redis):
@@ -218,7 +229,7 @@ async def test_list_active_sessions(test_redis: Redis):
 
     sessions = await service.list_active_sessions(user_id)
 
-    assert len(sessions) == 2
+    assert len(sessions) == MIN_LENGTH
 
     returned_jtis = {session["jti"] for session in sessions}
 
@@ -230,6 +241,7 @@ async def test_list_active_sessions(test_redis: Redis):
         assert "expires_at" in session
 
     assert another_user_jti not in returned_jtis
+
 
 @pytest.mark.asyncio
 async def test_list_sessions_removes_expired_sessions(
@@ -266,6 +278,7 @@ async def test_list_sessions_removes_expired_sessions(
     )
 
     assert await test_redis.exists(f"session:{jti}") == 0
+
 
 @pytest.mark.asyncio
 async def test_create_session_removes_expired_index_entries(
@@ -313,11 +326,10 @@ async def test_create_session_removes_expired_index_entries(
     )
 
     # O índice deve conter somente a nova sessão.
-    sessions = await test_redis.smembers(
-        f"user_sessions:{user_id}"
-    )
+    sessions = await test_redis.smembers(f"user_sessions:{user_id}")
 
     assert sessions == {new_jti}
+
 
 @pytest.mark.asyncio
 async def test_maximum_three_simultaneous_sessions(
@@ -337,7 +349,8 @@ async def test_maximum_three_simultaneous_sessions(
 
     sessions = await service.list_active_sessions(user_id)
 
-    assert len(sessions) == 3
+    assert len(sessions) == MAX_SESSION
+
 
 @pytest.mark.asyncio
 async def test_fourth_session_is_rejected(test_redis: Redis):
@@ -361,7 +374,7 @@ async def test_fourth_session_is_rejected(test_redis: Redis):
 
     sessions = await service.list_active_sessions(user_id)
 
-    assert len(sessions) == 3
+    assert len(sessions) == MAX_SESSION
 
 
 @pytest.mark.asyncio
@@ -394,15 +407,14 @@ async def test_concurrent_session_limit(test_redis: Redis):
 
     sessions = await service.list_active_sessions(user_id)
 
-    assert successful == 3
-    assert rejected == 7
-    assert len(sessions) == 3
+    assert successful == MAX_SESSION
+    assert rejected == TEST_SESSIONS_REJECTED
+    assert len(sessions) == MAX_SESSION
 
-    sessions_index = await test_redis.smembers(
-        f"user_sessions:{user_id}"
-    )
+    sessions_index = await test_redis.smembers(f"user_sessions:{user_id}")
 
-    assert len(sessions_index) == 3
+    assert len(sessions_index) == MAX_SESSION
+
 
 @pytest.mark.asyncio
 async def test_revoke_nonexistent_session(test_redis: Redis):
@@ -417,9 +429,8 @@ async def test_revoke_nonexistent_session(test_redis: Redis):
 
     assert await test_redis.exists(f"session:{jti}") == 0
 
-    assert await test_redis.exists(
-        f"user_sessions:{user_id}"
-    ) == 0
+    assert await test_redis.exists(f"user_sessions:{user_id}") == 0
+
 
 @pytest.mark.asyncio
 async def test_revoke_all_without_sessions(test_redis: Redis):
@@ -452,9 +463,7 @@ async def test_concurrent_session_creation_respects_limit(
         except SessionLimitExceededError:
             return False
 
-    results = await asyncio.gather(
-        *(create_session() for _ in range(10))
-    )
+    results = await asyncio.gather(*(create_session() for _ in range(10)))
 
     assert sum(results) == SessionService.MAX_SESSIONS
 
@@ -462,9 +471,10 @@ async def test_concurrent_session_creation_respects_limit(
 
     assert len(sessions) == SessionService.MAX_SESSIONS
 
-    assert await test_redis.scard(
-        f"user_sessions:{user_id}"
-    ) == SessionService.MAX_SESSIONS
+    assert (
+        await test_redis.scard(f"user_sessions:{user_id}")
+        == SessionService.MAX_SESSIONS
+    )
 
 
 @pytest.mark.asyncio
@@ -489,21 +499,18 @@ async def test_concurrent_sessions_are_isolated_by_user(
             except SessionLimitExceededError:
                 return False
 
-        return await asyncio.gather(
-            *(create() for _ in range(10))
-        )
+        return await asyncio.gather(*(create() for _ in range(10)))
 
     results = await asyncio.gather(
         *(create_sessions(user_id) for user_id in user_ids)
     )
 
-    for user_id, user_results in zip(user_ids, results):
+    for user_id, user_results in zip(user_ids, results, strict=False):
         assert sum(user_results) == SessionService.MAX_SESSIONS
 
         sessions = await service.list_active_sessions(user_id)
 
         assert len(sessions) == SessionService.MAX_SESSIONS
-
 
 
 @pytest.mark.asyncio
@@ -522,10 +529,7 @@ async def test_concurrent_revoke_same_session(
     )
 
     results = await asyncio.gather(
-        *(
-            service.revoke_session(user_id, jti)
-            for _ in range(10)
-        )
+        *(service.revoke_session(user_id, jti) for _ in range(10))
     )
 
     assert sum(results) == 1
@@ -556,23 +560,17 @@ async def test_concurrent_revoke_all_sessions(
         )
 
     results = await asyncio.gather(
-        *(
-            service.revoke_all_sessions(user_id)
-            for _ in range(5)
-        )
+        *(service.revoke_all_sessions(user_id) for _ in range(5))
     )
 
-    assert sum(results) == 3
+    assert sum(results) == MAX_SESSION
 
     assert await service.list_active_sessions(user_id) == []
 
-    assert await test_redis.exists(
-        f"user_sessions:{user_id}"
-    ) == 0
+    assert await test_redis.exists(f"user_sessions:{user_id}") == 0
 
     for jti in jtis:
         assert await test_redis.exists(f"session:{jti}") == 0
-
 
 
 @pytest.mark.asyncio
@@ -593,11 +591,13 @@ async def test_list_active_sessions_ignores_invalid_json(
 
     assert await test_redis.exists(f"session:{jti}") == 1
 
-    assert await test_redis.sismember(
-        f"user_sessions:{user_id}",
-        jti,
-    ) == 0
-
+    assert (
+        await test_redis.sismember(
+            f"user_sessions:{user_id}",
+            jti,
+        )
+        == 0
+    )
 
 
 @pytest.mark.asyncio
@@ -614,9 +614,7 @@ async def test_list_active_sessions_rejects_foreign_user(
         "user_id": foreign_user_id,
         "jti": jti,
         "created_at": datetime.now(UTC).isoformat(),
-        "expires_at": (
-            datetime.now(UTC) + timedelta(hours=1)
-        ).isoformat(),
+        "expires_at": (datetime.now(UTC) + timedelta(hours=1)).isoformat(),
     }
 
     await test_redis.set(
@@ -636,11 +634,13 @@ async def test_list_active_sessions_rejects_foreign_user(
 
     assert await test_redis.exists(f"session:{jti}") == 1
 
-    assert await test_redis.sismember(
-        f"user_sessions:{user_id}",
-        jti,
-    ) == 0
-
+    assert (
+        await test_redis.sismember(
+            f"user_sessions:{user_id}",
+            jti,
+        )
+        == 0
+    )
 
 
 @pytest.mark.asyncio
@@ -657,9 +657,7 @@ async def test_list_active_sessions_rejects_mismatched_jti(
         "user_id": user_id,
         "jti": stored_jti,
         "created_at": datetime.now(UTC).isoformat(),
-        "expires_at": (
-            datetime.now(UTC) + timedelta(hours=1)
-        ).isoformat(),
+        "expires_at": (datetime.now(UTC) + timedelta(hours=1)).isoformat(),
     }
 
     await test_redis.set(
@@ -677,11 +675,12 @@ async def test_list_active_sessions_rejects_mismatched_jti(
 
     assert sessions == []
 
-    assert await test_redis.exists(
-        f"session:{indexed_jti}"
-    ) == 1
+    assert await test_redis.exists(f"session:{indexed_jti}") == 1
 
-    assert await test_redis.sismember(
-        f"user_sessions:{user_id}",
-        indexed_jti,
-    ) == 0
+    assert (
+        await test_redis.sismember(
+            f"user_sessions:{user_id}",
+            indexed_jti,
+        )
+        == 0
+    )

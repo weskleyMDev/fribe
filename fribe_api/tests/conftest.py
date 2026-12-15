@@ -296,12 +296,11 @@ from fribe_api.v1.models.user import User
 def test_infrastructure():
     with (
         PostgresContainer("postgres:18") as postgres,
-        DockerContainer("redis:7-alpine")
-        .with_exposed_ports(6379) as redis_container,
+        DockerContainer("redis:7-alpine").with_exposed_ports(
+            6379
+        ) as redis_container,
     ):
-        postgres_url = postgres.get_connection_url(
-            driver="asyncpg"
-        )
+        postgres_url = postgres.get_connection_url(driver="asyncpg")
 
         redis_url = (
             f"redis://{redis_container.get_container_host_ip()}:"
@@ -344,7 +343,6 @@ async def concurrency_session_factory(test_engine):
     )
 
 
-
 @pytest_asyncio.fixture
 async def test_connection(test_engine):
     async with test_engine.connect() as connection:
@@ -385,6 +383,7 @@ async def test_redis(test_infrastructure):
     finally:
         await client.flushdb()
         await client.aclose()
+
 
 @pytest_asyncio.fixture
 async def test_client(test_session_factory, test_redis):

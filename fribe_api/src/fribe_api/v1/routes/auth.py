@@ -96,7 +96,6 @@ async def revoke_session(
         )
 
 
-
 @router.delete(
     "/sessions",
     status_code=status.HTTP_204_NO_CONTENT,

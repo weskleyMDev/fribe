@@ -20,6 +20,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl=TOKEN_URL)
 
 AccessTokenDep = Annotated[str, Depends(oauth2_scheme)]
 
+
 async def get_access_token_payload(
     token: AccessTokenDep,
 ) -> dict[str, Any]:
@@ -30,6 +31,7 @@ AccessTokenPayloadDep = Annotated[
     AccessTokenPayload,
     Depends(get_access_token_payload),
 ]
+
 
 async def get_current_user(
     request: Request, payload: AccessTokenPayloadDep, uow: UnitOfWorkDep
@@ -44,7 +46,9 @@ async def get_current_user(
         redis_client: Redis = request.app.state.redis
         session_service = SessionService(redis_client)
 
-        is_active = await session_service.is_session_active(payload.sub, str(payload.jti))
+        is_active = await session_service.is_session_active(
+            payload.sub, str(payload.jti)
+        )
 
         if not is_active:
             raise credentials_exception

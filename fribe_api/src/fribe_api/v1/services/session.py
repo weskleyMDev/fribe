@@ -78,8 +78,6 @@ class SessionService:
 
         return result == 1
 
-
-
     async def revoke_all_sessions(self, user_id: int) -> int:
         result = await self.redis.eval(
             REVOKE_ALL_SESSIONS_SCRIPT,
@@ -89,7 +87,6 @@ class SessionService:
         )
 
         return int(result)
-
 
     async def list_active_sessions(
         self,
@@ -113,4 +110,3 @@ class SessionService:
             sessions.append(session)
 
         return sessions
-

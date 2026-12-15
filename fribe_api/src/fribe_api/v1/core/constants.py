@@ -13,6 +13,9 @@ DEFAULT_ROLES: list[RoleCreate] = [
 TOKEN_URL = "/api/v1/auth/login"
 
 MAX_INT = 2_147_483_647
+MAX_SESSION = 3
+TEST_SESSIONS_REJECTED = 7
+MAX_TEST_TTL = 900
 
 CENT = Decimal("0.01")
 ZERO = Decimal("0.00")
@@ -82,7 +85,6 @@ return 1
 """
 
 
-
 REVOKE_SESSION_SCRIPT = """
 local sessions_key = KEYS[1]
 local session_key = KEYS[2]
@@ -112,7 +114,6 @@ redis.call('SREM', sessions_key, jti)
 
 return 1
 """
-
 
 
 REVOKE_ALL_SESSIONS_SCRIPT = """
@@ -152,7 +153,6 @@ return revoked_count
 """
 
 
-
 LIST_SESSIONS_SCRIPT = """
 local sessions_key = KEYS[1]
 local user_id = tonumber(ARGV[1])
@@ -187,4 +187,3 @@ end
 
 return active_sessions
 """
-
