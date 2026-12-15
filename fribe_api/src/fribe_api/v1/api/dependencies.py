@@ -12,6 +12,7 @@ from fribe_api.v1.services.customer import CustomerService
 from fribe_api.v1.services.product import ProductService
 from fribe_api.v1.services.role import RoleService
 from fribe_api.v1.services.sale import SaleService
+from fribe_api.v1.services.session import SessionService
 from fribe_api.v1.services.stock_movement import StockMovementService
 from fribe_api.v1.services.user import UserService
 
@@ -35,15 +36,6 @@ def get_user_service(uow: UnitOfWorkDep) -> UserService:
 
 
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
-
-
-def get_authenticate_user(user_service: UserServiceDep) -> AuthenticateUser:
-    return AuthenticateUser(user_service)
-
-
-AuthenticateUserDep = Annotated[
-    AuthenticateUser, Depends(get_authenticate_user)
-]
 
 
 def get_product_service(
@@ -92,3 +84,21 @@ def get_redis(request: Request) -> Redis:
 
 
 RedisDep = Annotated[Redis, Depends(get_redis)]
+
+
+def get_session_service(redis: RedisDep) -> SessionService:
+    return SessionService(redis)
+
+
+SessionServiceDep = Annotated[SessionService, Depends(get_session_service)]
+
+
+def get_authenticate_user(
+    user_service: UserServiceDep, session_service: SessionServiceDep
+) -> AuthenticateUser:
+    return AuthenticateUser(user_service, session_service)
+
+
+AuthenticateUserDep = Annotated[
+    AuthenticateUser, Depends(get_authenticate_user)
+]

@@ -3,9 +3,15 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 
-from fribe_api.v1.api.dependencies import AuthenticateUserDep
+from fribe_api.v1.api.dependencies import (
+    AuthenticateUserDep,
+    SessionServiceDep,
+)
+from fribe_api.v1.core.dependencies import AccessTokenDep, CurrentUserDep
+from fribe_api.v1.core.secutiry import decode_access_token
 from fribe_api.v1.schemas.token import TokenResponse
 from fribe_api.v1.services.auth import InvalidCredentialsError
+from fribe_api.v1.services.session import SessionLimitExceededError
 
 router = APIRouter()
 
@@ -26,3 +32,24 @@ async def login(auth: AuthenticateUserDep, form_data: LoginFormDep):
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
+    except SessionLimitExceededError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Maximum number of simultaneous sessions reached. "
+            "Please revoke an existing session before logging in.",
+        ) from exc
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(
+    current_user: CurrentUserDep,
+    access_token: AccessTokenDep,
+    session_service: SessionServiceDep,
+):
+    payload = decode_access_token(access_token)
+    jti = payload["jti"]
+
+    await session_service.revoke_session(
+        user_id=current_user.id,
+        jti=jti,
+    )

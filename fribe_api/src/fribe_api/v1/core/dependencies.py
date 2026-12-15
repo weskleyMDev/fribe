@@ -2,9 +2,10 @@ from collections.abc import Callable
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 import jwt
+from redis.asyncio import Redis
 
 from fribe_api.v1.core.constants import MAX_INT, TOKEN_URL
 from fribe_api.v1.core.exceptions.user import UserByIdNotFoundError
@@ -12,6 +13,7 @@ from fribe_api.v1.core.secutiry import decode_access_token
 from fribe_api.v1.database.dependencies import UnitOfWorkDep
 from fribe_api.v1.enums.role import RoleType
 from fribe_api.v1.models.user import User
+from fribe_api.v1.services.session import SessionService
 from fribe_api.v1.services.user import UserService
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=TOKEN_URL)
@@ -19,7 +21,9 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl=TOKEN_URL)
 AccessTokenDep = Annotated[str, Depends(oauth2_scheme)]
 
 
-async def get_current_user(token: AccessTokenDep, uow: UnitOfWorkDep):
+async def get_current_user(
+    request: Request, token: AccessTokenDep, uow: UnitOfWorkDep
+):
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -44,6 +48,14 @@ async def get_current_user(token: AccessTokenDep, uow: UnitOfWorkDep):
 
         if not 1 <= user_id <= MAX_INT:
             raise ValueError("Invalid user ID")
+
+        redis_client: Redis = request.app.state.redis
+        session_service = SessionService(redis_client)
+
+        is_active = await session_service.is_session_active(user_id, jti)
+
+        if not is_active:
+            raise credentials_exception
 
         user_service = UserService(uow.session)
 

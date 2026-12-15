@@ -32,25 +32,29 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return False
 
 
-def create_access_token(subject: str) -> str:
+def create_access_token(subject: str) -> tuple[str, str]:
     now = datetime.now(UTC)
 
     expires_at = now + timedelta(
         minutes=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES
     )
 
+    jti = str(uuid4())
+
     payload: dict[str, Any] = {
         "sub": subject,
-        "jti": str(uuid4()),
+        "jti": jti,
         "iat": now,
         "exp": expires_at,
     }
 
-    return jwt.encode(
+    token = jwt.encode(
         payload,
         settings.JWT_SECRET_KEY.get_secret_value(),
         algorithm=settings.JWT_ALGORITHM,
     )
+
+    return token, jti
 
 
 def decode_access_token(token: str):
