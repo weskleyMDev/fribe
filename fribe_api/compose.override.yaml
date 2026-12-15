@@ -11,5 +11,7 @@ services:
       - --port
       - "8000"
       - --reload
+      - --reload-dir
+      - /app/src/fribe_api
     volumes:
-      - ./fribe_api:/app/fribe_api
+      - ./src/fribe_api:/app/src/fribe_api

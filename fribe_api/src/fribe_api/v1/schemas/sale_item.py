@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -21,7 +22,9 @@ class SaleItemResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-class SaleItemData(BaseModel):
+
+@dataclass(frozen=True, slots=True)
+class SaleItemData:
     product: Product
     quantity: Decimal
     unit_price: Decimal
