@@ -23,8 +23,9 @@ AccessTokenDep = Annotated[str, Depends(oauth2_scheme)]
 
 async def get_access_token_payload(
     token: AccessTokenDep,
-) -> dict[str, Any]:
-    return decode_access_token(token)
+) -> AccessTokenPayload:
+    payload = decode_access_token(token)
+    return AccessTokenPayload.model_validate(payload)
 
 
 AccessTokenPayloadDep = Annotated[

@@ -22,7 +22,7 @@ router = APIRouter()
 LoginFormDep = Annotated[OAuth2PasswordRequestForm, Depends()]
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse, include_in_schema=False)
 async def login(auth: AuthenticateUserDep, form_data: LoginFormDep):
     try:
         access_token = await auth.authenticate_user(
