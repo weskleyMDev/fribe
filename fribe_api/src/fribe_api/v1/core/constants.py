@@ -29,3 +29,47 @@ end
 
 return count
 """
+
+CREATE_SESSION_SCRIPT = """
+local sessions_key = KEYS[1]
+local session_key = KEYS[2]
+
+local jti = ARGV[1]
+local session_data = ARGV[2]
+local ttl = tonumber(ARGV[3])
+local max_sessions = tonumber(ARGV[4])
+
+-- Remove sessões expiradas ou inexistentes do índice
+local sessions = redis.call('SMEMBERS', sessions_key)
+
+for _, session_jti in ipairs(sessions) do
+    if redis.call('EXISTS', 'session:' .. session_jti) == 0 then
+        redis.call('SREM', sessions_key, session_jti)
+    end
+end
+
+-- Verifica o limite
+if redis.call('SCARD', sessions_key) >= max_sessions then
+    return 0
+end
+
+-- Cria a sessão
+redis.call('SET', session_key, session_data, 'EX', ttl)
+
+-- Adiciona ao índice do usuário
+redis.call('SADD', sessions_key, jti)
+
+return 1
+"""
+
+REVOKE_SESSION_SCRIPT = """
+local sessions_key = KEYS[1]
+local session_key = KEYS[2]
+local jti = ARGV[1]
+
+local removed = redis.call('DEL', session_key)
+
+redis.call('SREM', sessions_key, jti)
+
+return removed
+"""
