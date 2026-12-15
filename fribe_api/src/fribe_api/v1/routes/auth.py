@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
@@ -9,6 +10,7 @@ from fribe_api.v1.api.dependencies import (
 )
 from fribe_api.v1.core.dependencies import AccessTokenDep, CurrentUserDep
 from fribe_api.v1.core.secutiry import decode_access_token
+from fribe_api.v1.schemas.session import SessionResponse
 from fribe_api.v1.schemas.token import TokenResponse
 from fribe_api.v1.services.auth import InvalidCredentialsError
 from fribe_api.v1.services.session import SessionLimitExceededError
@@ -52,4 +54,58 @@ async def logout(
     await session_service.revoke_session(
         user_id=current_user.id,
         jti=jti,
+    )
+
+
+@router.get("/sessions", response_model=list[SessionResponse])
+async def list_sessions(
+    current_user: CurrentUserDep,
+    session_service: SessionServiceDep,
+):
+    sessions = await session_service.list_active_sessions(
+        user_id=current_user.id,
+    )
+
+    return [
+        {
+            "jti": session["jti"],
+            "created_at": session["created_at"],
+            "expires_at": session["expires_at"],
+        }
+        for session in sessions
+    ]
+
+
+@router.delete(
+    "/sessions/{jti}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def revoke_session(
+    jti: UUID,
+    current_user: CurrentUserDep,
+    session_service: SessionServiceDep,
+):
+    revoked = await session_service.revoke_session(
+        user_id=current_user.id,
+        jti=str(jti),
+    )
+
+    if not revoked:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Session not found",
+        )
+
+
+
+@router.delete(
+    "/sessions",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def revoke_all_sessions(
+    current_user: CurrentUserDep,
+    session_service: SessionServiceDep,
+):
+    await session_service.revoke_all_sessions(
+        user_id=current_user.id,
     )

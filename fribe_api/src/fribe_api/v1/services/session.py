@@ -6,6 +6,8 @@ from redis.asyncio import Redis
 
 from fribe_api.v1.core.constants import (
     CREATE_SESSION_SCRIPT,
+    LIST_SESSIONS_SCRIPT,
+    REVOKE_ALL_SESSIONS_SCRIPT,
     REVOKE_SESSION_SCRIPT,
 )
 
@@ -75,3 +77,40 @@ class SessionService:
         )
 
         return result == 1
+
+
+    
+    async def revoke_all_sessions(self, user_id: int) -> int:
+        result = await self.redis.eval(
+            REVOKE_ALL_SESSIONS_SCRIPT,
+            1,
+            f"user_sessions:{user_id}",
+            user_id,
+        )
+
+        return int(result)
+
+    
+    async def list_active_sessions(
+        self,
+        user_id: int,
+    ) -> list[dict[str, Any]]:
+        result = await self.redis.eval(
+            LIST_SESSIONS_SCRIPT,
+            1,
+            f"user_sessions:{user_id}",
+            user_id,
+        )
+
+        sessions: list[Any] = []
+
+        for session_data in result:
+            try:
+                session = json.loads(session_data)
+            except (json.JSONDecodeError, TypeError):
+                continue
+
+            sessions.append(session)
+
+        return sessions
+
