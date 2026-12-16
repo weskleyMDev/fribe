@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import (
 from testcontainers.core.container import DockerContainer
 from testcontainers.postgres import PostgresContainer
 
-from fribe_api.v1.core.rate_limit import login_rate_limit
+from fribe_api.v1.core.rate_limits.auth import login_rate_limit
 from fribe_api.v1.core.secutiry import hash_password
 from fribe_api.v1.database.dependencies import Base, get_uow
 from fribe_api.v1.enums.role import RoleType

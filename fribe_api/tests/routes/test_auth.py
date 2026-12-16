@@ -14,7 +14,7 @@ from fribe_api.v1.core.constants import (
     TEST_SESSIONS_REJECTED,
 )
 from fribe_api.v1.core.dependencies import get_current_user
-from fribe_api.v1.core.rate_limit import login_rate_limit
+from fribe_api.v1.core.rate_limits.auth import login_rate_limit
 from fribe_api.v1.core.secutiry import decode_access_token, hash_password
 from fribe_api.v1.enums.role import RoleType
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
