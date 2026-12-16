@@ -1,6 +1,6 @@
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import joinedload, selectinload
 
 from fribe_api.v1.core.constants import DEFAULT_RESULT_LIMIT
 from fribe_api.v1.models.customer import Customer
@@ -22,6 +22,8 @@ class SaleRepository:
             .options(
                 selectinload(Sale.items),
                 selectinload(Sale.payments),
+                joinedload(Sale.user),
+                joinedload(Sale.customer),
             )
         )
 

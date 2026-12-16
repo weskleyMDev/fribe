@@ -1,5 +1,6 @@
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from fribe_api.v1.models.product import Product
 from fribe_api.v1.models.stock_movement import StockMovement
@@ -31,7 +32,10 @@ class StockMovementRepository:
 
     async def get_all(self) -> list[StockMovement]:
         result = await self.session.execute(
-            select(StockMovement).order_by(
+            select(StockMovement).options(
+            joinedload(StockMovement.user),
+            joinedload(StockMovement.product),
+        ).order_by(
                 desc(StockMovement.created_at),
                 desc(StockMovement.id),
             )

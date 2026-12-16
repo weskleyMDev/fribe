@@ -12,8 +12,6 @@ class SaleItemCreate(BaseModel):
 
 
 class SaleItemResponse(BaseModel):
-    id: int
-    product_id: int
     product_name: str
     unit_of_measure: str
     quantity: Decimal

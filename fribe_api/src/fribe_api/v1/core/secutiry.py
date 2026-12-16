@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
+from fastapi import HTTPException, status
 
 from argon2 import PasswordHasher
 from argon2.exceptions import (
@@ -58,9 +59,20 @@ def create_access_token(subject: str) -> tuple[str, str]:
 
 
 def decode_access_token(token: str):
-    return jwt.decode(
-        token,
-        settings.JWT_SECRET_KEY.get_secret_value(),
-        algorithms=[settings.JWT_ALGORITHM],
-        options={"require": ["sub", "jti", "iat", "exp"]},
-    )
+    try:
+        return jwt.decode(
+            token,
+            settings.JWT_SECRET_KEY.get_secret_value(),
+            algorithms=[settings.JWT_ALGORITHM],
+            options={"require": ["sub", "jti", "iat", "exp"]},
+        )
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token expirado.",
+        )
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token inválido.",
+        )

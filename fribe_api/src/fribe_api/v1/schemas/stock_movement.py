@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
 
 from fribe_api.v1.enums.stock_movement import MovementReason, MovementType
 
@@ -40,8 +40,12 @@ class StockMovementResponse(BaseModel):
     reason: MovementReason
     created_at: datetime
 
-    product_id: int
-    user_id: int
+    product_name: str = Field(
+        validation_alias=AliasPath("product", "name")
+    )
+    user_name: str = Field(
+        validation_alias=AliasPath("user", "name")
+    )
     sale_id: int | None
 
     model_config = ConfigDict(from_attributes=True)

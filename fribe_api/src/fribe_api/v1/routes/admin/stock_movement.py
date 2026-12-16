@@ -18,3 +18,7 @@ async def create_stock_movement(
     service: StockMovementServiceDep, data: StockMovementCreate
 ):
     return await service.create(data)
+
+@router.get('/', response_model=list[StockMovementResponse])
+async def get_all_movements(service: StockMovementServiceDep):
+    return await service.get_all()

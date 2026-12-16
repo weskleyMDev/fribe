@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
 
 from fribe_api.v1.enums.sale import SaleStatus
 from fribe_api.v1.models.sale import DiscountType, PaymentStatus
@@ -57,8 +57,13 @@ class SaleResponse(BaseModel):
     status: SaleStatus
     payment_status: PaymentStatus
 
-    user_id: int
-    customer_id: int | None
+    seller_name: str = Field(
+        validation_alias=AliasPath("user", "name")
+    )
+    customer_name: str | None = Field(
+        default=None,
+        validation_alias=AliasPath("customer", "name")
+    )
 
     created_at: datetime
     updated_at: datetime
