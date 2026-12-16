@@ -8,12 +8,26 @@ DECIMAL_PATTERN = re.compile(
     r"|^\d+(?:\.\d+)?$"
 )
 
+QUANTITY_PATTERN = re.compile(r"^\d+(?:[.,]\d{1,3})?$")
+
 
 def normalize_decimal(value: str) -> str:
     value = value.strip()
 
     if not DECIMAL_PATTERN.fullmatch(value):
         raise ValueError("Invalid decimal format")
+
+    if "," in value:
+        return value.replace(".", "").replace(",", ".")
+
+    return value
+
+
+def normalize_quantity(value: str) -> str:
+    value = value.strip()
+
+    if not QUANTITY_PATTERN.fullmatch(value):
+        raise ValueError("Invalid quantity format")
 
     if "," in value:
         return value.replace(".", "").replace(",", ".")

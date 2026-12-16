@@ -13,6 +13,7 @@ from pydantic import (
 from fribe_api.v1.core.utils import (
     normalize_decimal,
     normalize_name,
+    normalize_quantity,
     validate_unit_quantity,
 )
 from fribe_api.v1.enums.product import UnitOfMeasure
@@ -39,6 +40,13 @@ class ProductCreate(ProductBase):
     @classmethod
     def normalize_name_field(cls, value: str) -> str:
         return normalize_name(value)
+
+    @field_validator("minimum_quantity", mode="before")
+    @classmethod
+    def normalize_quantity_field(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return normalize_quantity(value)
+        return value
 
     @field_validator("price", "cost_price", "minimum_quantity", mode="before")
     @classmethod
