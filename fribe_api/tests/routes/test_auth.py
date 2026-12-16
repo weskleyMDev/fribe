@@ -13,7 +13,8 @@ from fribe_api.v1.core.constants import (
     MIN_LENGTH,
     TEST_SESSIONS_REJECTED,
 )
-from fribe_api.v1.core.dependencies import get_current_user, login_rate_limit
+from fribe_api.v1.core.dependencies import get_current_user
+from fribe_api.v1.core.rate_limit import login_rate_limit
 from fribe_api.v1.core.secutiry import decode_access_token, hash_password
 from fribe_api.v1.enums.role import RoleType
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
@@ -589,9 +590,9 @@ async def test_rate_limit_headers(
 
     assert response.status_code == status.HTTP_200_OK
 
-    assert response.headers["X-RateLimit-User-Limit"] == "30"
-    assert response.headers["X-RateLimit-User-Remaining"] == "29"
-    assert "X-RateLimit-User-Reset" in response.headers
+    assert response.headers["X-RateLimit-Limit"] == "30"
+    assert response.headers["X-RateLimit-Remaining"] == "29"
+    assert "X-RateLimit-Reset" in response.headers
 
 
 @pytest.mark.asyncio
@@ -604,9 +605,9 @@ async def test_rate_limit_headers_when_exceeded(
 
     response = await authenticated_test_client.get("/api/v1/auth/sessions")
 
-    assert response.headers["X-RateLimit-User-Limit"] == "30"
-    assert response.headers["X-RateLimit-User-Remaining"] == "0"
-    assert "X-RateLimit-User-Reset" in response.headers
+    assert response.headers["X-RateLimit-Limit"] == "30"
+    assert response.headers["X-RateLimit-Remaining"] == "0"
+    assert "X-RateLimit-Reset" in response.headers
     assert "Retry-After" in response.headers
 
 
@@ -932,7 +933,7 @@ async def test_global_rate_limit_returns_503_when_redis_fails(
 
     assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
     assert response.json() == {
-        "detail": "Rate limit service temporarily unavailable"
+        "detail": "Rate limiting service temporarily unavailable"
     }
     assert response.headers["Retry-After"] == "5"
 

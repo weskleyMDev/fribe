@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Path, status
 
 from fribe_api.v1.api.dependencies import UserServiceDep
-from fribe_api.v1.schemas.user import UserCreate, UserResponse
+from fribe_api.v1.schemas.user import UserCreate, UserResponse, UserUpdate
 
 router = APIRouter()
 
@@ -18,6 +18,13 @@ async def get_user(
     user_service: UserServiceDep, user_id: int = Path(..., gt=0)
 ):
     return await user_service.get_by_id(user_id)
+
+
+@router.patch("/{user_id}")
+async def update_user(
+    service: UserServiceDep, data: UserUpdate, user_id: int = Path(..., gt=0)
+) -> UserResponse:
+    return await service.update(user_id, data)
 
 
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -18,9 +18,8 @@ from fribe_api.v1.core.constants import (
 from fribe_api.v1.core.dependencies import (
     AccessTokenPayloadDep,
     CurrentUserDep,
-    login_rate_limit,
-    rate_limit_by_user,
 )
+from fribe_api.v1.core.rate_limit import login_rate_limit, rate_limit_by_user
 from fribe_api.v1.schemas.session import SessionResponse
 from fribe_api.v1.schemas.token import TokenResponse
 from fribe_api.v1.services.auth import InvalidCredentialsError

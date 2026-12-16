@@ -2,6 +2,7 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import Request, Response, status
 from fastapi.responses import JSONResponse
+from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
 from fribe_api.v1.core.constants import RATE_LIMIT, WINDOW_SECONDS
@@ -15,11 +16,24 @@ async def rate_limit_middleware(
     if getattr(request.app.state, "disable_rate_limit", False):
         return await call_next(request)
 
-    redis_client = request.app.state.redis
+    redis_client: Redis | None = getattr(
+        request.app.state,
+        "redis",
+        None,
+    )
+
+    if redis_client is None:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "detail": "Rate limiting service temporarily unavailable"
+            },
+            headers={"Retry-After": "5"},
+        )
 
     client_ip = request.client.host if request.client else "unknown"
 
-    redis_key = f"rate_limit:ip{client_ip}"
+    redis_key = f"rate_limit:global:ip:{client_ip}"
 
     try:
         rate_limit_service = RateLimitService(redis_client)
@@ -30,14 +44,16 @@ async def rate_limit_middleware(
     except RedisError:
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content={"detail": "Rate limit service temporarily unavailable"},
+            content={
+                "detail": "Rate limiting service temporarily unavailable"
+            },
             headers={"Retry-After": "5"},
         )
 
     headers = {
-        "X-RateLimit-Limit": str(result.limit),
-        "X-RateLimit-Remaining": str(result.remaining),
-        "X-RateLimit-Reset": str(result.retry_after),
+        "X-RateLimit-Global-Limit": str(result.limit),
+        "X-RateLimit-Global-Remaining": str(result.remaining),
+        "X-RateLimit-Global-Reset": str(result.retry_after),
     }
 
     if result.exceeded:
