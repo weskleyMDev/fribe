@@ -8,9 +8,18 @@ from fribe_api.v1.api.dependencies import (
     AuthenticateUserDep,
     SessionServiceDep,
 )
+from fribe_api.v1.core.constants import (
+    LIST_SESSIONS_RATE_LIMIT,
+    LOGOUT_RATE_LIMIT,
+    RATE_LIMIT_WINDOW_SECONDS,
+    REVOKE_ALL_SESSIONS_RATE_LIMIT,
+    REVOKE_SESSION_RATE_LIMIT,
+)
 from fribe_api.v1.core.dependencies import (
     AccessTokenPayloadDep,
     CurrentUserDep,
+    login_rate_limit,
+    rate_limit_by_user,
 )
 from fribe_api.v1.schemas.session import SessionResponse
 from fribe_api.v1.schemas.token import TokenResponse
@@ -22,7 +31,12 @@ router = APIRouter()
 LoginFormDep = Annotated[OAuth2PasswordRequestForm, Depends()]
 
 
-@router.post("/login", response_model=TokenResponse, include_in_schema=False)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    include_in_schema=False,
+    dependencies=[Depends(login_rate_limit)],
+)
 async def login(auth: AuthenticateUserDep, form_data: LoginFormDep):
     try:
         access_token = await auth.authenticate_user(
@@ -44,7 +58,19 @@ async def login(auth: AuthenticateUserDep, form_data: LoginFormDep):
         ) from exc
 
 
-@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[
+        Depends(
+            rate_limit_by_user(
+                scope="logout",
+                limit=LOGOUT_RATE_LIMIT,
+                window_seconds=RATE_LIMIT_WINDOW_SECONDS,
+            )
+        )
+    ],
+)
 async def logout(
     current_user: CurrentUserDep,
     payload: AccessTokenPayloadDep,
@@ -56,7 +82,19 @@ async def logout(
     )
 
 
-@router.get("/sessions", response_model=list[SessionResponse])
+@router.get(
+    "/sessions",
+    response_model=list[SessionResponse],
+    dependencies=[
+        Depends(
+            rate_limit_by_user(
+                scope="list_sessions",
+                limit=LIST_SESSIONS_RATE_LIMIT,
+                window_seconds=RATE_LIMIT_WINDOW_SECONDS,
+            )
+        )
+    ],
+)
 async def list_sessions(
     current_user: CurrentUserDep,
     session_service: SessionServiceDep,
@@ -78,6 +116,15 @@ async def list_sessions(
 @router.delete(
     "/sessions/{jti}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[
+        Depends(
+            rate_limit_by_user(
+                scope="revoke_session",
+                limit=REVOKE_SESSION_RATE_LIMIT,
+                window_seconds=RATE_LIMIT_WINDOW_SECONDS,
+            )
+        )
+    ],
 )
 async def revoke_session(
     jti: UUID,
@@ -99,6 +146,15 @@ async def revoke_session(
 @router.delete(
     "/sessions",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[
+        Depends(
+            rate_limit_by_user(
+                scope="revoke_all_sessions",
+                limit=REVOKE_ALL_SESSIONS_RATE_LIMIT,
+                window_seconds=RATE_LIMIT_WINDOW_SECONDS,
+            )
+        )
+    ],
 )
 async def revoke_all_sessions(
     current_user: CurrentUserDep,
