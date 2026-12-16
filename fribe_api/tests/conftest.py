@@ -312,4 +312,3 @@ async def second_auth_test_user(
         "email": email,
         "password": password,
     }
-

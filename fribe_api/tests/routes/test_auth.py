@@ -1,9 +1,10 @@
 import asyncio
 import uuid
-from redis.exceptions import RedisError
+
 from fastapi import status
 from httpx import AsyncClient
 import pytest
+from redis.exceptions import RedisError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -12,14 +13,13 @@ from fribe_api.v1.core.constants import (
     MIN_LENGTH,
     TEST_SESSIONS_REJECTED,
 )
-from fribe_api.v1.main import app
-from fribe_api.v1.core.dependencies import login_rate_limit
+from fribe_api.v1.core.dependencies import get_current_user, login_rate_limit
 from fribe_api.v1.core.secutiry import decode_access_token, hash_password
 from fribe_api.v1.enums.role import RoleType
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
+from fribe_api.v1.main import app
 from fribe_api.v1.models.role import Role
 from fribe_api.v1.models.user import User
-from fribe_api.v1.core.dependencies import get_current_user
 from fribe_api.v1.schemas.rate_limit import RateLimitResult
 from fribe_api.v1.services.rate_limit import RateLimitService
 from fribe_api.v1.services.user import UserService
@@ -618,12 +618,10 @@ async def test_logout_rate_limit(
     async def disable_login_rate_limit():
         pass
 
-    app.dependency_overrides[login_rate_limit] = (
-        disable_login_rate_limit
-    )
+    app.dependency_overrides[login_rate_limit] = disable_login_rate_limit
 
     try:
-        for attempt in range(10):
+        for _attempt in range(10):
             login_response = await test_client.post(
                 "/api/v1/auth/login",
                 data={
@@ -641,10 +639,7 @@ async def test_logout_rate_limit(
                 headers={"Authorization": f"Bearer {token}"},
             )
 
-            assert (
-                logout_response.status_code
-                == status.HTTP_204_NO_CONTENT
-            )
+            assert logout_response.status_code == status.HTTP_204_NO_CONTENT
 
         # Obtém mais um token válido.
         login_response = await test_client.post(
@@ -665,10 +660,7 @@ async def test_logout_rate_limit(
             headers={"Authorization": f"Bearer {token}"},
         )
 
-        assert (
-            response.status_code
-            == status.HTTP_429_TOO_MANY_REQUESTS
-        )
+        assert response.status_code == status.HTTP_429_TOO_MANY_REQUESTS
 
     finally:
         app.dependency_overrides.pop(login_rate_limit, None)
@@ -682,9 +674,7 @@ async def test_revoke_session_rate_limit(
     async def disable_login_rate_limit():
         pass
 
-    app.dependency_overrides[login_rate_limit] = (
-        disable_login_rate_limit
-    )
+    app.dependency_overrides[login_rate_limit] = disable_login_rate_limit
 
     try:
         for _ in range(10):
@@ -714,10 +704,7 @@ async def test_revoke_session_rate_limit(
                 headers={"Authorization": f"Bearer {token}"},
             )
 
-            assert (
-                revoke_response.status_code
-                == status.HTTP_204_NO_CONTENT
-            )
+            assert revoke_response.status_code == status.HTTP_204_NO_CONTENT
 
         # Criar mais uma sessão para a 11ª tentativa.
         login_response = await test_client.post(
@@ -758,9 +745,7 @@ async def test_revoke_all_sessions_rate_limit(
     async def disable_login_rate_limit():
         pass
 
-    app.dependency_overrides[login_rate_limit] = (
-        disable_login_rate_limit
-    )
+    app.dependency_overrides[login_rate_limit] = disable_login_rate_limit
 
     try:
         for _ in range(5):
@@ -781,10 +766,7 @@ async def test_revoke_all_sessions_rate_limit(
                 headers={"Authorization": f"Bearer {token}"},
             )
 
-            assert (
-                response.status_code
-                == status.HTTP_204_NO_CONTENT
-            )
+            assert response.status_code == status.HTTP_204_NO_CONTENT
 
         # Criar uma nova sessão para a sexta tentativa.
         login_response = await test_client.post(
@@ -877,7 +859,6 @@ async def test_revoke_session_rate_limit_is_isolated_per_user(
     assert response_b.status_code == status.HTTP_429_TOO_MANY_REQUESTS
 
 
-
 @pytest.mark.asyncio
 async def test_revoke_all_sessions_rate_limit_is_isolated_per_user(
     test_client: AsyncClient,
@@ -895,9 +876,7 @@ async def test_revoke_all_sessions_rate_limit_is_isolated_per_user(
             user_service = UserService(uow.session)
             return await user_service.get_by_id(user_id)
 
-    app.dependency_overrides[get_current_user] = (
-        override_get_current_user
-    )
+    app.dependency_overrides[get_current_user] = override_get_current_user
 
     try:
         # Usuário A consome suas cinco operações.
@@ -939,7 +918,6 @@ async def test_revoke_all_sessions_rate_limit_is_isolated_per_user(
         app.dependency_overrides.pop(get_current_user, None)
 
 
-
 @pytest.mark.asyncio
 async def test_global_rate_limit_returns_503_when_redis_fails(
     test_client: AsyncClient,
@@ -957,7 +935,6 @@ async def test_global_rate_limit_returns_503_when_redis_fails(
         "detail": "Rate limit service temporarily unavailable"
     }
     assert response.headers["Retry-After"] == "5"
-
 
 
 @pytest.mark.asyncio
@@ -978,9 +955,7 @@ async def test_user_rate_limit_returns_503_when_redis_fails(
 
     monkeypatch.setattr(RateLimitService, "check", failing_check)
 
-    response = await authenticated_test_client.get(
-        "/api/v1/auth/sessions"
-    )
+    response = await authenticated_test_client.get("/api/v1/auth/sessions")
 
     assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
     assert response.json()["detail"] == (
