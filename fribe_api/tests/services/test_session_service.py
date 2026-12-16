@@ -9,13 +9,13 @@ from redis.asyncio import Redis
 from fribe_api.v1.core.constants import (
     MAX_SESSION,
     MAX_TEST_TTL,
+    MIN_LENGTH,
     TEST_SESSIONS_REJECTED,
 )
 from fribe_api.v1.services.session import (
     SessionLimitExceededError,
     SessionService,
 )
-from tests.services.test_sale_create import MIN_LENGTH
 
 
 @pytest.mark.asyncio

@@ -4,7 +4,7 @@ from typing import Any
 
 from redis.asyncio import Redis
 
-from fribe_api.v1.core.constants import (
+from fribe_api.v1.core.redis_scripts import (
     CREATE_SESSION_SCRIPT,
     LIST_SESSIONS_SCRIPT,
     REVOKE_ALL_SESSIONS_SCRIPT,

@@ -1,50 +1,52 @@
 from collections.abc import Awaitable, Callable
-import time
 
 from fastapi import Request, Response, status
 from fastapi.responses import JSONResponse
+from redis.exceptions import RedisError
 
-from fribe_api.v1.core.constants import (
-    INCREMENT_SCRIPT,
-    RATE_LIMIT,
-    WINDOW_SECONDS,
-)
+from fribe_api.v1.core.constants import RATE_LIMIT, WINDOW_SECONDS
+from fribe_api.v1.services.rate_limit import RateLimitService
 
 
 async def rate_limit_middleware(
     request: Request,
     call_next: Callable[[Request], Awaitable[Response]],
-):
+) -> Response:
+    if getattr(request.app.state, "disable_rate_limit", False):
+        return await call_next(request)
 
     redis_client = request.app.state.redis
 
     client_ip = request.client.host if request.client else "unknown"
 
-    current_time = int(time.time())
-    window_id = current_time // WINDOW_SECONDS
+    redis_key = f"rate_limit:ip{client_ip}"
 
-    redis_key = f"rate_limit:{client_ip}:{window_id}"
+    try:
+        rate_limit_service = RateLimitService(redis_client)
 
-    request_count = await redis_client.eval(
-        INCREMENT_SCRIPT, 1, redis_key, WINDOW_SECONDS
-    )
-
-    remaining = max(0, RATE_LIMIT - request_count)
+        result = await rate_limit_service.check(
+            key=redis_key, limit=RATE_LIMIT, window_seconds=WINDOW_SECONDS
+        )
+    except RedisError:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"detail": "Rate limit service temporarily unavailable"},
+            headers={"Retry-After": "5"},
+        )
 
     headers = {
-        "X-RateLimit-Limit": str(RATE_LIMIT),
-        "X-RateLimit-Remaining": str(remaining),
+        "X-RateLimit-Limit": str(result.limit),
+        "X-RateLimit-Remaining": str(result.remaining),
+        "X-RateLimit-Reset": str(result.retry_after),
     }
 
-    if request_count > RATE_LIMIT:
+    if result.exceeded:
         return JSONResponse(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            content={"detail": "Too mane requests. Try again later"},
+            content={"detail": "Too many requests. Try again later."},
             headers={
                 **headers,
-                "Retry-After": str(
-                    WINDOW_SECONDS - current_time % WINDOW_SECONDS
-                ),
+                "Retry-After": str(result.retry_after),
             },
         )
 
