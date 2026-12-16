@@ -12,11 +12,11 @@ from fribe_api.v1.core.dependencies import (
     AccessTokenPayloadDep,
     CurrentUserDep,
 )
-from fribe_api.v1.core.rate_limits import revoke_all_sessions_rate_limit
 from fribe_api.v1.core.rate_limits.auth import (
     list_sessions_rate_limit,
     login_rate_limit,
     logout_rate_limit,
+    revoke_all_sessions_rate_limit,
     revoke_session_rate_limit,
 )
 from fribe_api.v1.schemas.session import SessionResponse
