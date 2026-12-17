@@ -17,7 +17,7 @@ from fribe_api.v1.services.user import UserService
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(_: FastAPI):
     await redis_connection.connect()
     app.state.redis = redis_connection.client
 
