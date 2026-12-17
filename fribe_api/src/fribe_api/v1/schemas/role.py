@@ -1,18 +1,16 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class RoleBase(BaseModel):
+class RoleCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: str
     description: str | None = Field(default=None, max_length=255)
 
-    model_config = ConfigDict(str_strip_whitespace=True)
 
-
-class RoleCreate(RoleBase):
-    pass
-
-
-class RoleResponse(RoleBase):
-    id: int
-
+class RoleResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    description: str | None
+
