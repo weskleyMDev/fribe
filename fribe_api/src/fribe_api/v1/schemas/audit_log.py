@@ -14,6 +14,8 @@ class AuditLogCreate(BaseModel):
 
 
 class AuditLogResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     entity_type: AuditEntity
     entity_id: int
@@ -21,5 +23,3 @@ class AuditLogResponse(BaseModel):
     changes: dict[str, Any] | None
     created_at: datetime
     user_id: int | None
-
-    model_config = ConfigDict(from_attributes=True)

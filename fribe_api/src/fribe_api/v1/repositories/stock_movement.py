@@ -32,10 +32,12 @@ class StockMovementRepository:
 
     async def get_all(self) -> list[StockMovement]:
         result = await self.session.execute(
-            select(StockMovement).options(
-            joinedload(StockMovement.user),
-            joinedload(StockMovement.product),
-        ).order_by(
+            select(StockMovement)
+            .options(
+                joinedload(StockMovement.user),
+                joinedload(StockMovement.product),
+            )
+            .order_by(
                 desc(StockMovement.created_at),
                 desc(StockMovement.id),
             )
@@ -71,5 +73,9 @@ class StockMovementRepository:
     ) -> StockMovement:
         self.session.add(movement)
         await self.session.flush()
+        await self.session.refresh(
+            movement,
+            attribute_names=["product", "user"],
+        )
 
         return movement

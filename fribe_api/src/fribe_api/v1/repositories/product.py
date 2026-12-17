@@ -1,6 +1,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from fribe_api.v1.core.constants import DEFAULT_RESULT_LIMIT
 from fribe_api.v1.core.exceptions.product import (
@@ -72,14 +73,18 @@ class ProductRepository:
 
     async def get_by_id(self, product_id: int) -> Product | None:
         result = await self.session.execute(
-            select(Product).where(Product.id == product_id)
+            select(Product)
+            .where(Product.id == product_id)
+            .options(joinedload(Product.category))
         )
 
         return result.scalar_one_or_none()
 
     async def get_by_sku(self, sku: str) -> Product | None:
         result = await self.session.execute(
-            select(Product).where(Product.sku == sku)
+            select(Product)
+            .where(Product.sku == sku)
+            .options(joinedload(Product.category))
         )
 
         return result.scalar_one_or_none()
@@ -87,6 +92,7 @@ class ProductRepository:
     async def get_all(self, skip: int) -> list[Product]:
         result = await self.session.execute(
             select(Product)
+            .options(joinedload(Product.category))
             .order_by(func.lower(Product.name), Product.id)
             .offset(skip)
             .limit(DEFAULT_RESULT_LIMIT)
@@ -106,6 +112,10 @@ class ProductRepository:
 
         try:
             await self.session.flush()
+            await self.session.refresh(
+                product,
+                attribute_names=["category"],
+            )
         except IntegrityError as exc:
             if self._is_category_not_found_error(exc):
                 raise ProductCategoryNotFoundError from exc
@@ -118,7 +128,7 @@ class ProductRepository:
             await self.session.flush()
             await self.session.refresh(
                 product,
-                attribute_names=["updated_at"],
+                attribute_names=["updated_at", "category"],
             )
         except IntegrityError as exc:
             if self._is_category_not_found_error(exc):

@@ -57,12 +57,9 @@ class SaleResponse(BaseModel):
     status: SaleStatus
     payment_status: PaymentStatus
 
-    seller_name: str = Field(
-        validation_alias=AliasPath("user", "name")
-    )
+    seller_name: str = Field(validation_alias=AliasPath("user", "name"))
     customer_name: str | None = Field(
-        default=None,
-        validation_alias=AliasPath("customer", "name")
+        default=None, validation_alias=AliasPath("customer", "name")
     )
 
     created_at: datetime

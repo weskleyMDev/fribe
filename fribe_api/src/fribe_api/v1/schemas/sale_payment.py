@@ -12,7 +12,6 @@ class SalePaymentCreate(BaseModel):
 
 
 class SalePaymentResponse(BaseModel):
-    id: int
     method: PaymentMethod
     amount: Decimal
     created_at: datetime

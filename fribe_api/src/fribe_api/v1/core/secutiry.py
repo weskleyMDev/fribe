@@ -1,7 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
-from fastapi import HTTPException, status
 
 from argon2 import PasswordHasher
 from argon2.exceptions import (
@@ -10,6 +9,7 @@ from argon2.exceptions import (
     VerificationError,
     VerifyMismatchError,
 )
+from fastapi import HTTPException, status
 import jwt
 
 from fribe_api.v1.database.settings import settings
@@ -70,9 +70,9 @@ def decode_access_token(token: str):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token expirado.",
-        )
+        ) from None
     except jwt.InvalidTokenError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token inválido.",
-        )
+        ) from None

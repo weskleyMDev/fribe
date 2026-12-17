@@ -3,6 +3,7 @@ from decimal import Decimal
 from typing import Any
 
 from pydantic import (
+    AliasPath,
     BaseModel,
     ConfigDict,
     Field,
@@ -19,7 +20,9 @@ from fribe_api.v1.core.utils import (
 from fribe_api.v1.enums.product import UnitOfMeasure
 
 
-class ProductBase(BaseModel):
+class ProductCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: str = Field(min_length=1, max_length=150)
     description: str | None = Field(default=None, max_length=255)
     price: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
@@ -32,10 +35,6 @@ class ProductBase(BaseModel):
     unit_of_measure: UnitOfMeasure
     category_id: int = Field(gt=0)
 
-    model_config = ConfigDict(str_strip_whitespace=True)
-
-
-class ProductCreate(ProductBase):
     @field_validator("name")
     @classmethod
     def normalize_name_field(cls, value: str) -> str:
@@ -65,6 +64,8 @@ class ProductCreate(ProductBase):
 
 
 class ProductUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: str | None = Field(default=None, min_length=1, max_length=150)
     description: str | None = Field(default=None, max_length=255)
     price: Decimal | None = Field(
@@ -77,8 +78,6 @@ class ProductUpdate(BaseModel):
         default=None, ge=0, max_digits=10, decimal_places=3
     )
     category_id: int | None = Field(default=None, gt=0)
-
-    model_config = ConfigDict(str_strip_whitespace=True)
 
     @field_validator("name")
     @classmethod
@@ -105,11 +104,18 @@ class ProductUpdate(BaseModel):
         return self
 
 
-class ProductResponse(ProductBase):
+class ProductResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     sku: str
+    name: str
+    description: str | None
+    minimum_quantity: Decimal
     quantity: Decimal
+    cost_price: Decimal
+    price: Decimal
+    category: str = Field(validation_alias=AliasPath("category", "name"))
+    unit_of_measure: UnitOfMeasure
     created_at: datetime
     updated_at: datetime
-
-    model_config = ConfigDict(from_attributes=True)
