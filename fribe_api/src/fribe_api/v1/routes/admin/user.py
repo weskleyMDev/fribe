@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Path, status
 
 from fribe_api.v1.api.dependencies import UserServiceDep
+from fribe_api.v1.core.dependencies import CurrentUserDep
 from fribe_api.v1.schemas.user import UserCreate, UserResponse, UserUpdate
 
 router = APIRouter()
@@ -11,6 +12,11 @@ router = APIRouter()
 )
 async def create_user(data: UserCreate, user_service: UserServiceDep):
     return await user_service.create(data)
+
+
+@router.get("/me", response_model=UserResponse, description="Show me")
+async def get_me(user_service: UserServiceDep, current_user: CurrentUserDep):
+    return await user_service.get_by_email(current_user.email)
 
 
 @router.get("/{user_id}", response_model=UserResponse)
