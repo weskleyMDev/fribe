@@ -13,4 +13,3 @@ class RoleResponse(BaseModel):
 
     name: str
     description: str | None
-

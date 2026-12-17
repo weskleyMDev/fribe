@@ -14,11 +14,6 @@ async def get_all_users(user: UserServiceDep, skip: int = Query(0, ge=0)):
     return await user.get_all(skip)
 
 
-@router.get("/me", response_model=UserResponse, description="Show me")
-async def get_me(user_service: UserServiceDep, current_user: CurrentUserDep):
-    return await user_service.get_by_email(current_user.email)
-
-
 @router.patch("/me", response_model=UserResponse, description="Update me")
 async def update_me(
     data: UserUpdate,
