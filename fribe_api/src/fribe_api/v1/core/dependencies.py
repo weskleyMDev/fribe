@@ -55,7 +55,9 @@ async def get_current_user(
         status_code=status.HTTP_403_FORBIDDEN, detail="Invalid request origin"
     )
 
-    session_id = request.cookies.get(settings.SESSION_COOKIE_ID.get_secret_value())
+    session_id = request.cookies.get(
+        settings.SESSION_COOKIE_ID.get_secret_value()
+    )
 
     if not session_id:
         raise credentials_exception
@@ -101,7 +103,9 @@ async def get_current_session(
     current_user: CurrentUserDep,
     session_service: SessionServiceDep,
 ) -> StoredSessionData:
-    session_id = request.cookies.get(settings.SESSION_COOKIE_ID.get_secret_value())
+    session_id = request.cookies.get(
+        settings.SESSION_COOKIE_ID.get_secret_value()
+    )
 
     if not session_id:
         raise HTTPException(

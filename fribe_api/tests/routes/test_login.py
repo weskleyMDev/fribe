@@ -76,9 +76,7 @@ async def test_login_does_not_expose_session_id(
 async def test_authenticated_request_with_session_cookie(
     authenticated_test_client: AsyncClient,
 ):
-    response = await authenticated_test_client.get(
-        "/api/v1/users/me"
-    )
+    response = await authenticated_test_client.get("/api/v1/users/me")
 
     assert response.status_code == status.HTTP_200_OK
 
@@ -98,9 +96,7 @@ async def test_authenticated_request_without_csrf_token(
 ):
     authenticated_test_client.headers.pop("X-CSRF-Token")
 
-    response = await authenticated_test_client.post(
-        "/api/v1/auth/logout"
-    )
+    response = await authenticated_test_client.post("/api/v1/auth/logout")
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert response.json()["detail"] == "Invalid CSRF Token"
@@ -110,13 +106,13 @@ async def test_authenticated_request_without_csrf_token(
 async def test_authenticated_request_with_invalid_csrf_token(
     authenticated_test_client: AsyncClient,
 ):
-    authenticated_test_client.headers.update({
-        "X-CSRF-Token": "invalid-csrf-token",
-    })
-
-    response = await authenticated_test_client.post(
-        "/api/v1/auth/logout"
+    authenticated_test_client.headers.update(
+        {
+            "X-CSRF-Token": "invalid-csrf-token",
+        }
     )
+
+    response = await authenticated_test_client.post("/api/v1/auth/logout")
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert response.json()["detail"] == "Invalid CSRF Token"
@@ -126,13 +122,13 @@ async def test_authenticated_request_with_invalid_csrf_token(
 async def test_authenticated_request_with_invalid_origin(
     authenticated_test_client: AsyncClient,
 ):
-    authenticated_test_client.headers.update({
-        "Origin": "https://malicious.example",
-    })
-
-    response = await authenticated_test_client.post(
-        "/api/v1/auth/logout"
+    authenticated_test_client.headers.update(
+        {
+            "Origin": "https://malicious.example",
+        }
     )
+
+    response = await authenticated_test_client.post("/api/v1/auth/logout")
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert response.json()["detail"] == "Invalid request origin"
