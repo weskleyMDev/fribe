@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+import hashlib
 import secrets
 from typing import Any
 from uuid import uuid4
@@ -12,6 +13,7 @@ from argon2.exceptions import (
 )
 from fastapi import HTTPException, status
 import jwt
+from pydantic import SecretStr
 
 from fribe_api.v1.database.settings import settings
 
@@ -34,8 +36,16 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return False
 
 
-def create_session_id() -> str:
-    return secrets.token_urlsafe(32)
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def create_session_id() -> SecretStr:
+    return SecretStr(secrets.token_urlsafe(32))
+
+
+def create_csrf_token() -> SecretStr:
+    return SecretStr(secrets.token_urlsafe(32))
 
 
 def create_access_token(subject: str) -> tuple[str, str]:

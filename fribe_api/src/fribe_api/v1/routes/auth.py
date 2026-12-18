@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
@@ -7,6 +8,7 @@ from fribe_api.v1.api.dependencies import (
     AuthenticateUserDep,
     SessionServiceDep,
 )
+from fribe_api.v1.core.cookies import delete_session_cookie, set_session_cookie
 from fribe_api.v1.core.dependencies import (
     CurrentUserDep,
     CurrentUserSessionDep,
@@ -18,8 +20,8 @@ from fribe_api.v1.core.rate_limits.auth import (
     revoke_all_sessions_rate_limit,
     revoke_session_rate_limit,
 )
-from fribe_api.v1.database.settings import settings
 from fribe_api.v1.schemas.session import SessionResponse
+from fribe_api.v1.schemas.token import LoginResponse
 from fribe_api.v1.services.auth import InvalidCredentialsError
 from fribe_api.v1.services.session import SessionLimitExceededError
 
@@ -30,27 +32,21 @@ LoginFormDep = Annotated[OAuth2PasswordRequestForm, Depends()]
 
 @router.post(
     "/login",
-    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=LoginResponse,
     dependencies=[Depends(login_rate_limit)],
     include_in_schema=False,
 )
 async def login(
     response: Response, auth: AuthenticateUserDep, form_data: LoginFormDep
-):
+) -> LoginResponse:
     try:
         session = await auth.authenticate_user(
             form_data.username, form_data.password
         )
 
-        response.set_cookie(
-            key=settings.SESSION_COOKIE_NAME,
-            value=session.session_id,
-            httponly=True,
-            secure=False,
-            samesite="lax",
-            path="/",
-            max_age=settings.SESSION_EXPIRE_MINUTES * 60,
-        )
+        set_session_cookie(response, session.session_id)
+
+        return LoginResponse(csrf_token=session.csrf_token)
     except InvalidCredentialsError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -72,21 +68,15 @@ async def login(
 async def logout(
     response: Response,
     current_user: CurrentUserDep,
-    session_id: CurrentUserSessionDep,
+    session: CurrentUserSessionDep,
     session_service: SessionServiceDep,
 ):
     await session_service.revoke_session(
         user_id=current_user.id,
-        session_id=session_id,
+        session_ref=session.session_ref,
     )
 
-    response.delete_cookie(
-        key=settings.SESSION_COOKIE_NAME,
-        path="/",
-        httponly=True,
-        secure=False,
-        samesite="lax",
-    )
+    delete_session_cookie(response)
 
 
 @router.get(
@@ -97,27 +87,24 @@ async def logout(
 async def list_sessions(
     current_user: CurrentUserDep,
     session_service: SessionServiceDep,
-):
-    sessions = await session_service.list_active_sessions(
-        user_id=current_user.id,
-    )
+) -> list[SessionResponse]:
 
-    return [SessionResponse.model_validate(session) for session in sessions]
+    return await session_service.list_active_sessions(user_id=current_user.id)
 
 
 @router.delete(
-    "/sessions/{session_id}",
+    "/sessions/{session_ref}",
     status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[Depends(revoke_session_rate_limit)],
 )
 async def revoke_session(
-    session_id: str,
+    session_ref: UUID,
     current_user: CurrentUserDep,
     session_service: SessionServiceDep,
 ):
     revoked = await session_service.revoke_session(
         user_id=current_user.id,
-        session_id=session_id,
+        session_ref=str(session_ref),
     )
 
     if not revoked:
@@ -141,10 +128,4 @@ async def revoke_all_sessions(
         user_id=current_user.id,
     )
 
-    response.delete_cookie(
-        key=settings.SESSION_COOKIE_NAME,
-        path="/",
-        httponly=True,
-        secure=False,
-        samesite="lax",
-    )
+    delete_session_cookie(response)

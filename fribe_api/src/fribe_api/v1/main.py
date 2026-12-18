@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from fribe_api.v1.core.exceptions.base import BaseError
@@ -47,6 +48,13 @@ app = FastAPI(title="Fribe API", version="1.0.0", lifespan=lifespan)
 
 app.middleware("http")(rate_limit_middleware)
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.FRONTEND_ORIGIN],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["Content-Type", "X-CSRF-Token"],
+)
 app.include_router(api_router, prefix="/api/v1")
 
 

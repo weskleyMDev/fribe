@@ -1,6 +1,8 @@
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
+import hmac
 import json
+from uuid import uuid4
 
 from redis.asyncio import Redis
 
@@ -10,9 +12,17 @@ from fribe_api.v1.core.redis_scripts import (
     REVOKE_ALL_SESSIONS_SCRIPT,
     REVOKE_SESSION_SCRIPT,
 )
-from fribe_api.v1.core.secutiry import create_session_id
+from fribe_api.v1.core.secutiry import (
+    create_csrf_token,
+    create_session_id,
+    hash_token,
+)
 from fribe_api.v1.database.settings import settings
-from fribe_api.v1.schemas.session import SessionData
+from fribe_api.v1.schemas.session import (
+    SessionData,
+    SessionResponse,
+    StoredSessionData,
+)
 
 
 class SessionLimitExceededError(Exception):
@@ -30,7 +40,12 @@ class SessionService:
         user_id: int,
     ) -> SessionData:
 
-        session_id = create_session_id()
+        session_id = create_session_id().get_secret_value()
+        csrf_token = create_csrf_token().get_secret_value()
+        session_ref = str(uuid4())
+
+        session_id_hash = hash_token(session_id)
+        csrf_token_hash = hash_token(csrf_token)
 
         now = datetime.now(UTC)
         expires_at = now + timedelta(minutes=settings.SESSION_EXPIRE_MINUTES)
@@ -39,6 +54,17 @@ class SessionService:
         session_data = SessionData(
             user_id=user_id,
             session_id=session_id,
+            session_ref=session_ref,
+            csrf_token=csrf_token,
+            created_at=now.isoformat(),
+            expires_at=expires_at.isoformat(),
+        )
+
+        stored_session = StoredSessionData(
+            user_id=user_id,
+            session_id_hash=session_id_hash,
+            session_ref=session_ref,
+            csrf_token_hash=csrf_token_hash,
             created_at=now.isoformat(),
             expires_at=expires_at.isoformat(),
         )
@@ -47,9 +73,9 @@ class SessionService:
             CREATE_SESSION_SCRIPT,
             2,
             f"user_sessions:{user_id}",
-            f"session:{session_id}",
-            session_id,
-            json.dumps(asdict(session_data)),
+            f"session:{session_id_hash}",
+            session_id_hash,
+            json.dumps(asdict(stored_session)),
             expire_in,
             self.MAX_SESSIONS,
         )
@@ -61,23 +87,27 @@ class SessionService:
 
         return session_data
 
-    async def get_session(self, session_id: str) -> SessionData | None:
-        session_data = await self.redis.get(f"session:{session_id}")
+    async def get_session(self, session_id: str) -> StoredSessionData | None:
+        session_id_hash = hash_token(session_id)
+        session_data = await self.redis.get(f"session:{session_id_hash}")
 
         if session_data is None:
             return None
 
         try:
-            session = json.loads(session_data)
+            data = json.loads(session_data)
 
-            if not isinstance(session, dict):
+            if not isinstance(data, dict):
                 return None
 
-            if session.get("session_id") != session_id:
+            session = StoredSessionData(**data)
+
+            if not hmac.compare_digest(
+                session.session_id_hash, session_id_hash
+            ):
                 return None
 
-            return SessionData(**session)
-
+            return session
         except (json.JSONDecodeError, TypeError, KeyError):
             return None
 
@@ -96,13 +126,35 @@ class SessionService:
 
         return datetime.now(UTC) < expires_at
 
-    async def revoke_session(self, user_id: int, session_id: str) -> bool:
+    def is_session_valid(self, session: StoredSessionData) -> bool:
+        try:
+            expires_at = datetime.fromisoformat(session.expires_at)
+        except (ValueError, TypeError):
+            return False
+
+        if expires_at.tzinfo is None or expires_at.utcoffset() is None:
+            return False
+
+        return datetime.now(UTC) < expires_at
+
+    async def verify_csrf_token(
+        self, session_id: str, csrf_token: str
+    ) -> bool:
+        session = await self.get_session(session_id)
+
+        if session is None:
+            return False
+
+        csrf_token_hash = hash_token(csrf_token)
+
+        return hmac.compare_digest(session.csrf_token_hash, csrf_token_hash)
+
+    async def revoke_session(self, user_id: int, session_ref: str) -> bool:
         result = await self.redis.eval(
             REVOKE_SESSION_SCRIPT,
-            2,
+            1,
             f"user_sessions:{user_id}",
-            f"session:{session_id}",
-            session_id,
+            session_ref,
             user_id,
         )
 
@@ -119,9 +171,8 @@ class SessionService:
         return int(result)
 
     async def list_active_sessions(
-        self,
-        user_id: int,
-    ) -> list[SessionData]:
+        self, user_id: int
+    ) -> list[SessionResponse]:
         result = await self.redis.eval(
             LIST_SESSIONS_SCRIPT,
             1,
@@ -129,7 +180,7 @@ class SessionService:
             user_id,
         )
 
-        sessions: list[SessionData] = []
+        sessions: list[SessionResponse] = []
 
         for session_data in result:
             try:
@@ -138,9 +189,9 @@ class SessionService:
                 if not isinstance(data, dict):
                     continue
 
-                sessions.append(SessionData(**session_data))
+                sessions.append(SessionResponse.model_validate(data))
 
-            except (json.JSONDecodeError, TypeError):
+            except (json.JSONDecodeError, TypeError, KeyError):
                 continue
 
         return sessions
