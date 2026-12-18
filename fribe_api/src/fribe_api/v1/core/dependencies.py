@@ -3,20 +3,19 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
-import jwt
-from redis.asyncio import Redis
 
+from fribe_api.v1.api.dependencies import SessionServiceDep, UserServiceDep
 from fribe_api.v1.core.constants import (
     TOKEN_URL,
 )
 from fribe_api.v1.core.exceptions.user import UserByIdNotFoundError
 from fribe_api.v1.core.secutiry import decode_access_token
 from fribe_api.v1.database.dependencies import UnitOfWorkDep
+from fribe_api.v1.database.settings import settings
 from fribe_api.v1.enums.role import RoleType
 from fribe_api.v1.models.user import User
 from fribe_api.v1.schemas.access_token_payload import AccessTokenPayload
-from fribe_api.v1.services.session import SessionService
-from fribe_api.v1.services.user import UserService
+from fribe_api.v1.schemas.user import UserResponse
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=TOKEN_URL)
 
@@ -37,43 +36,43 @@ AccessTokenPayloadDep = Annotated[
 
 
 async def get_current_user(
-    request: Request, payload: AccessTokenPayloadDep, uow: UnitOfWorkDep
-):
+    request: Request,
+    user_service: UserServiceDep,
+    session_service: SessionServiceDep,
+    uow: UnitOfWorkDep,
+) -> UserResponse:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
+        detail="Not authenticated",
     )
 
+    session_id = request.cookies.get(settings.SESSION_COOKIE_NAME)
+
+    if not session_id:
+        raise credentials_exception
+
+    session = await session_service.get_session(session_id)
+
+    if session is None:
+        raise credentials_exception
+
+    if not await session_service.is_session_active(
+        session.user_id, session_id
+    ):
+        raise credentials_exception
+
     try:
-        redis_client: Redis = request.app.state.redis
-        session_service = SessionService(redis_client)
+        return await user_service.get_by_id(session.user_id)
 
-        is_active = await session_service.is_session_active(
-            payload.sub, str(payload.jti)
-        )
-
-        if not is_active:
-            raise credentials_exception
-
-        user_service = UserService(uow.session)
-
-        return await user_service.get_by_id(payload.sub)
-
-    except (
-        jwt.InvalidTokenError,
-        ValueError,
-        TypeError,
-        UserByIdNotFoundError,
-    ) as err:
+    except UserByIdNotFoundError as err:
         raise credentials_exception from err
 
 
-CurrentUserDep = Annotated[User, Depends(get_current_user)]
+CurrentUserDep = Annotated[UserResponse, Depends(get_current_user)]
 
 
-def require_role(required_role: RoleType) -> Callable[..., User]:
-    def role_checker(current_user: CurrentUserDep) -> User:
+def require_role(required_role: RoleType) -> Callable[..., UserResponse]:
+    def role_checker(current_user: CurrentUserDep) -> UserResponse:
         if current_user.role.name != required_role.value:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

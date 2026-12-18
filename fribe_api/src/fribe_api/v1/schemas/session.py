@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 class SessionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    jti: str
+    session_id: str
     created_at: datetime
     expires_at: datetime
 
