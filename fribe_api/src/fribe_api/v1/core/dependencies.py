@@ -71,6 +71,21 @@ async def get_current_user(
 CurrentUserDep = Annotated[UserResponse, Depends(get_current_user)]
 
 
+async def get_current_session_id(request: Request) -> str:
+    session_id = request.cookies.get(settings.SESSION_COOKIE_NAME)
+
+    if not session_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+        )
+
+    return session_id
+
+
+CurrentUserSessionDep = Annotated[str, Depends(get_current_session_id)]
+
+
 def require_role(required_role: RoleType) -> Callable[..., UserResponse]:
     def role_checker(current_user: CurrentUserDep) -> UserResponse:
         if current_user.role.name != required_role.value:
