@@ -1,7 +1,6 @@
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 import json
-from typing import Any
 
 from redis.asyncio import Redis
 
@@ -74,7 +73,7 @@ class SessionService:
             if not isinstance(session, dict):
                 return None
 
-            if session.get('session_id') != session_id:
+            if session.get("session_id") != session_id:
                 return None
 
             return SessionData(**session)
