@@ -1,3 +1,4 @@
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
@@ -32,6 +33,8 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     ):
         return False
 
+def create_session_id() -> str:
+    return secrets.token_urlsafe(32)
 
 def create_access_token(subject: str) -> tuple[str, str]:
     now = datetime.now(UTC)

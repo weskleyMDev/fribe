@@ -1,4 +1,4 @@
-from pydantic import Field, SecretStr
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,9 +11,11 @@ class DatabaseSettings(BaseSettings):
 
     REDIS_URL: str
 
-    JWT_SECRET_KEY: SecretStr
-    JWT_ALGORITHM: str = "HS256"
-    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=15, gt=0)
+    # JWT_SECRET_KEY: SecretStr
+    # JWT_ALGORITHM: str = "HS256"
+    # JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, gt=0)
+    SESSION_EXPIRE_MINUTES: int = Field(default=60, gt=0)
+    SESSION_COOKIE_NAME: str = "session_id"
 
     ADMIN_NAME: str
     ADMIN_EMAIL: str
@@ -24,4 +26,4 @@ class DatabaseSettings(BaseSettings):
     )
 
 
-settings = DatabaseSettings()  # pyright: ignore[reportCallIssue]
+settings = DatabaseSettings() # type: ignore[argument-list]
