@@ -26,4 +26,4 @@ class DatabaseSettings(BaseSettings):
     )
 
 
-settings = DatabaseSettings() # type: ignore[argument-list]
+settings = DatabaseSettings()  # type: ignore[argument-list]
