@@ -2,7 +2,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.middleware import Middleware
 
 from fribe_api.v1.core.exceptions.base import BaseError
 from fribe_api.v1.database.dependencies import AsyncSessionLocal, engine
@@ -18,10 +20,10 @@ from fribe_api.v1.services.user import UserService
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    await redis_connection.connect()
-    app.state.redis = redis_connection.client
-
     try:
+        await redis_connection.connect()
+        app.state.redis = redis_connection.client
+
         async with UnitOfWork(AsyncSessionLocal) as uow:
             role_service = RoleService(uow.session)
             await role_service.set_standards_roles()
@@ -43,10 +45,22 @@ async def lifespan(_: FastAPI):
         await engine.dispose()
 
 
-app = FastAPI(title="Fribe API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(
+    title="Fribe API",
+    version="1.0.0",
+    lifespan=lifespan,
+    middleware=[
+        Middleware(
+            CORSMiddleware,
+            allow_origins=[settings.FRONTEND_ORIGIN],
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+            allow_headers=["Content-Type", "X-CSRF-Token"],
+        )
+    ],
+)
 
 app.middleware("http")(rate_limit_middleware)
-
 app.include_router(api_router, prefix="/api/v1")
 
 

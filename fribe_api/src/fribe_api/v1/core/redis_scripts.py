@@ -15,7 +15,7 @@ CREATE_SESSION_SCRIPT = """
 local sessions_key = KEYS[1]
 local session_key = KEYS[2]
 
-local session_id = ARGV[1]
+local session_id_hash = ARGV[1]
 local session_data = ARGV[2]
 local ttl = tonumber(ARGV[3])
 local max_sessions = tonumber(ARGV[4])
@@ -28,7 +28,8 @@ if not max_sessions or max_sessions <= 0 then
     return redis.error_reply('Invalid maximum sessions')
 end
 
-if not session_id or session_id == '' or not session_data then
+if not session_id_hash or session_id_hash == ''
+    or not session_data then
     return redis.error_reply('Invalid session data')
 end
 
@@ -38,9 +39,9 @@ end
 
 local sessions = redis.call('SMEMBERS', sessions_key)
 
-for _, id in ipairs(sessions) do
-    if redis.call('EXISTS', 'session:' .. id) == 0 then
-        redis.call('SREM', sessions_key, id)
+for _, session_hash in ipairs(sessions) do
+    if redis.call('EXISTS', 'session:' .. session_hash) == 0 then
+        redis.call('SREM', sessions_key, session_hash)
     end
 end
 
@@ -49,7 +50,7 @@ if redis.call('SCARD', sessions_key) >= max_sessions then
 end
 
 redis.call('SET', session_key, session_data, 'EX', ttl)
-redis.call('SADD', sessions_key, session_id)
+redis.call('SADD', sessions_key, session_id_hash)
 
 return 1
 """
@@ -57,30 +58,38 @@ return 1
 
 REVOKE_SESSION_SCRIPT = """
 local sessions_key = KEYS[1]
-local session_key = KEYS[2]
 
-local session_id = ARGV[1]
+local session_ref = ARGV[1]
 local user_id = tonumber(ARGV[2])
 
-local session_data = redis.call('GET', session_key)
+local sessions = redis.call('SMEMBERS', sessions_key)
 
-if not session_data then
-    redis.call('SREM', sessions_key, session_id)
-    return 0
+for _, session_hash in ipairs(sessions) do
+    local session_key = 'session:' .. session_hash
+    local session_data = redis.call('GET', session_key)
+
+    if not session_data then
+        redis.call('SREM', sessions_key, session_hash)
+    else
+        local success, session = pcall(cjson.decode, session_data)
+
+        if not success
+            or tonumber(session.user_id) ~= user_id
+            or session.session_id_hash ~= session_hash then
+
+            redis.call('SREM', sessions_key, session_hash)
+
+        elseif session.session_ref == session_ref then
+
+            redis.call('DEL', session_key)
+            redis.call('SREM', sessions_key, session_hash)
+
+            return 1
+        end
+    end
 end
 
-local success, session = pcall(cjson.decode, session_data)
-
-if not success
-    or tonumber(session.user_id) ~= user_id
-    or session.session_id ~= session_id then
-    return 0
-end
-
-redis.call('DEL', session_key)
-redis.call('SREM', sessions_key, session_id)
-
-return 1
+return 0
 """
 
 
@@ -91,23 +100,26 @@ local user_id = tonumber(ARGV[1])
 local sessions = redis.call('SMEMBERS', sessions_key)
 local revoked_count = 0
 
-for _, session_id in ipairs(sessions) do
-    local session_key = 'session:' .. session_id
+for _, session_hash in ipairs(sessions) do
+    local session_key = 'session:' .. session_hash
     local session_data = redis.call('GET', session_key)
 
     if not session_data then
-        redis.call('SREM', sessions_key, session_id)
+        redis.call('SREM', sessions_key, session_hash)
     else
         local success, session = pcall(cjson.decode, session_data)
 
-        if success
-            and tonumber(session.user_id) == user_id
-            and session.session_id == session_id then
+        if not success
+            or tonumber(session.user_id) ~= user_id
+            or session.session_id_hash ~= session_hash then
 
+            redis.call('SREM', sessions_key, session_hash)
+
+        else
             revoked_count = revoked_count
                 + redis.call('DEL', session_key)
 
-            redis.call('SREM', sessions_key, session_id)
+            redis.call('SREM', sessions_key, session_hash)
         end
     end
 end
@@ -127,22 +139,35 @@ local user_id = tonumber(ARGV[1])
 local sessions = redis.call('SMEMBERS', sessions_key)
 local active_sessions = {}
 
-for _, session_id in ipairs(sessions) do
-    local session_key = 'session:' .. session_id
+for _, session_hash in ipairs(sessions) do
+    local session_key = 'session:' .. session_hash
     local session_data = redis.call('GET', session_key)
 
     if not session_data then
-        redis.call('SREM', sessions_key, session_id)
+        redis.call('SREM', sessions_key, session_hash)
     else
         local success, session = pcall(cjson.decode, session_data)
 
         if not success
             or tonumber(session.user_id) ~= user_id
-            or session.session_id ~= session_id then
+            or session.session_id_hash ~= session_hash then
+            or type(session.session_ref) ~= 'string'
+            or type(session.created_at) ~= 'string'
+            or type(session.expires_at) ~= 'string' then
 
-            redis.call('SREM', sessions_key, session_id)
+            redis.call('SREM', sessions_key, session_hash)
+
         else
-            table.insert(active_sessions, session_data)
+            local public_data = {
+                session_ref = session.session_ref,
+                created_at = session.created_at,
+                expires_at = session.expires_at
+            }
+
+            table.insert(
+                active_sessions,
+                cjson.encode(public_data)
+            )
         end
     end
 end
