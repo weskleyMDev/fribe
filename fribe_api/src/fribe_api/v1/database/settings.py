@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,6 +26,19 @@ class DatabaseSettings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
+
+    @model_validator(mode="after")
+    def validate_cookie_settings(self):
+        if (
+            self.SESSION_COOKIE_SAMESITE == "none"
+            and not self.SESSION_COOKIE_SECURE
+        ):
+            raise ValueError(
+                "SESSION_COOKIE_SECURE must be True "
+                "when SESSION_COOKIE_SAMESITE is 'none'"
+            )
+
+        return self
 
 
 settings = DatabaseSettings()  # type: ignore[argument-list]
