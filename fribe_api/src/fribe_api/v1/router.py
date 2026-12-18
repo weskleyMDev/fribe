@@ -12,6 +12,7 @@ from fribe_api.v1.routes.admin.stock_movement import (
 from fribe_api.v1.routes.admin.user import router as admin_user_router
 from fribe_api.v1.routes.auth import router as login_router
 from fribe_api.v1.routes.customer import router as customer_router
+from fribe_api.v1.routes.product import router as product_router
 from fribe_api.v1.routes.sale import router as sale_router
 from fribe_api.v1.routes.user import router as user_router
 
@@ -38,6 +39,9 @@ authenticated_router.include_router(
 )
 authenticated_router.include_router(
     customer_router, prefix="/customers", tags=["Customers"]
+)
+authenticated_router.include_router(
+    product_router, prefix="/products", tags=["Products"]
 )
 
 api_router.include_router(authenticated_router)
