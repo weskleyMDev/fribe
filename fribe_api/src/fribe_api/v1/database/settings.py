@@ -15,7 +15,7 @@ class DatabaseSettings(BaseSettings):
     # JWT_ALGORITHM: str = "HS256"
     # JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, gt=0)
     SESSION_EXPIRE_MINUTES: int = Field(default=60, gt=0)
-    SESSION_COOKIE_NAME: str = "session_id"
+    SESSION_COOKIE_NAME: str
 
     ADMIN_NAME: str
     ADMIN_EMAIL: str
