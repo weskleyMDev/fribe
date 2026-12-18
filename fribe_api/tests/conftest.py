@@ -18,6 +18,7 @@ from testcontainers.postgres import PostgresContainer
 from fribe_api.v1.core.rate_limits.auth import login_rate_limit
 from fribe_api.v1.core.secutiry import hash_password
 from fribe_api.v1.database.dependencies import Base, get_uow
+from fribe_api.v1.database.settings import settings
 from fribe_api.v1.enums.role import RoleType
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
 from fribe_api.v1.main import app
@@ -133,6 +134,9 @@ async def test_client(test_session_factory, test_redis):
         async with AsyncClient(
             transport=transport,
             base_url="http://test",
+                headers={
+                    "Origin": settings.FRONTEND_ORIGIN,
+                },
         ) as client:
             yield client
 
@@ -166,6 +170,9 @@ async def concurrency_test_client(
         async with AsyncClient(
             transport=transport,
             base_url="http://test",
+                headers={
+                    "Origin": settings.FRONTEND_ORIGIN,
+                },
         ) as client:
             yield client
 
@@ -275,9 +282,18 @@ async def authenticated_test_client(
 
     assert response.status_code == status.HTTP_200_OK
 
-    access_token = response.json()["access_token"]
+    csrf_token = response.json()["csrf_token"]
 
-    test_client.headers.update({"Authorization": f"Bearer {access_token}"})
+    assert csrf_token
+
+    assert settings.SESSION_COOKIE_ID.get_secret_value() in (
+        test_client.cookies
+    )
+
+    test_client.headers.update({
+        "Origin": settings.FRONTEND_ORIGIN,
+        "X-CSRF-Token": csrf_token,
+    })
 
     yield test_client
 
