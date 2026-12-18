@@ -1,4 +1,4 @@
-from typing import Protocol, cast
+from typing import Protocol
 
 import redis.asyncio as redis
 from redis.asyncio import Redis
@@ -20,7 +20,7 @@ class RedisConnection:
         )
 
         try:
-            await cast(_RedisPing, client).ping()
+            await client.ping()
         except Exception:
             await client.aclose()
             raise
