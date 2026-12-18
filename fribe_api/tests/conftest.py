@@ -134,9 +134,9 @@ async def test_client(test_session_factory, test_redis):
         async with AsyncClient(
             transport=transport,
             base_url="http://test",
-                headers={
-                    "Origin": settings.FRONTEND_ORIGIN,
-                },
+            headers={
+                "Origin": settings.FRONTEND_ORIGIN,
+            },
         ) as client:
             yield client
 
@@ -170,9 +170,9 @@ async def concurrency_test_client(
         async with AsyncClient(
             transport=transport,
             base_url="http://test",
-                headers={
-                    "Origin": settings.FRONTEND_ORIGIN,
-                },
+            headers={
+                "Origin": settings.FRONTEND_ORIGIN,
+            },
         ) as client:
             yield client
 
@@ -290,10 +290,12 @@ async def authenticated_test_client(
         test_client.cookies
     )
 
-    test_client.headers.update({
-        "Origin": settings.FRONTEND_ORIGIN,
-        "X-CSRF-Token": csrf_token,
-    })
+    test_client.headers.update(
+        {
+            "Origin": settings.FRONTEND_ORIGIN,
+            "X-CSRF-Token": csrf_token,
+        }
+    )
 
     yield test_client
 
