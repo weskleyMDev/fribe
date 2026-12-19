@@ -34,7 +34,6 @@ LoginFormDep = Annotated[OAuth2PasswordRequestForm, Depends()]
     "/login",
     response_model=LoginResponse,
     dependencies=[Depends(login_rate_limit)],
-    include_in_schema=False,
 )
 async def login(
     response: Response, auth: AuthenticateUserDep, form_data: LoginFormDep

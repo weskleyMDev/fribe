@@ -24,7 +24,6 @@ api_router.include_router(
     login_router,
     prefix="/auth",
     tags=["Authentication"],
-    # include_in_schema=False,
 )
 
 # ================ AUTHENTICATED ================

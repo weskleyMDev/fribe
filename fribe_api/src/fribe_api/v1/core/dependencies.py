@@ -13,7 +13,8 @@ from fribe_api.v1.core.constants import (
 )
 from fribe_api.v1.core.exceptions.auth import (
     AuthenticationError,
-    InvalidSessionIdError,
+    InvalidCSRFTokenError,
+    InvalidSessionIdError, InvalidRequestOriginError,
 )
 from fribe_api.v1.core.exceptions.user import UserByIdNotFoundError
 from fribe_api.v1.core.secutiry import decode_access_token
@@ -49,19 +50,11 @@ async def get_current_user(
     user_service: UserServiceDep,
     session_service: SessionServiceDep,
 ) -> UserResponse:
-    csrf_token_exception = HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail="Invalid CSRF Token",
-    )
-    origin_exception = HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN, detail="Invalid request origin"
-    )
-
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
         csrf_token = request.headers.get("X-CSRF-Token")
 
         if not csrf_token:
-            raise csrf_token_exception
+            raise InvalidCSRFTokenError
 
         session_id = request.cookies.get(
             settings.SESSION_COOKIE_ID.get_secret_value()
@@ -75,12 +68,12 @@ async def get_current_user(
         )
 
         if not is_valid_csrf:
-            raise csrf_token_exception
+            raise InvalidCSRFTokenError
 
         origin = request.headers.get("Origin")
 
         if origin != settings.FRONTEND_ORIGIN:
-            raise origin_exception
+            raise InvalidRequestOriginError
 
     try:
         return await user_service.get_by_id(session.user_id)

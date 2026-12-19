@@ -6,6 +6,7 @@ from fribe_api.v1.api.shared_dependencies import SessionServiceDep
 from fribe_api.v1.core.exceptions.auth import AuthenticationError
 from fribe_api.v1.database.settings import settings
 from fribe_api.v1.schemas.session import StoredSessionData
+from fribe_api.v1.services.session import is_session_valid
 
 
 async def get_session(
@@ -22,7 +23,7 @@ async def get_session(
 
     session = await session_service.get_session(session_id)
 
-    if session is None or not session_service.is_session_valid(session):
+    if session is None or not is_session_valid(session):
         raise AuthenticationError
 
     return session

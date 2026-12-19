@@ -29,6 +29,18 @@ class SessionLimitExceededError(Exception):
     """Raised when the user exceeds the simultaneous session limit."""
 
 
+def is_session_valid(session: StoredSessionData) -> bool:
+    try:
+        expires_at = datetime.fromisoformat(session.expires_at)
+    except (ValueError, TypeError):
+        return False
+
+    if expires_at.tzinfo is None or expires_at.utcoffset() is None:
+        return False
+
+    return datetime.now(UTC) < expires_at
+
+
 class SessionService:
     MAX_SESSIONS = 3
 
@@ -116,17 +128,6 @@ class SessionService:
 
         if session is None or session.user_id != user_id:
             return False
-        try:
-            expires_at = datetime.fromisoformat(session.expires_at)
-        except (ValueError, TypeError):
-            return False
-
-        if expires_at.tzinfo is None or expires_at.utcoffset() is None:
-            return False
-
-        return datetime.now(UTC) < expires_at
-
-    def is_session_valid(self, session: StoredSessionData) -> bool:
         try:
             expires_at = datetime.fromisoformat(session.expires_at)
         except (ValueError, TypeError):
