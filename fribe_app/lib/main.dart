@@ -1,16 +1,48 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/api_client.dart';
+import 'core/session_storage.dart';
+import 'screens/home_screen.dart';
+import 'services/auth_service.dart';
+
 void main() {
-  runApp(const MainApp());
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final storage = SessionStorage();
+  final api = ApiClient(storage);
+
+  final authService = AuthService(
+    api: api,
+    storage: storage,
+  );
+
+  runApp(
+    FribeApp(authService: authService),
+  );
 }
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+class FribeApp extends StatelessWidget {
+  final AuthService authService;
+
+  const FribeApp({
+    super.key,
+    required this.authService,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('Hello World!'))),
+    return MaterialApp(
+      title: 'Fribe App',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.blue,
+        ),
+        useMaterial3: true,
+      ),
+      home: HomeScreen(
+        authService: authService,
+      ),
     );
   }
 }

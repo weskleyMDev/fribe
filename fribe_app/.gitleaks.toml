@@ -1,0 +1,15 @@
+[allowlist]
+description = "Arquivos e diretórios que não precisam ser analisados"
+
+paths = [
+    '''\.venv/''',
+    '''venv/''',
+    '''__pycache__/''',
+    '''\.pytest_cache/''',
+    '''\.ruff_cache/''',
+    '''htmlcov/''',
+    '''\.mypy_cache/''',
+    '''\.vscode/''',
+    '''\.idea/''',
+    '''build/''',
+]
