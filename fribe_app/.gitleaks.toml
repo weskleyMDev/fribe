@@ -1,15 +1,30 @@
 [allowlist]
-description = "Arquivos e diretórios que não precisam ser analisados"
+description = "Arquivos e diretórios gerados pelo Flutter, Dart e ferramentas de desenvolvimento"
 
 paths = [
-    '''\.venv/''',
-    '''venv/''',
-    '''__pycache__/''',
-    '''\.pytest_cache/''',
-    '''\.ruff_cache/''',
-    '''htmlcov/''',
-    '''\.mypy_cache/''',
-    '''\.vscode/''',
-    '''\.idea/''',
+    '''\.dart_tool/''',
+    '''\.flutter-plugins''',
+    '''\.flutter-plugins-dependencies''',
+    '''\.packages''',
     '''build/''',
+    '''\.pub-cache/''',
+    '''\.pub/''',
+    '''\.idea/''',
+    '''\.vscode/''',
+    '''\.metadata''',
+    '''\.DS_Store''',
+    '''\.gradle/''',
+    '''\.kotlin/''',
+    '''android/\.gradle/''',
+    '''android/local\.properties''',
+    '''ios/Pods/''',
+    '''ios/\.symlinks/''',
+    '''ios/Flutter/ephemeral/''',
+    '''macos/Pods/''',
+    '''macos/Flutter/ephemeral/''',
+    '''windows/flutter/ephemeral/''',
+    '''linux/flutter/ephemeral/''',
+    '''coverage/''',
+    '''test-results/''',
 ]
+

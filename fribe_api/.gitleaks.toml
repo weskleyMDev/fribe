@@ -1,12 +1,26 @@
-
 [allowlist]
-description = "Arquivos e diretórios que não precisam ser analisados"
+description = "Arquivos e diretórios gerados pelo ambiente Python, ferramentas de desenvolvimento e build"
 
 paths = [
     '''\.venv/''',
     '''venv/''',
+    '''env/''',
     '''__pycache__/''',
     '''\.pytest_cache/''',
     '''\.ruff_cache/''',
+    '''\.mypy_cache/''',
+    '''\.coverage''',
     '''htmlcov/''',
+    '''\.tox/''',
+    '''\.nox/''',
+    '''\.hypothesis/''',
+    '''\.cache/''',
+    '''\.idea/''',
+    '''\.vscode/''',
+    '''dist/''',
+    '''build/''',
+    '''\.eggs/''',
+    '''.*\.egg-info/''',
+    '''site-packages/''',
+    '''migrations/versions/.*\.py\.c''',
 ]
