@@ -14,7 +14,8 @@ from fribe_api.v1.core.constants import (
 from fribe_api.v1.core.exceptions.auth import (
     AuthenticationError,
     InvalidCSRFTokenError,
-    InvalidSessionIdError, InvalidRequestOriginError,
+    InvalidRequestOriginError,
+    InvalidSessionIdError,
 )
 from fribe_api.v1.core.exceptions.user import UserByIdNotFoundError
 from fribe_api.v1.core.secutiry import decode_access_token
