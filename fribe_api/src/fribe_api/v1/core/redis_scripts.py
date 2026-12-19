@@ -150,7 +150,7 @@ for _, session_hash in ipairs(sessions) do
 
         if not success
             or tonumber(session.user_id) ~= user_id
-            or session.session_id_hash ~= session_hash then
+            or session.session_id_hash ~= session_hash
             or type(session.session_ref) ~= 'string'
             or type(session.created_at) ~= 'string'
             or type(session.expires_at) ~= 'string' then
