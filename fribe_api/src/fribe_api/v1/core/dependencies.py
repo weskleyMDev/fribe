@@ -11,8 +11,13 @@ from fribe_api.v1.api.shared_dependencies import (
 from fribe_api.v1.core.constants import (
     TOKEN_URL,
 )
+from fribe_api.v1.core.exceptions.auth import (
+    AuthenticationError,
+    InvalidSessionIdError,
+)
 from fribe_api.v1.core.exceptions.user import UserByIdNotFoundError
 from fribe_api.v1.core.secutiry import decode_access_token
+from fribe_api.v1.core.shared_dependencies import CurrentSessionDep
 from fribe_api.v1.database.settings import settings
 from fribe_api.v1.enums.role import RoleType
 from fribe_api.v1.models.user import User
@@ -40,13 +45,10 @@ AccessTokenPayloadDep = Annotated[
 
 async def get_current_user(
     request: Request,
+    session: CurrentSessionDep,
     user_service: UserServiceDep,
     session_service: SessionServiceDep,
 ) -> UserResponse:
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Not authenticated",
-    )
     csrf_token_exception = HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="Invalid CSRF Token",
@@ -55,26 +57,18 @@ async def get_current_user(
         status_code=status.HTTP_403_FORBIDDEN, detail="Invalid request origin"
     )
 
-    session_id = request.cookies.get(
-        settings.SESSION_COOKIE_ID.get_secret_value()
-    )
-
-    if not session_id:
-        raise credentials_exception
-
-    session = await session_service.get_session(session_id)
-
-    if session is None:
-        raise credentials_exception
-
-    if not session_service.is_session_valid(session):
-        raise credentials_exception
-
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
         csrf_token = request.headers.get("X-CSRF-Token")
 
         if not csrf_token:
             raise csrf_token_exception
+
+        session_id = request.cookies.get(
+            settings.SESSION_COOKIE_ID.get_secret_value()
+        )
+
+        if session_id is None:
+            raise InvalidSessionIdError
 
         is_valid_csrf = await session_service.verify_csrf_token(
             session_id, csrf_token
@@ -92,34 +86,18 @@ async def get_current_user(
         return await user_service.get_by_id(session.user_id)
 
     except UserByIdNotFoundError as err:
-        raise credentials_exception from err
+        raise AuthenticationError from err
 
 
 CurrentUserDep = Annotated[UserResponse, Depends(get_current_user)]
 
 
 async def get_current_session(
-    request: Request,
+    session: CurrentSessionDep,
     current_user: CurrentUserDep,
-    session_service: SessionServiceDep,
 ) -> StoredSessionData:
-    session_id = request.cookies.get(
-        settings.SESSION_COOKIE_ID.get_secret_value()
-    )
-
-    if not session_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
-        )
-
-    session = await session_service.get_session(session_id)
-
-    if session is None or session.user_id != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
-        )
+    if session.user_id != current_user.id:
+        raise AuthenticationError
 
     return session
 

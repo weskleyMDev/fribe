@@ -1,0 +1,31 @@
+from typing import Annotated
+
+from fastapi import Depends, Request
+
+from fribe_api.v1.api.shared_dependencies import SessionServiceDep
+from fribe_api.v1.core.exceptions.auth import AuthenticationError
+from fribe_api.v1.database.settings import settings
+from fribe_api.v1.schemas.session import StoredSessionData
+
+
+async def get_session(
+    request: Request,
+    session_service: SessionServiceDep,
+) -> StoredSessionData:
+
+    session_id = request.cookies.get(
+        settings.SESSION_COOKIE_ID.get_secret_value()
+    )
+
+    if not session_id:
+        raise AuthenticationError
+
+    session = await session_service.get_session(session_id)
+
+    if session is None or not session_service.is_session_valid(session):
+        raise AuthenticationError
+
+    return session
+
+
+CurrentSessionDep = Annotated[StoredSessionData, Depends(get_session)]
