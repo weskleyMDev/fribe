@@ -102,8 +102,11 @@ async def test_authenticated_request_without_csrf_token(
 
     response = await authenticated_test_client.post("/api/v1/auth/logout")
 
+    print("STATUS:", response.status_code)
+    print("RESPONSE:", response.json())
+
     assert response.status_code == status.HTTP_403_FORBIDDEN
-    assert response.json()["detail"] == "Invalid CSRF Token"
+    assert response.json()["message"] == "Invalid CSRF Token"
 
 
 @pytest.mark.asyncio
@@ -119,7 +122,7 @@ async def test_authenticated_request_with_invalid_csrf_token(
     response = await authenticated_test_client.post("/api/v1/auth/logout")
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
-    assert response.json()["detail"] == "Invalid CSRF Token"
+    assert response.json()["message"] == "Invalid CSRF Token"
 
 
 @pytest.mark.asyncio
@@ -135,7 +138,7 @@ async def test_authenticated_request_with_invalid_origin(
     response = await authenticated_test_client.post("/api/v1/auth/logout")
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
-    assert response.json()["detail"] == "Invalid request origin"
+    assert response.json()["message"] == "Invalid request origin"
 
 
 @pytest.mark.asyncio
