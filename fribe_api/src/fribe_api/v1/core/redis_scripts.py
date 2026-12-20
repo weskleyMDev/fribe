@@ -24,7 +24,9 @@ if not ttl or ttl <= 0 or ttl ~= math.floor(ttl) then
     return redis.error_reply('Invalid session TTL')
 end
 
-if not max_sessions or max_sessions <= 0 then
+if not max_sessions
+    or max_sessions <= 0
+    or max_sessions ~= math.floor(max_sessions) then
     return redis.error_reply('Invalid maximum sessions')
 end
 
@@ -74,6 +76,7 @@ for _, session_hash in ipairs(sessions) do
         local success, session = pcall(cjson.decode, session_data)
 
         if not success
+            or type(session) ~= 'table'
             or tonumber(session.user_id) ~= user_id
             or session.session_id_hash ~= session_hash then
 
@@ -110,6 +113,7 @@ for _, session_hash in ipairs(sessions) do
         local success, session = pcall(cjson.decode, session_data)
 
         if not success
+            or type(session) ~= 'table'
             or tonumber(session.user_id) ~= user_id
             or session.session_id_hash ~= session_hash then
 
@@ -149,6 +153,7 @@ for _, session_hash in ipairs(sessions) do
         local success, session = pcall(cjson.decode, session_data)
 
         if not success
+            or type(session) ~= 'table'
             or tonumber(session.user_id) ~= user_id
             or session.session_id_hash ~= session_hash
             or type(session.session_ref) ~= 'string'

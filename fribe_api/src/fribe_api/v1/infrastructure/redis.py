@@ -14,23 +14,27 @@ class RedisConnection:
     def __init__(self) -> None:
         self.client: Redis | None = None
 
-    async def connect(self) -> None:
+    async def connect(self) -> Redis:
         client = redis.from_url(
-            settings.REDIS_URL, encoding="utf-8", decode_responses=True
+            settings.REDIS_URL,
+            encoding="utf-8",
+            decode_responses=True,
+            max_connections=20,
+            socket_connect_timeout=5,
+            socket_timeout=5,
         )
 
         try:
             await client.ping()
-        except Exception:
+        except BaseException:
             await client.aclose()
             raise
 
         self.client = client
+        return client
 
     async def disconnect(self) -> None:
         if self.client is not None:
-            await self.client.aclose()
+            client = self.client
             self.client = None
-
-
-redis_connection = RedisConnection()
+            await client.aclose()

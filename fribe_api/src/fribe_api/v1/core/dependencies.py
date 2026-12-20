@@ -5,7 +5,6 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 
 from fribe_api.v1.api.shared_dependencies import (
-    SessionServiceDep,
     UserServiceDep,
 )
 from fribe_api.v1.core.constants import (
@@ -15,7 +14,6 @@ from fribe_api.v1.core.exceptions.auth import (
     AuthenticationError,
     InvalidCSRFTokenError,
     InvalidRequestOriginError,
-    InvalidSessionIdError,
 )
 from fribe_api.v1.core.exceptions.user import UserByIdNotFoundError
 from fribe_api.v1.core.secutiry import decode_access_token
@@ -26,6 +24,7 @@ from fribe_api.v1.models.user import User
 from fribe_api.v1.schemas.access_token_payload import AccessTokenPayload
 from fribe_api.v1.schemas.session import StoredSessionData
 from fribe_api.v1.schemas.user import UserResponse
+from fribe_api.v1.services.session import verify_csrf_token
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=TOKEN_URL)
 
@@ -49,32 +48,20 @@ async def get_current_user(
     request: Request,
     session: CurrentSessionDep,
     user_service: UserServiceDep,
-    session_service: SessionServiceDep,
 ) -> UserResponse:
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
+        origin = request.headers.get("Origin")
+
+        if origin != settings.FRONTEND_ORIGIN:
+            raise InvalidRequestOriginError
+
         csrf_token = request.headers.get("X-CSRF-Token")
 
         if not csrf_token:
             raise InvalidCSRFTokenError
 
-        session_id = request.cookies.get(
-            settings.SESSION_COOKIE_ID.get_secret_value()
-        )
-
-        if session_id is None:
-            raise InvalidSessionIdError
-
-        is_valid_csrf = await session_service.verify_csrf_token(
-            session_id, csrf_token
-        )
-
-        if not is_valid_csrf:
+        if not verify_csrf_token(session, csrf_token):
             raise InvalidCSRFTokenError
-
-        origin = request.headers.get("Origin")
-
-        if origin != settings.FRONTEND_ORIGIN:
-            raise InvalidRequestOriginError
 
     try:
         return await user_service.get_by_id(session.user_id)

@@ -1,11 +1,9 @@
+from fribe_api.v1.core.exceptions.auth import InvalidCredentialsError
+from fribe_api.v1.core.exceptions.user import UserByEmailNotFoundError
 from fribe_api.v1.core.secutiry import verify_password
 from fribe_api.v1.schemas.session import SessionData
 from fribe_api.v1.services.session import SessionService
 from fribe_api.v1.services.user import UserService
-
-
-class InvalidCredentialsError(Exception):
-    """Raised when user credentials are invalid"""
 
 
 class AuthenticateUser:
@@ -18,9 +16,12 @@ class AuthenticateUser:
     async def authenticate_user(
         self, email: str, password: str
     ) -> SessionData:
-        user = await self.user_service.get_auth_data_by_email(email)
+        try:
+            user = await self.user_service.get_auth_data_by_email(email)
+        except UserByEmailNotFoundError as exc:
+            raise InvalidCredentialsError from exc
 
         if not verify_password(password, user.password_hash):
-            raise InvalidCredentialsError("Invalid email or password")
+            raise InvalidCredentialsError
 
         return await self.session_service.create_session(user.id)

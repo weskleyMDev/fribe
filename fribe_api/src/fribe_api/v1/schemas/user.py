@@ -71,7 +71,9 @@ class UserResponse(BaseModel):
 
 
 class UserAuth(BaseModel):
-    id: int
-    username: str
-    email: str
-    password_hash: str
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: int = Field(gt=0)
+    username: str = Field(min_length=3, max_length=150)
+    email: EmailStr
+    password_hash: str = Field(min_length=8, max_length=255)

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SessionResponse(BaseModel):
@@ -22,11 +22,12 @@ class SessionData:
     expires_at: str
 
 
-@dataclass(frozen=True, slots=True)
-class StoredSessionData:
-    user_id: int
-    session_id_hash: str
+class StoredSessionData(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+    user_id: int = Field(gt=0)
+    session_id_hash: str = Field(min_length=64, max_length=64)
     session_ref: str
-    csrf_token_hash: str
-    created_at: str
-    expires_at: str
+    csrf_token_hash: str = Field(min_length=64, max_length=64)
+    created_at: datetime
+    expires_at: datetime

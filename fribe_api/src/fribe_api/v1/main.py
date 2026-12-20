@@ -9,7 +9,7 @@ from starlette.middleware import Middleware
 from fribe_api.v1.core.exceptions.base import BaseError
 from fribe_api.v1.database.dependencies import AsyncSessionLocal, engine
 from fribe_api.v1.database.settings import settings
-from fribe_api.v1.infrastructure.redis import redis_connection
+from fribe_api.v1.infrastructure.redis import RedisConnection
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
 from fribe_api.v1.middleware.rate_limit import rate_limit_middleware
 from fribe_api.v1.router import api_router
@@ -19,10 +19,11 @@ from fribe_api.v1.services.user import UserService
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI):
+async def lifespan(app_: FastAPI):
+    redis_connection = RedisConnection()
     try:
         await redis_connection.connect()
-        app.state.redis = redis_connection.client
+        app_.state.redis = redis_connection.client
 
         async with UnitOfWork(AsyncSessionLocal) as uow:
             role_service = RoleService(uow.session)

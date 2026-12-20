@@ -15,9 +15,9 @@ class UserByIdNotFoundError(BaseError):
 class UserByEmailNotFoundError(BaseError):
     """Raised when a user with provided email is not found"""
 
-    def __init__(self, user_email: str) -> None:
+    def __init__(self) -> None:
         super().__init__(
-            message=f"User with email={user_email} not found",
+            message="User not found",
             status_code=404,
             error_type="USER_NOT_FOUND",
         )

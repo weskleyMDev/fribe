@@ -1,9 +1,9 @@
-from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 import hmac
 import json
 from uuid import uuid4
 
+from pydantic import ValidationError
 from redis.asyncio import Redis
 
 from fribe_api.v1.core.redis_scripts import (
@@ -30,15 +30,16 @@ class SessionLimitExceededError(Exception):
 
 
 def is_session_valid(session: StoredSessionData) -> bool:
-    try:
-        expires_at = datetime.fromisoformat(session.expires_at)
-    except (ValueError, TypeError):
+    if session.created_at.tzinfo is None or session.expires_at.tzinfo is None:
         return False
 
-    if expires_at.tzinfo is None or expires_at.utcoffset() is None:
-        return False
+    return datetime.now(UTC) < session.expires_at
 
-    return datetime.now(UTC) < expires_at
+
+def verify_csrf_token(session: StoredSessionData, csrf_token: str) -> bool:
+    csrf_token_hash = hash_token(csrf_token)
+
+    return hmac.compare_digest(session.csrf_token_hash, csrf_token_hash)
 
 
 class SessionService:
@@ -77,8 +78,8 @@ class SessionService:
             session_id_hash=session_id_hash,
             session_ref=session_ref,
             csrf_token_hash=csrf_token_hash,
-            created_at=now.isoformat(),
-            expires_at=expires_at.isoformat(),
+            created_at=now,
+            expires_at=expires_at,
         )
 
         result = await self.redis.eval(
@@ -87,7 +88,7 @@ class SessionService:
             f"user_sessions:{user_id}",
             f"session:{session_id_hash}",
             session_id_hash,
-            json.dumps(asdict(stored_session)),
+            stored_session.model_dump_json(),
             expire_in,
             self.MAX_SESSIONS,
         )
@@ -107,12 +108,7 @@ class SessionService:
             return None
 
         try:
-            data = json.loads(session_data)
-
-            if not isinstance(data, dict):
-                return None
-
-            session = StoredSessionData(**data)
+            session = StoredSessionData.model_validate_json(session_data)
 
             if not hmac.compare_digest(
                 session.session_id_hash, session_id_hash
@@ -120,35 +116,18 @@ class SessionService:
                 return None
 
             return session
-        except (json.JSONDecodeError, TypeError, KeyError):
+
+        except ValidationError:
             return None
 
     async def is_session_active(self, user_id: int, session_id: str) -> bool:
         session = await self.get_session(session_id)
 
-        if session is None or session.user_id != user_id:
-            return False
-        try:
-            expires_at = datetime.fromisoformat(session.expires_at)
-        except (ValueError, TypeError):
-            return False
-
-        if expires_at.tzinfo is None or expires_at.utcoffset() is None:
-            return False
-
-        return datetime.now(UTC) < expires_at
-
-    async def verify_csrf_token(
-        self, session_id: str, csrf_token: str
-    ) -> bool:
-        session = await self.get_session(session_id)
-
-        if session is None:
-            return False
-
-        csrf_token_hash = hash_token(csrf_token)
-
-        return hmac.compare_digest(session.csrf_token_hash, csrf_token_hash)
+        return (
+            session is not None
+            and session.user_id == user_id
+            and is_session_valid(session)
+        )
 
     async def revoke_session(self, user_id: int, session_ref: str) -> bool:
         result = await self.redis.eval(
@@ -181,6 +160,7 @@ class SessionService:
             user_id,
         )
 
+        now = datetime.now(UTC)
         sessions: list[SessionResponse] = []
 
         for session_data in result:
@@ -190,9 +170,23 @@ class SessionService:
                 if not isinstance(data, dict):
                     continue
 
-                sessions.append(SessionResponse.model_validate(data))
+                session = SessionResponse.model_validate(data)
 
-            except (json.JSONDecodeError, TypeError, KeyError):
+                if (
+                    session.created_at.tzinfo is None
+                    or session.expires_at.tzinfo is None
+                    or session.expires_at <= now
+                ):
+                    continue
+
+                sessions.append(session)
+
+            except (
+                json.JSONDecodeError,
+                TypeError,
+                KeyError,
+                ValidationError,
+            ):
                 continue
 
         return sessions

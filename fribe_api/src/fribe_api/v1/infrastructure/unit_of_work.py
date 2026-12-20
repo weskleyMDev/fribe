@@ -1,3 +1,5 @@
+from types import TracebackType
+
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 
@@ -24,7 +26,12 @@ class UnitOfWork:
             raise
         return self
 
-    async def __aexit__(self, exc_type, exc, tb):  # type: ignore
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ):
         session = self.session
         try:
             if exc_type is not None:

@@ -22,8 +22,6 @@ from fribe_api.v1.core.rate_limits.auth import (
 )
 from fribe_api.v1.schemas.session import SessionResponse
 from fribe_api.v1.schemas.token import LoginResponse
-from fribe_api.v1.services.auth import InvalidCredentialsError
-from fribe_api.v1.services.session import SessionLimitExceededError
 
 router = APIRouter()
 
@@ -38,25 +36,15 @@ LoginFormDep = Annotated[OAuth2PasswordRequestForm, Depends()]
 async def login(
     response: Response, auth: AuthenticateUserDep, form_data: LoginFormDep
 ) -> LoginResponse:
-    try:
-        session = await auth.authenticate_user(
-            form_data.username, form_data.password
-        )
+    session = await auth.authenticate_user(
+        form_data.username, form_data.password
+    )
 
-        set_session_cookie(response, session.session_id)
+    set_session_cookie(response, session.session_id)
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    response.headers["Pragma"] = "no-cache"
 
-        return LoginResponse(csrf_token=session.csrf_token)
-    except InvalidCredentialsError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password",
-        ) from exc
-    except SessionLimitExceededError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Maximum number of simultaneous sessions reached. "
-            "Please revoke an existing session before logging in.",
-        ) from exc
+    return LoginResponse(csrf_token=session.csrf_token)
 
 
 @router.post(

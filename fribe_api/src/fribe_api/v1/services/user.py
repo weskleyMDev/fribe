@@ -62,7 +62,7 @@ class UserService:
         user = await self.repository.get_by_email(email)
 
         if user is None:
-            raise UserByEmailNotFoundError(email)
+            raise UserByEmailNotFoundError
 
         return self._to_response(user)
 
@@ -86,7 +86,7 @@ class UserService:
         if not update_data:
             return self._to_response(user)
 
-        new_email = update_data.get("email")
+        new_email: str | None = update_data.get("email")
 
         if new_email is not None and new_email != user.email:
             existing_user = await self.repository.get_by_email(new_email)
@@ -130,16 +130,18 @@ class UserService:
         await self.repository.delete(user)
 
     async def get_auth_data_by_email(self, email: str) -> UserAuth:
-        user = await self.repository.get_by_email(email)
+        data = await self.repository.get_auth_data_by_email(email)
 
-        if user is None:
-            raise UserByEmailNotFoundError(email)
+        if data is None:
+            raise UserByEmailNotFoundError
+
+        user_id, user_name, user_email, user_password = data
 
         return UserAuth(
-            id=user.id,
-            username=user.name,
-            email=user.email,
-            password_hash=user.password,
+            id=user_id,
+            username=user_name,
+            email=user_email,
+            password_hash=user_password,
         )
 
     async def set_default_admin(self, data: UserCreate) -> None:
