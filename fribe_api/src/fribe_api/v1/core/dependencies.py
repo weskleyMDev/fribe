@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 
 from fribe_api.v1.api.shared_dependencies import (
@@ -45,24 +45,8 @@ AccessTokenPayloadDep = Annotated[
 
 
 async def get_current_user(
-    request: Request,
-    session: CurrentSessionDep,
-    user_service: UserServiceDep,
+    request: Request, session: CurrentSessionDep, user_service: UserServiceDep
 ) -> UserResponse:
-    if request.method not in {"GET", "HEAD", "OPTIONS"}:
-        origin = request.headers.get("Origin")
-
-        if origin != settings.FRONTEND_ORIGIN:
-            raise InvalidRequestOriginError
-
-        csrf_token = request.headers.get("X-CSRF-Token")
-
-        if not csrf_token:
-            raise InvalidCSRFTokenError
-
-        if not verify_csrf_token(session, csrf_token):
-            raise InvalidCSRFTokenError
-
     try:
         return await user_service.get_by_id(session.user_id)
 
@@ -85,6 +69,29 @@ async def get_current_session(
 
 CurrentUserSessionDep = Annotated[
     StoredSessionData, Depends(get_current_session)
+]
+
+
+async def validate_csrf(
+    request: Request,
+    session: CurrentSessionDep,
+    csrf_token: Annotated[str, Header(alias="X-CSRF-Token")],
+) -> None:
+    origin = request.headers.get("Origin")
+
+    if origin != settings.FRONTEND_ORIGIN:
+        raise InvalidRequestOriginError
+
+    if not csrf_token:
+        raise InvalidCSRFTokenError
+
+    if not verify_csrf_token(session, csrf_token):
+        raise InvalidCSRFTokenError
+
+
+CsrfProtectionDep = Annotated[
+    None,
+    Depends(validate_csrf),
 ]
 
 

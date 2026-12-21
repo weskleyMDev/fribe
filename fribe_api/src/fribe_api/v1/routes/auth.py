@@ -1,8 +1,6 @@
-from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from fastapi.security import OAuth2PasswordRequestForm
 
 from fribe_api.v1.api.dependencies import (
     AuthenticateUserDep,
@@ -10,6 +8,7 @@ from fribe_api.v1.api.dependencies import (
 )
 from fribe_api.v1.core.cookies import delete_session_cookie, set_session_cookie
 from fribe_api.v1.core.dependencies import (
+    CsrfProtectionDep,
     CurrentUserDep,
     CurrentUserSessionDep,
 )
@@ -22,10 +21,9 @@ from fribe_api.v1.core.rate_limits.auth import (
 )
 from fribe_api.v1.schemas.session import SessionResponse
 from fribe_api.v1.schemas.token import LoginResponse
+from fribe_api.v1.schemas.user import LoginRequest
 
 router = APIRouter()
-
-LoginFormDep = Annotated[OAuth2PasswordRequestForm, Depends()]
 
 
 @router.post(
@@ -34,10 +32,10 @@ LoginFormDep = Annotated[OAuth2PasswordRequestForm, Depends()]
     dependencies=[Depends(login_rate_limit)],
 )
 async def login(
-    response: Response, auth: AuthenticateUserDep, form_data: LoginFormDep
+    response: Response, auth: AuthenticateUserDep, credentials: LoginRequest
 ) -> LoginResponse:
     session = await auth.authenticate_user(
-        form_data.username, form_data.password
+        credentials.email, credentials.password
     )
 
     set_session_cookie(response, session.session_id)
@@ -109,6 +107,7 @@ async def revoke_session(
 async def revoke_all_sessions(
     response: Response,
     current_user: CurrentUserDep,
+    _: CsrfProtectionDep,
     session_service: SessionServiceDep,
 ):
     await session_service.revoke_all_sessions(

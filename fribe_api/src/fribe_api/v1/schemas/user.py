@@ -77,3 +77,10 @@ class UserAuth(BaseModel):
     username: str = Field(min_length=3, max_length=150)
     email: EmailStr
     password_hash: str = Field(min_length=8, max_length=255)
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=255)
