@@ -12,57 +12,24 @@ from fribe_api.v1.core.exceptions.user import (
 from fribe_api.v1.enums.role import RoleType
 from fribe_api.v1.models.role import Role
 from fribe_api.v1.models.user import User
+from fribe_api.v1.repositories.integrity_error_details import (
+    get_integrity_error_details,
+)
 
 
 class UserRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    @staticmethod
-    def _get_integrity_error_details(
-        exc: IntegrityError,
-    ) -> tuple[str | None, str | None]:
-        original_error = exc.orig
-
-        sqlstate = None
-        constraint = None
-
-        while original_error is not None:
-            sqlstate = (
-                sqlstate
-                or getattr(original_error, "sqlstate", None)
-                or getattr(original_error, "pgcode", None)
-            )
-
-            constraint = constraint or getattr(
-                original_error, "constraint_name", None
-            )
-
-            diag = getattr(original_error, "diag", None)
-
-            if diag is not None:
-                constraint = constraint or getattr(
-                    diag, "constraint_name", None
-                )
-
-            if sqlstate is not None and constraint is not None:
-                break
-
-            original_error = (
-                original_error.__cause__ or original_error.__context__
-            )
-
-        return sqlstate, constraint
-
     @classmethod
     def _is_duplicate_email_error(cls, exc: IntegrityError) -> bool:
-        sqlstate, constraint = cls._get_integrity_error_details(exc)
+        sqlstate, constraint = get_integrity_error_details(exc)
 
         return sqlstate == "23505" and constraint == "users_email_key"
 
     @classmethod
     def _is_user_in_use_error(cls, exc: IntegrityError) -> bool:
-        sqlstate, constraint = cls._get_integrity_error_details(exc)
+        sqlstate, constraint = get_integrity_error_details(exc)
 
         return sqlstate == "23503" and constraint in {
             "sales_user_id_fkey",

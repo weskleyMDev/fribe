@@ -19,7 +19,7 @@ TEST_SESSIONS_REJECTED = 7
 MAX_TEST_TTL = 900
 
 CENT = Decimal("0.01")
-ZERO = Decimal("0.00")
+ZERO: Decimal = Decimal("0.00")
 
 RATE_LIMIT = 100
 WINDOW_SECONDS = 60

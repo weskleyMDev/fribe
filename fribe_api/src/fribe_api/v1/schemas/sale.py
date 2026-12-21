@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from uuid import UUID
 
 from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
 
@@ -11,6 +12,7 @@ from .sale_payment import SalePaymentCreate, SalePaymentResponse
 
 
 class SaleCreate(BaseModel):
+    idempotency_key: UUID
     customer_id: int | None = Field(default=None, gt=0)
     discount_type: DiscountType = DiscountType.NONE
     fixed_discount: Decimal | None = Field(

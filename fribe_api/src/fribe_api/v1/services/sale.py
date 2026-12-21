@@ -88,6 +88,13 @@ class SaleService:
         return PaymentStatus.PARTIAL
 
     async def create(self, data: SaleCreate) -> SaleResponse:
+        existing_sale = await self.repository.get_by_idempotency_key(
+            str(data.idempotency_key)
+        )
+
+        if existing_sale is not None:
+            return self._to_response(existing_sale)
+
         if data.customer_id is not None:
             customer_exists = await self.repository.customer_exists(
                 data.customer_id
@@ -99,6 +106,13 @@ class SaleService:
         products_ids = sorted(item.product_id for item in data.items)
 
         products = await self.repository.get_products_for_update(products_ids)
+
+        existing_sale = await self.repository.get_by_idempotency_key(
+            str(data.idempotency_key)
+        )
+
+        if existing_sale is not None:
+            return self._to_response(existing_sale)
 
         products_by_id = {product.id: product for product in products}
 
@@ -135,24 +149,6 @@ class SaleService:
 
         gross_total = _money(gross_total)
 
-        if data.discount_type == DiscountType.NONE:
-            discount_value = ZERO
-
-        elif data.discount_type == DiscountType.PERCENT_3:
-            discount_value = Decimal("3.00")
-
-        elif data.discount_type == DiscountType.PERCENT_5:
-            discount_value = Decimal("5.00")
-
-        elif data.discount_type == DiscountType.FIXED:
-            if data.fixed_discount is None:
-                raise InvalidFixedDiscountError
-
-            discount_value = data.fixed_discount
-
-        else:
-            raise InvalidDiscountTypeError
-
         discount_value, discount_amount = self._calculate_discount(
             data.discount_type,
             data.fixed_discount,
@@ -184,6 +180,7 @@ class SaleService:
         completed_at = datetime.now(UTC)
 
         sale = Sale(
+            idempotency_key=str(data.idempotency_key),
             gross_total=gross_total,
             discount_type=data.discount_type.value,
             discount_value=discount_value,
@@ -197,7 +194,11 @@ class SaleService:
             completed_at=completed_at,
         )
 
-        sale = await self.repository.create(sale)
+        sale, created = await self.repository.create(sale)
+
+        if not created:
+            await self.repository.refresh_sale(sale)
+            return self._to_response(sale)
 
         for item in item_data:
             product = item.product
@@ -320,8 +321,7 @@ class SaleService:
         sale.paid_amount = _money(sale.paid_amount + amount)
 
         sale.payment_status = self._calculate_payment_status(
-            sale.total,
-            sale.paid_amount,
+            sale.total, sale.paid_amount
         ).value
 
         await self.repository.flush()

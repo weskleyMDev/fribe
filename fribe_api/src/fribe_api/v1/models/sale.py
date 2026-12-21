@@ -1,6 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 from sqlalchemy import (
     CheckConstraint,
@@ -9,6 +10,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -84,9 +86,16 @@ class Sale(Base):
             "(payment_status = 'paid' AND paid_amount = total)",
             name="ck_sale_payment_status_consistency",
         ),
+        UniqueConstraint(
+            "idempotency_key",
+            name="uq_sale_idempotency_key",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    idempotency_key: Mapped[str] = mapped_column(
+        String(40), nullable=False, default=lambda: str(uuid4())
+    )
     gross_total: Mapped[Decimal] = mapped_column(
         Numeric(10, 2), nullable=False
     )
@@ -152,7 +161,3 @@ class Sale(Base):
     stock_movements: Mapped[list["StockMovement"]] = relationship(
         back_populates="sale"
     )
-
-    @property
-    def remaining_amount(self) -> Decimal:
-        return self.total - self.paid_amount
