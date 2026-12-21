@@ -20,7 +20,7 @@ async def test_authenticated_request_with_invalid_csrf_token(
     response = await authenticated_test_client.post("/api/v1/auth/logout")
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
-    assert response.json()["detail"] == "Invalid CSRF Token"
+    assert response.json()["message"] == "Invalid CSRF Token"
 
 
 @pytest.mark.asyncio
@@ -69,8 +69,8 @@ async def test_logout_only_revokes_current_session(
         # Cria uma segunda sessão.
         login_response = await second_client.post(
             "/api/v1/auth/login",
-            data={
-                "username": auth_test_user["email"],
+            json={
+                "email": auth_test_user["email"],
                 "password": auth_test_user["password"],
             },
         )
@@ -108,7 +108,7 @@ async def test_logout_without_csrf_token(
 
     response = await authenticated_test_client.post("/api/v1/auth/logout")
 
-    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
 
     response = await authenticated_test_client.get("/api/v1/auth/sessions")
 
@@ -131,8 +131,8 @@ async def test_logout_only_revokes_current_session_with_multiple_sessions(
     try:
         login_response = await second_client.post(
             "/api/v1/auth/login",
-            data={
-                "username": auth_test_user["email"],
+            json={
+                "email": auth_test_user["email"],
                 "password": auth_test_user["password"],
             },
         )
