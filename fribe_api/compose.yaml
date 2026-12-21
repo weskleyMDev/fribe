@@ -1,6 +1,6 @@
 services:
   fribe_database:
-    image: postgres:18
+    image: postgres:18.7
     restart: unless-stopped    
     environment:
       POSTGRES_USER: ${DATABASE_USER}
