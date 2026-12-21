@@ -27,7 +27,7 @@ async def test_authenticated_request_with_invalid_csrf_token(
 async def test_logout_revokes_session(
     authenticated_test_client: AsyncClient,
 ):
-    session_cookie = settings.SESSION_COOKIE_ID.get_secret_value()
+    session_cookie = settings.SESSION_COOKIE_NAME
 
     assert authenticated_test_client.cookies.get(session_cookie)
 
@@ -185,10 +185,10 @@ async def test_logout_deletes_session_cookie(
     cookie = response.headers.get("set-cookie")
 
     assert cookie is not None
-    assert settings.SESSION_COOKIE_ID.get_secret_value() in cookie
+    assert settings.SESSION_COOKIE_NAME in cookie
     assert "Max-Age=0" in cookie or "expires=" in cookie.lower()
 
-    assert settings.SESSION_COOKIE_ID.get_secret_value() not in (
+    assert settings.SESSION_COOKIE_NAME not in (
         authenticated_test_client.cookies
     )
 

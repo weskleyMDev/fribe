@@ -30,10 +30,10 @@ async def test_login_creates_session_cookie(
     assert data["csrf_token"]
 
     assert "access_token" not in data
-    assert settings.SESSION_COOKIE_ID.get_secret_value() not in data
+    assert settings.SESSION_COOKIE_NAME not in data
 
     cookie = response.cookies.get(
-        settings.SESSION_COOKIE_ID.get_secret_value()
+        settings.SESSION_COOKIE_NAME
     )
 
     assert cookie is not None
@@ -64,7 +64,7 @@ async def test_login_does_not_expose_session_id(
     data = response.json()
 
     cookie_session_id = response.cookies.get(
-        settings.SESSION_COOKIE_ID.get_secret_value()
+        settings.SESSION_COOKIE_NAME
     )
 
     assert cookie_session_id is not None
@@ -215,7 +215,7 @@ async def test_expired_session_cannot_authenticate(
     test_redis: Redis,
 ):
     session_id = authenticated_test_client.cookies.get(
-        settings.SESSION_COOKIE_ID.get_secret_value()
+        settings.SESSION_COOKIE_NAME
     )
 
     assert session_id is not None

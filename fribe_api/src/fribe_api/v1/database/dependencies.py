@@ -17,7 +17,7 @@ from .settings import settings
 DATABASE_URL = URL.create(
     drivername="postgresql+asyncpg",
     username=settings.DATABASE_USER,
-    password=settings.DATABASE_PASSWORD,
+    password=settings.DATABASE_PASSWORD.get_secret_value(),
     host=settings.DATABASE_HOST,
     port=settings.DATABASE_PORT,
     database=settings.DATABASE_NAME,

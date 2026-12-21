@@ -34,8 +34,8 @@ async def lifespan(app_: FastAPI):
                 UserCreate(
                     name=settings.ADMIN_NAME,
                     email=settings.ADMIN_EMAIL,
-                    password=settings.ADMIN_PASSWORD,
-                    confirm_password=settings.ADMIN_PASSWORD,
+                    password=settings.ADMIN_PASSWORD.get_secret_value(),
+                    confirm_password=settings.ADMIN_PASSWORD.get_secret_value(),
                 )
             )
 

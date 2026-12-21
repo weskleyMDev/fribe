@@ -10,7 +10,7 @@ from fribe_api.v1.schemas.session import StoredSessionData
 from fribe_api.v1.services.session import is_session_valid
 
 session_cookie_scheme = APIKeyCookie(
-    name=settings.SESSION_COOKIE_ID.get_secret_value(),
+    name=settings.SESSION_COOKIE_NAME,
     scheme_name="SessionCookie",
     description="Autenticação via cookie de sessão.",
     auto_error=False,
@@ -24,7 +24,7 @@ async def get_session(
 ) -> StoredSessionData:
 
     session_id = request.cookies.get(
-        settings.SESSION_COOKIE_ID.get_secret_value()
+        settings.SESSION_COOKIE_NAME
     )
 
     if not session_id:

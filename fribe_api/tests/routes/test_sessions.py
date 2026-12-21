@@ -279,10 +279,10 @@ async def test_revoke_all_sessions_deletes_current_cookie(
     cookie = response.headers.get("set-cookie")
 
     assert cookie is not None
-    assert settings.SESSION_COOKIE_ID.get_secret_value() in cookie
+    assert settings.SESSION_COOKIE_NAME in cookie
     assert "Max-Age=0" in cookie or "expires=" in cookie.lower()
 
-    assert settings.SESSION_COOKIE_ID.get_secret_value() not in (
+    assert settings.SESSION_COOKIE_NAME not in (
         authenticated_test_client.cookies
     )
 
