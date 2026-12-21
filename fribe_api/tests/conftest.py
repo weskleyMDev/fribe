@@ -274,8 +274,8 @@ async def authenticated_test_client(
 ):
     response = await test_client.post(
         "/api/v1/auth/login",
-        data={
-            "username": auth_test_user["email"],
+        json={
+            "email": auth_test_user["email"],
             "password": auth_test_user["password"],
         },
     )

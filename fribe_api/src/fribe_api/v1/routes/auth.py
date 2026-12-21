@@ -53,6 +53,7 @@ async def login(
 async def logout(
     response: Response,
     current_user: CurrentUserDep,
+    _: CsrfProtectionDep,
     session: CurrentUserSessionDep,
     session_service: SessionServiceDep,
 ):

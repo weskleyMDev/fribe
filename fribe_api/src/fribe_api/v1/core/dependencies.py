@@ -22,7 +22,7 @@ from fribe_api.v1.services.session import verify_csrf_token
 
 
 async def get_current_user(
-    request: Request, session: CurrentSessionDep, user_service: UserServiceDep
+    session: CurrentSessionDep, user_service: UserServiceDep
 ) -> UserResponse:
     try:
         return await user_service.get_by_id(session.user_id)
