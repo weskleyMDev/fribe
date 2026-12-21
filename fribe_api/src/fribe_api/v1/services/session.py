@@ -6,6 +6,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 from redis.asyncio import Redis
 
+from fribe_api.v1.core.exceptions.auth import SessionLimitExceededError
 from fribe_api.v1.core.redis_scripts import (
     CREATE_SESSION_SCRIPT,
     LIST_SESSIONS_SCRIPT,
@@ -23,10 +24,6 @@ from fribe_api.v1.schemas.session import (
     SessionResponse,
     StoredSessionData,
 )
-
-
-class SessionLimitExceededError(Exception):
-    """Raised when the user exceeds the simultaneous session limit."""
 
 
 def is_session_valid(session: StoredSessionData) -> bool:
@@ -94,9 +91,7 @@ class SessionService:
         )
 
         if result == 0:
-            raise SessionLimitExceededError(
-                "Maximum number of simultaneous sessions reached"
-            )
+            raise SessionLimitExceededError
 
         return session_data
 
