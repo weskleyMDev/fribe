@@ -111,10 +111,12 @@ class UserService:
         if user is None:
             raise UserByIdNotFoundError(user_id)
 
-        if not verify_password(data.old_password, user.password):
+        if not verify_password(
+            data.old_password.get_secret_value(), user.password
+        ):
             raise InvalidCurrentPasswordError
 
-        user.password = hash_password(data.new_password)
+        user.password = hash_password(data.new_password.get_secret_value())
 
         await self.repository.update_password(user)
 

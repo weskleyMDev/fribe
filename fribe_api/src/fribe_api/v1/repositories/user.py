@@ -1,3 +1,4 @@
+from pydantic import SecretStr
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
@@ -56,7 +57,7 @@ class UserRepository:
 
     async def get_auth_data_by_email(
         self, email: str
-    ) -> tuple[int, str, str, str] | None:
+    ) -> tuple[int, str, str, SecretStr] | None:
         result = await self.session.execute(
             select(User.id, User.name, User.email, User.password).where(
                 User.email == email
@@ -68,7 +69,7 @@ class UserRepository:
         if row is None:
             return None
 
-        return row.id, row.name, row.email, row.password
+        return row.id, row.name, row.email, SecretStr(row.password)
 
     async def get_all(self, skip: int) -> list[User]:
         result = await self.session.execute(

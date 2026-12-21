@@ -57,8 +57,8 @@ class UserUpdate(BaseModel):
 
 
 class UserPasswordUpdate(BaseModel):
-    old_password: str = Field(min_length=8, max_length=255)
-    new_password: str = Field(min_length=8, max_length=255)
+    old_password: SecretStr = Field(min_length=8, max_length=255)
+    new_password: SecretStr = Field(min_length=8, max_length=255)
 
 
 class UserResponse(BaseModel):
@@ -77,11 +77,11 @@ class UserAuth(BaseModel):
     id: int = Field(gt=0)
     username: str = Field(min_length=3, max_length=150)
     email: EmailStr
-    password_hash: str = Field(min_length=8, max_length=255)
+    password_hash: SecretStr = Field(min_length=8, max_length=255)
 
 
 class LoginRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     email: EmailStr
-    password: str = Field(min_length=8, max_length=255)
+    password: SecretStr = Field(min_length=8, max_length=255)
