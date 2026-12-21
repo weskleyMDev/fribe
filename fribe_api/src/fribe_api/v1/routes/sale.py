@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Query, status
+from fastapi.responses import JSONResponse
 
 from fribe_api.v1.api.dependencies import SaleServiceDep
 from fribe_api.v1.schemas.sale import SaleCreate, SaleResponse
@@ -7,11 +8,14 @@ from fribe_api.v1.schemas.sale_payment import SalePaymentCreate
 router = APIRouter()
 
 
-@router.post(
-    "/", response_model=SaleResponse, status_code=status.HTTP_201_CREATED
-)
+@router.post("/", response_model=SaleResponse)
 async def create_sale(service: SaleServiceDep, data: SaleCreate):
-    return await service.create(data)
+    sale, created = await service.create(data)
+
+    return JSONResponse(
+        status_code=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        content=sale.model_dump(mode="json"),
+    )
 
 
 @router.post(

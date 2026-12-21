@@ -87,13 +87,13 @@ class SaleService:
 
         return PaymentStatus.PARTIAL
 
-    async def create(self, data: SaleCreate) -> SaleResponse:
+    async def create(self, data: SaleCreate) -> tuple[SaleResponse, bool]:
         existing_sale = await self.repository.get_by_idempotency_key(
             str(data.idempotency_key)
         )
 
         if existing_sale is not None:
-            return self._to_response(existing_sale)
+            return self._to_response(existing_sale), False
 
         if data.customer_id is not None:
             customer_exists = await self.repository.customer_exists(
@@ -112,7 +112,7 @@ class SaleService:
         )
 
         if existing_sale is not None:
-            return self._to_response(existing_sale)
+            return self._to_response(existing_sale), False
 
         products_by_id = {product.id: product for product in products}
 
@@ -198,7 +198,7 @@ class SaleService:
 
         if not created:
             await self.repository.refresh_sale(sale)
-            return self._to_response(sale)
+            return self._to_response(sale), False
 
         for item in item_data:
             product = item.product
@@ -241,7 +241,7 @@ class SaleService:
 
         await self.repository.refresh_sale(sale)
 
-        return self._to_response(sale)
+        return self._to_response(sale), True
 
     async def cancel(self, sale_id: int) -> SaleResponse:
         sale = await self.repository.get_by_id_for_update(sale_id)

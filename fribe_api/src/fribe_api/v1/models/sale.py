@@ -161,3 +161,7 @@ class Sale(Base):
     stock_movements: Mapped[list["StockMovement"]] = relationship(
         back_populates="sale"
     )
+
+    @property
+    def remaining_amount(self) -> Decimal:
+        return self.total - self.paid_amount
