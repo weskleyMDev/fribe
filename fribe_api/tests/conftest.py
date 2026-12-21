@@ -286,9 +286,7 @@ async def authenticated_test_client(
 
     assert csrf_token
 
-    assert settings.SESSION_COOKIE_NAME in (
-        test_client.cookies
-    )
+    assert settings.SESSION_COOKIE_NAME in (test_client.cookies)
 
     test_client.headers.update(
         {

@@ -34,8 +34,8 @@ async def lifespan(app_: FastAPI):
                 UserCreate(
                     name=settings.ADMIN_NAME,
                     email=settings.ADMIN_EMAIL,
-                    password=settings.ADMIN_PASSWORD.get_secret_value(),
-                    confirm_password=settings.ADMIN_PASSWORD.get_secret_value(),
+                    password=settings.ADMIN_PASSWORD,
+                    confirm_password=settings.ADMIN_PASSWORD,
                 )
             )
 
@@ -81,7 +81,9 @@ async def app_error_handler(request: Request, exc: BaseError):
 async def validation_exception_handler(
     _: Request, exc: RequestValidationError
 ):
+    errors = exc.errors()
+
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        content={"detail": [error["msg"] for error in exc.errors()]},
+        content={"detail": [error["msg"] for error in errors]},
     )

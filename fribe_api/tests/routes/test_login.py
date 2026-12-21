@@ -32,9 +32,7 @@ async def test_login_creates_session_cookie(
     assert "access_token" not in data
     assert settings.SESSION_COOKIE_NAME not in data
 
-    cookie = response.cookies.get(
-        settings.SESSION_COOKIE_NAME
-    )
+    cookie = response.cookies.get(settings.SESSION_COOKIE_NAME)
 
     assert cookie is not None
 
@@ -63,9 +61,7 @@ async def test_login_does_not_expose_session_id(
 
     data = response.json()
 
-    cookie_session_id = response.cookies.get(
-        settings.SESSION_COOKIE_NAME
-    )
+    cookie_session_id = response.cookies.get(settings.SESSION_COOKIE_NAME)
 
     assert cookie_session_id is not None
 

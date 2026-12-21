@@ -42,7 +42,7 @@ class UserService:
         user = User(
             name=data.name,
             email=data.email,
-            password=hash_password(data.password),
+            password=hash_password(data.password.get_secret_value()),
             role_id=user_role_id,
         )
 
@@ -162,6 +162,6 @@ class UserService:
         await self.repository.set_default_admin(
             name=data.name,
             email=data.email,
-            password=hash_password(data.password),
+            password=hash_password(data.password.get_secret_value()),
             role_id=admin_role_id,
         )

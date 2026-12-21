@@ -23,9 +23,7 @@ async def get_session(
     _: Annotated[str | None, Depends(session_cookie_scheme)],
 ) -> StoredSessionData:
 
-    session_id = request.cookies.get(
-        settings.SESSION_COOKIE_NAME
-    )
+    session_id = request.cookies.get(settings.SESSION_COOKIE_NAME)
 
     if not session_id:
         raise AuthenticationError
