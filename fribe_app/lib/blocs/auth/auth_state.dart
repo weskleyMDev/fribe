@@ -1,0 +1,36 @@
+part of 'auth_bloc.dart';
+
+sealed class AuthState extends Equatable {
+  const AuthState();
+
+  @override
+    List<Object?> get props => [];
+}
+
+final class AuthInitial extends AuthState {
+  const AuthInitial();
+
+  @override
+  List<Object?> get props => [];
+}
+
+final class AuthLoading extends AuthState {
+  const AuthLoading();
+
+  @override
+    List<Object?> get props => [];
+}
+
+final class AuthenticatedState extends AuthState {
+  const AuthenticatedState();
+
+  @override
+    List<Object?> get props => [];
+}
+
+final class UnauthorizedState extends AuthState {
+  const UnauthorizedState();
+
+  @override
+    List<Object?> get props => [];
+}
