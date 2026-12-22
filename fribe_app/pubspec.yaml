@@ -17,6 +17,8 @@ dependencies:
   equatable: ^3.0.0
   formz: ^0.8.1
   flutter_bloc: ^9.1.4
+  cookie_jar: ^4.0.9
+  dio_cookie_manager: ^3.5.0
 
 dev_dependencies:
   flutter_test:

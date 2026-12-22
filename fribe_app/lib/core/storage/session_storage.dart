@@ -13,6 +13,11 @@ class SessionStorage {
   Future<void> saveCookie(String cookie) async {
     if (kIsWeb) return;
 
+    if (cookie.isEmpty) {
+      await _storage.delete(key: _cookieKey);
+      return;
+    }
+
     await _storage.write(key: _cookieKey, value: cookie);
   }
 
@@ -23,6 +28,11 @@ class SessionStorage {
   }
 
   Future<void> saveCsrfToken(String token) async {
+    if (token.isEmpty) {
+      await _storage.delete(key: _csrfKey);
+      return;
+    }
+
     await _storage.write(key: _csrfKey, value: token);
   }
 

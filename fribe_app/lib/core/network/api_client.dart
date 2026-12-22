@@ -11,12 +11,13 @@ class ApiClient {
   static const String frontendOrigin = 'http://localhost:4580';
 
   final SessionStorage storage;
+  final String sessionCookieName;
 
   late final Dio dio;
 
   Future<void> Function()? onUnauthorized;
 
-  ApiClient(this.storage) {
+  ApiClient({required this.storage, required this.sessionCookieName}) {
     dio = Dio(
       BaseOptions(
         baseUrl: baseUrl,
@@ -36,8 +37,7 @@ class ApiClient {
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           try {
-            // Windows: envia o cookie manualmente.
-            // Web: o navegador envia automaticamente.
+            // Cookie de sessão nas plataformas nativas.
             if (!kIsWeb) {
               final cookie = await storage.getCookie();
 
@@ -47,8 +47,10 @@ class ApiClient {
             }
 
             final method = options.method.toUpperCase();
+            final isSafeMethod = ['GET', 'HEAD', 'OPTIONS'].contains(method);
+            final skipCsrf = options.extra['skipCsrf'] == true;
 
-            if (!['GET', 'HEAD', 'OPTIONS'].contains(method)) {
+            if (!isSafeMethod && !skipCsrf) {
               final csrfToken = await storage.getCsrfToken();
 
               if (csrfToken != null && csrfToken.isNotEmpty) {
@@ -64,8 +66,6 @@ class ApiClient {
 
         onResponse: (response, handler) async {
           try {
-            // O navegador gerencia o cookie HttpOnly.
-            // Nas plataformas nativas, capturamos Set-Cookie.
             if (!kIsWeb) {
               final cookies = response.headers['set-cookie'];
 
@@ -73,8 +73,11 @@ class ApiClient {
                 for (final setCookie in cookies) {
                   final cookiePair = setCookie.split(';').first.trim();
 
-                  if (cookiePair.isNotEmpty && cookiePair.contains('=')) {
-                    await storage.saveCookie(cookiePair);
+                  if (cookiePair.startsWith('$sessionCookieName=')) {
+                    final value = cookiePair.substring(
+                      sessionCookieName.length + 1,
+                    );
+                    await storage.saveCookie(value.isEmpty ? '' : cookiePair);
                     break;
                   }
                 }
@@ -95,11 +98,10 @@ class ApiClient {
 
         onError: (error, handler) async {
           final statusCode = error.response?.statusCode;
-          final path = error.requestOptions.path;
+          final skipUnauthorized =
+              error.requestOptions.extra['skipUnauthorizedHandler'] == true;
 
-          final isLoginRequest = path.endsWith('/auth/login');
-
-          if (statusCode == 401 && !isLoginRequest) {
+          if (statusCode == 401 && !skipUnauthorized) {
             try {
               await storage.clear();
               await onUnauthorized?.call();
