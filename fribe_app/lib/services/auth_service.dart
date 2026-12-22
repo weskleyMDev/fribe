@@ -28,4 +28,12 @@ final class AuthService {
 
     return loginResponse;
   }
+
+  Future<Map<String, dynamic>> getMe() async {
+    final response = await _apiClient.dio.get<Map<String, dynamic>>(
+      '/users/me',
+    );
+
+    return response.data!;
+  }
 }
