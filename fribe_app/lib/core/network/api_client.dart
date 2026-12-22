@@ -1,11 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
-import 'api_adapter.dart';
 import '../storage/session_storage.dart';
+import 'api_adapter.dart';
 
 class ApiClient {
-  static const String baseUrl = 'http://localhost:8000';
+  static const String baseUrl = 'http://localhost:8000/api/v1';
 
   // Utilizado somente nas plataformas nativas.
   static const String frontendOrigin = 'http://localhost:4580';
