@@ -1,15 +1,14 @@
-
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'api_adapter.dart';
-import 'session_storage.dart';
+import '../storage/session_storage.dart';
 
 class ApiClient {
   static const String baseUrl = 'http://localhost:8000';
 
   // Utilizado somente nas plataformas nativas.
-  static const String frontendOrigin = 'http://localhost:3000';
+  static const String frontendOrigin = 'http://localhost:4580';
 
   final SessionStorage storage;
 
@@ -59,12 +58,7 @@ class ApiClient {
 
             handler.next(options);
           } catch (error) {
-            handler.reject(
-              DioException(
-                requestOptions: options,
-                error: error,
-              ),
-            );
+            handler.reject(DioException(requestOptions: options, error: error));
           }
         },
 
@@ -77,11 +71,9 @@ class ApiClient {
 
               if (cookies != null) {
                 for (final setCookie in cookies) {
-                  final cookiePair =
-                      setCookie.split(';').first.trim();
+                  final cookiePair = setCookie.split(';').first.trim();
 
-                  if (cookiePair.isNotEmpty &&
-                      cookiePair.contains('=')) {
+                  if (cookiePair.isNotEmpty && cookiePair.contains('=')) {
                     await storage.saveCookie(cookiePair);
                     break;
                   }

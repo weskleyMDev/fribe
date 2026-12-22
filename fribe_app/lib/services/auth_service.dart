@@ -2,8 +2,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
-import '../core/api_client.dart';
-import '../core/session_storage.dart';
+import '../core/network/api_client.dart';
+import '../core/storage/session_storage.dart';
 
 class AuthService extends ChangeNotifier {
   final ApiClient api;

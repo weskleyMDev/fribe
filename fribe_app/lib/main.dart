@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'core/api_client.dart';
-import 'core/session_storage.dart';
+import 'core/network/api_client.dart';
+import 'core/storage/session_storage.dart';
 import 'screens/home_screen.dart';
 import 'services/auth_service.dart';
 

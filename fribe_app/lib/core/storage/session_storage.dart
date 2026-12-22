@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -6,16 +5,15 @@ class SessionStorage {
   static const _cookieKey = 'session_cookie';
   static const _csrfKey = 'csrf_token';
 
-  final FlutterSecureStorage _storage =
-      const FlutterSecureStorage();
+  final FlutterSecureStorage _storage;
+
+  SessionStorage({FlutterSecureStorage? storage})
+    : _storage = storage ?? const FlutterSecureStorage();
 
   Future<void> saveCookie(String cookie) async {
     if (kIsWeb) return;
 
-    await _storage.write(
-      key: _cookieKey,
-      value: cookie,
-    );
+    await _storage.write(key: _cookieKey, value: cookie);
   }
 
   Future<String?> getCookie() async {
@@ -25,15 +23,10 @@ class SessionStorage {
   }
 
   Future<void> saveCsrfToken(String token) async {
-    await _storage.write(
-      key: _csrfKey,
-      value: token,
-    );
+    await _storage.write(key: _csrfKey, value: token);
   }
 
-  Future<String?> getCsrfToken() {
-    return _storage.read(key: _csrfKey);
-  }
+  Future<String?> getCsrfToken() => _storage.read(key: _csrfKey);
 
   Future<void> clear() async {
     await _storage.delete(key: _cookieKey);
@@ -41,11 +34,13 @@ class SessionStorage {
   }
 
   Future<bool> hasSession() async {
-    if (kIsWeb) {
-      // O cookie HttpOnly não pode ser consultado pelo Dart.
-      // A validação real será feita pelo endpoint /me.
-      return (await getCsrfToken())?.isNotEmpty ?? false;
+    final csrfToken = await getCsrfToken();
+
+    if (csrfToken == null || csrfToken.isEmpty) {
+      return false;
     }
+
+    if (kIsWeb) return true;
 
     final cookie = await getCookie();
 
