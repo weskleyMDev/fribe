@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:fribe_app/models/auth/login_response.dart';
 
 import '../core/network/api_client.dart';
@@ -13,6 +14,18 @@ final class AuthService {
     required String email,
     required String password,
   }) async {
-    throw UnimplementedError();
+    final response = await _apiClient.dio.post<Map<String, dynamic>>(
+      '/auth/login',
+      data: {'email': email, 'password': password},
+      options: Options(
+        extra: {'skipCsrf': true, 'skipUnauthorizedHandler': true},
+      ),
+    );
+
+    final loginResponse = LoginSuccessResponse.fromJson(response.data!);
+
+    await _storage.saveCsrfToken(loginResponse.csrfToken);
+
+    return loginResponse;
   }
 }
