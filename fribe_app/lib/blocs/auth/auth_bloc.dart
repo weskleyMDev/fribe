@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fribe_app/models/user.dart';
 
 part 'auth_event.dart';
 part 'auth_state.dart';

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:fribe_app/models/auth/login_response.dart';
+import 'package:fribe_app/models/user.dart';
 
 import '../core/network/api_client.dart';
 import '../core/storage/session_storage.dart';
@@ -29,11 +30,13 @@ final class AuthService {
     return loginResponse;
   }
 
-  Future<Map<String, dynamic>> getMe() async {
+  Future<User> getMe() async {
     final response = await _apiClient.dio.get<Map<String, dynamic>>(
       '/users/me',
     );
 
-    return response.data!;
+    return User.fromJson(response.data!);
   }
+
+  Future<void> clearSession() => _apiClient.clearSession();
 }
