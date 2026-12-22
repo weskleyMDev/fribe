@@ -13,6 +13,6 @@ final class AuthService {
     required String email,
     required String password,
   }) async {
-    //TODO:
+    throw UnimplementedError();
   }
 }

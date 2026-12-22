@@ -1,23 +1,25 @@
+import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
+import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fribe_app/core/storage/secure_cookie_storage.dart';
 
 import '../storage/session_storage.dart';
 import 'api_adapter.dart';
 
 class ApiClient {
   static const String baseUrl = 'http://localhost:8000/api/v1';
-
-  // Utilizado somente nas plataformas nativas.
   static const String frontendOrigin = 'http://localhost:4580';
+  static const String sessionCookieName = 'session_id';
 
   final SessionStorage storage;
-  final String sessionCookieName;
 
   late final Dio dio;
+  late final CookieJar cookieJar;
 
   Future<void> Function()? onUnauthorized;
 
-  ApiClient({required this.storage, required this.sessionCookieName}) {
+  ApiClient({required this.storage}) {
     dio = Dio(
       BaseOptions(
         baseUrl: baseUrl,
@@ -33,19 +35,29 @@ class ApiClient {
 
     configureApiAdapter(dio);
 
+    _configureCookieJar();
+    _configureInterceptors();
+  }
+
+  void _configureCookieJar() {
+    if (kIsWeb) {
+      cookieJar = WebCookieJar();
+    } else {
+      cookieJar = PersistCookieJar(
+        persistSession: true,
+        ignoreExpires: false,
+        storage: SecureCookieStorage(storage: storage.secureStorage),
+      );
+    }
+
+    dio.interceptors.add(CookieManager(cookieJar));
+  }
+
+  void _configureInterceptors() {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           try {
-            // Cookie de sessão nas plataformas nativas.
-            if (!kIsWeb) {
-              final cookie = await storage.getCookie();
-
-              if (cookie != null && cookie.isNotEmpty) {
-                options.headers['Cookie'] = cookie;
-              }
-            }
-
             final method = options.method.toUpperCase();
             final isSafeMethod = ['GET', 'HEAD', 'OPTIONS'].contains(method);
             final skipCsrf = options.extra['skipCsrf'] == true;
@@ -64,38 +76,6 @@ class ApiClient {
           }
         },
 
-        onResponse: (response, handler) async {
-          try {
-            if (!kIsWeb) {
-              final cookies = response.headers['set-cookie'];
-
-              if (cookies != null) {
-                for (final setCookie in cookies) {
-                  final cookiePair = setCookie.split(';').first.trim();
-
-                  if (cookiePair.startsWith('$sessionCookieName=')) {
-                    final value = cookiePair.substring(
-                      sessionCookieName.length + 1,
-                    );
-                    await storage.saveCookie(value.isEmpty ? '' : cookiePair);
-                    break;
-                  }
-                }
-              }
-            }
-
-            handler.next(response);
-          } catch (error) {
-            handler.reject(
-              DioException(
-                requestOptions: response.requestOptions,
-                response: response,
-                error: error,
-              ),
-            );
-          }
-        },
-
         onError: (error, handler) async {
           final statusCode = error.response?.statusCode;
           final skipUnauthorized =
@@ -103,7 +83,7 @@ class ApiClient {
 
           if (statusCode == 401 && !skipUnauthorized) {
             try {
-              await storage.clear();
+              await clearSession();
               await onUnauthorized?.call();
             } catch (_) {
               // Preserva o erro HTTP original.
@@ -114,5 +94,10 @@ class ApiClient {
         },
       ),
     );
+  }
+
+  Future<void> clearSession() async {
+    await cookieJar.deleteAll();
+    await storage.clear();
   }
 }
