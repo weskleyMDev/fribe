@@ -11,12 +11,18 @@ class AuthListener extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
-      listenWhen: (previous, current) => current is AuthLogoutError,
+      listenWhen: (previous, current) =>
+          current is AuthLogoutError || current is AuthRevokeAllSessionsError,
       listener: (context, state) {
-        if (state is AuthLogoutError) {
+        final message = switch (state) {
+          AuthLogoutError(:final message) => message,
+          AuthRevokeAllSessionsError(:final message) => message,
+          _ => null,
+        };
+        if (message != null) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(state.message)));
+            ..showSnackBar(SnackBar(content: Text(message)));
         }
       },
       child: child,

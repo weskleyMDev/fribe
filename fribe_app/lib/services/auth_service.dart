@@ -44,5 +44,10 @@ final class AuthService {
     await _apiClient.clearSession();
   }
 
+  Future<void> revokeAllSessions() async {
+    await _apiClient.dio.delete<void>('${_prefix}sessions');
+    await _apiClient.clearSession();
+  }
+
   Future<void> clearSession() => _apiClient.clearSession();
 }

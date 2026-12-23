@@ -24,3 +24,7 @@ final class AuthLogoutRequested extends AuthEvent {
 final class AuthSessionCheckRequested extends AuthEvent {
   const AuthSessionCheckRequested();
 }
+
+final class AuthRevokeAllSessionsRequested extends AuthEvent {
+  const AuthRevokeAllSessionsRequested();
+}

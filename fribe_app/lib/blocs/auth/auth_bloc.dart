@@ -16,6 +16,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLoginRequested>(_authLoginRequested);
     on<AuthLogoutRequested>(_authLogoutRequested);
     on<AuthSessionCheckRequested>(_authSessionCheckRequested);
+    on<AuthRevokeAllSessionsRequested>(_authRevokeAllSessionsRequested);
   }
 
   Future<void> _authLoginRequested(
@@ -91,6 +92,41 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(
         const AuthSessionError(
           message: 'Unable to verify the current session.',
+        ),
+      );
+    }
+  }
+
+  Future<void> _authRevokeAllSessionsRequested(
+    AuthRevokeAllSessionsRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final user = switch (state) {
+      AuthenticatedState(:final user) => user,
+      AuthLogoutError(:final user) => user,
+      _ => null,
+    };
+
+    if (user == null) return;
+
+    emit(AuthRevokingAllSessions(user: user));
+
+    try {
+      await _authRepository.revokeAllSessions();
+
+      emit(const UnauthorizedState());
+    } on DioException catch (err) {
+      if (err.response?.statusCode == 401) {
+        emit(const UnauthorizedState());
+        return;
+      }
+
+      emit(AuthRevokeAllSessionsError(user: user, message: _mapDioError(err)));
+    } catch (_) {
+      emit(
+        AuthRevokeAllSessionsError(
+          user: user,
+          message: 'Unable to revoke sessions. Try again later.',
         ),
       );
     }

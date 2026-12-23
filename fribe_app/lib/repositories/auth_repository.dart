@@ -22,4 +22,8 @@ final class AuthRepository {
   Future<void> logout() async {
     await _authService.logout();
   }
+
+  Future<void> revokeAllSessions() async {
+    await _authService.revokeAllSessions();
+  }
 }
