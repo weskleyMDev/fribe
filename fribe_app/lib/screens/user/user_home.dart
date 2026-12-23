@@ -19,22 +19,105 @@ class UserHomeScreen extends StatelessWidget {
               appBar: AppBar(
                 title: const Text('User'),
                 actions: [
-                  IconButton(
-                    tooltip: 'Sair',
-                    onPressed: state is AuthLoggingOut
-                        ? null
-                        : () {
-                            context.read<AuthBloc>().add(
-                              const AuthLogoutRequested(),
-                            );
-                          },
-                    icon: state is AuthLoggingOut
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.logout),
+                  Builder(
+                    builder: (context) {
+                      final isLoggingOut = state is AuthLoggingOut;
+                      final isRevokingAll = state is AuthRevokingAllSessions;
+
+                      final isAuthOperationInProgress =
+                          isLoggingOut || isRevokingAll;
+
+                      return Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Sair',
+                            onPressed: isAuthOperationInProgress
+                                ? null
+                                : () {
+                                    context.read<AuthBloc>().add(
+                                      const AuthLogoutRequested(),
+                                    );
+                                  },
+                            icon: isLoggingOut
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.logout),
+                          ),
+                          PopupMenuButton<String>(
+                            enabled: !isAuthOperationInProgress,
+                            tooltip: 'Mais opções',
+                            onSelected: (value) async {
+                              if (value == 'revoke_all') {
+                                final confirmed = await showDialog<bool>(
+                                  context: context,
+                                  builder: (dialogContext) {
+                                    return AlertDialog(
+                                      title: const Text(
+                                        'Revogar todas as sessões?',
+                                      ),
+                                      content: const Text(
+                                        'Todas as sessões ativas serão encerradas, '
+                                        'inclusive esta. Será necessário fazer login '
+                                        'novamente.',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () {
+                                            Navigator.of(dialogContext)
+                                                .pop(false);
+                                          },
+                                          child: const Text('Cancelar'),
+                                        ),
+                                        FilledButton(
+                                          onPressed: () {
+                                            Navigator.of(dialogContext)
+                                                .pop(true);
+                                          },
+                                          child: const Text('Revogar todas'),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                );
+
+                                if (confirmed == true && context.mounted) {
+                                  context.read<AuthBloc>().add(
+                                    const AuthRevokeAllSessionsRequested(),
+                                  );
+                                }
+                              }
+                            },
+                            itemBuilder: (context) => [
+                              const PopupMenuItem<String>(
+                                value: 'revoke_all',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.security, color: Colors.red),
+                                    SizedBox(width: 12),
+                                    Text('Revogar todas as sessões'),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            icon: isRevokingAll
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.more_vert),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),

@@ -70,3 +70,25 @@ final class AuthLogoutError extends AuthState {
   @override
   List<Object?> get props => [user, message];
 }
+
+final class AuthRevokingAllSessions extends AuthState {
+  @override
+  final User user;
+
+  const AuthRevokingAllSessions({required this.user});
+
+  @override
+  List<Object?> get props => [user];
+}
+
+final class AuthRevokeAllSessionsError extends AuthState {
+  @override
+  final User user;
+
+  final String message;
+
+  const AuthRevokeAllSessionsError({required this.user, required this.message});
+
+  @override
+  List<Object?> get props => [user, message];
+}
