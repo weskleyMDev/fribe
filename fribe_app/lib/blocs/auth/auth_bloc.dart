@@ -33,7 +33,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } on DioException catch (err) {
       emit(UnauthorizedState(message: _mapDioError(err)));
     } catch (_) {
-      emit(UnauthorizedState(message: 'Cannot login now. Try again later.'));
+      emit(UnauthorizedState(message: 'An unexpected error occurred.'));
     }
   }
 

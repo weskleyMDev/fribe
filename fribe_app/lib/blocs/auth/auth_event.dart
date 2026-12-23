@@ -4,25 +4,29 @@ sealed class AuthEvent extends Equatable {
   const AuthEvent();
 
   @override
-    List<Object?> get props => [];
+  List<Object?> get props => [];
 }
 
 final class AuthLoginRequested extends AuthEvent {
   final String email;
   final String password;
 
-  const AuthLoginRequested({
-    required this.email,
-    required this.password,
-  });
+  const AuthLoginRequested({required this.email, required this.password});
 
   @override
-    List<Object?> get props => [email, password];
+  List<Object?> get props => [email, password];
 }
 
 final class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
 
   @override
-    List<Object?> get props => [];
+  List<Object?> get props => [];
+}
+
+final class AuthSessionCheckRequested extends AuthEvent {
+  const AuthSessionCheckRequested();
+
+  @override
+  List<Object?> get props => [];
 }

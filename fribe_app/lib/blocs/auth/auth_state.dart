@@ -38,3 +38,10 @@ final class UnauthorizedState extends AuthState {
   @override
   List<Object?> get props => [message];
 }
+
+final class AuthCheckingSession extends AuthState {
+  const AuthCheckingSession();
+
+  @override
+  List<Object?> get props => [];
+}
