@@ -56,7 +56,10 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_isFormValid) return;
 
     context.read<AuthBloc>().add(
-      AuthLoginRequested(email: _email.value, password: _password.value),
+      AuthLoginRequested(
+        email: _email.value.toLowerCase().trim(),
+        password: _password.value,
+      ),
     );
   }
 

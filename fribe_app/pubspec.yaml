@@ -19,6 +19,7 @@ dependencies:
   flutter_bloc: ^9.1.4
   cookie_jar: ^4.0.9
   dio_cookie_manager: ^3.5.0
+  go_router: ^18.2.1
 
 dev_dependencies:
   flutter_test:
