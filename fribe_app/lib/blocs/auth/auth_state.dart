@@ -62,7 +62,7 @@ final class AuthLoggingOut extends AuthState {
 final class AuthLogoutError extends AuthState {
   @override
   final User user;
-  
+
   final String message;
 
   const AuthLogoutError({required this.user, required this.message});
