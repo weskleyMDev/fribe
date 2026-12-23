@@ -42,7 +42,33 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthLogoutRequested event,
     Emitter<AuthState> emit,
   ) async {
-    emit(AuthLoading());
+    final currentState = state;
+
+    if (currentState is! AuthenticatedState) return;
+
+    final user = currentState.user;
+
+    emit(AuthLoggingOut(user: user));
+
+    try {
+      await _authRepository.logout();
+
+      emit(const UnauthorizedState());
+    } on DioException catch (err) {
+      if (err.response?.statusCode == 401) {
+        emit(const UnauthorizedState());
+        return;
+      }
+
+      emit(AuthLogoutError(user: user, message: _mapDioError(err)));
+    } catch (_) {
+      emit(
+        AuthLogoutError(
+          user: user,
+          message: 'Unable to complete logout. Try again later.',
+        ),
+      );
+    }
   }
 
   Future<void> _authSessionCheckRequested(

@@ -36,6 +36,14 @@ final class AppRouter {
           return location == '/splash' ? null : '/splash';
         }
 
+        if (authState is AuthLoggingOut) {
+          return null;
+        }
+
+        if (authState is AuthLogoutError) {
+          return null;
+        }
+
         if (authState is AuthLoading) {
           return null;
         }

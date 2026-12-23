@@ -9,7 +9,9 @@ class UserHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
-        if (state is AuthenticatedState) {
+        final user = state.user;
+
+        if (user != null) {
           return Scaffold(
             appBar: AppBar(title: const Text('User')),
             body: Center(
@@ -17,11 +19,11 @@ class UserHomeScreen extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Bem-vindo, ${state.user.name}',
+                    'Bem-vindo, ${user.name}',
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 8),
-                  Text('Role: ${state.user.role.name}'),
+                  Text('Role: ${user.role.name}'),
                 ],
               ),
             ),
