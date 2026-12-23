@@ -2,8 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:fribe_app/blocs/auth/auth_bloc.dart';
+import 'package:fribe_app/screens/admin/admin_home.dart';
 import 'package:fribe_app/screens/auth/login_screen.dart';
-import 'package:fribe_app/screens/home_screen.dart';
+import 'package:fribe_app/screens/user/user_home.dart';
 import 'package:go_router/go_router.dart';
 
 final class AppRouter {
@@ -19,10 +20,8 @@ final class AppRouter {
       refreshListenable: _refreshNotifier,
       redirect: (context, state) {
         final authState = authBloc.state;
-
-        final isAuthenticated = authState is AuthenticatedState;
-        final isUnauthorized = authState is UnauthorizedState;
-        final isLoggingIn = state.matchedLocation == '/login';
+        final location = state.matchedLocation;
+        final isLoggingIn = location == '/login';
 
         if (authState is AuthInitial && !isLoggingIn) {
           return '/login';
@@ -32,26 +31,56 @@ final class AppRouter {
           return null;
         }
 
-        if (isAuthenticated && isLoggingIn) {
-          return '/';
+        if (authState is UnauthorizedState) {
+          return isLoggingIn ? null : '/login';
         }
 
-        if (isUnauthorized && !isLoggingIn) {
-          return '/login';
+        if (authState is AuthenticatedState) {
+          final role = authState.user.role.name;
+
+          final isAdmin = role == 'admin';
+          final isUser = role == 'user';
+
+          if (isLoggingIn) {
+            if (isAdmin) return '/admin';
+            if (isUser) return '/user';
+
+            return '/login';
+          }
+
+          if (location == '/admin' && !isAdmin) {
+            return isUser ? '/user' : '/login';
+          }
+
+          if (location == '/user' && !isUser) {
+            return isAdmin ? '/admin' : '/login';
+          }
+
+          if (location != '/admin' && location != '/user') {
+            if (isAdmin) return '/admin';
+            if (isUser) return '/user';
+
+            return '/login';
+          }
         }
 
         return null;
       },
       routes: [
         GoRoute(
-          path: '/',
-          name: 'home',
-          builder: (context, state) => HomeScreen(),
-        ),
-        GoRoute(
           path: '/login',
           name: 'login',
           builder: (context, state) => const LoginScreen(),
+        ),
+        GoRoute(
+          path: '/admin',
+          name: 'admin',
+          builder: (context, state) => const AdminHomeScreen(),
+        ),
+        GoRoute(
+          path: '/user',
+          name: 'user',
+          builder: (context, state) => const UserHomeScreen(),
         ),
       ],
     );
