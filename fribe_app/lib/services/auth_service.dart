@@ -6,6 +6,7 @@ import '../core/network/api_client.dart';
 import '../core/storage/session_storage.dart';
 
 final class AuthService {
+  static const String _prefix = '/auth/';
   final ApiClient _apiClient;
   final SessionStorage _storage;
 
@@ -16,7 +17,7 @@ final class AuthService {
     required String password,
   }) async {
     final response = await _apiClient.dio.post<Map<String, dynamic>>(
-      '/auth/login',
+      '${_prefix}login',
       data: {'email': email, 'password': password},
       options: Options(
         extra: {'skipCsrf': true, 'skipUnauthorizedHandler': true},
@@ -36,6 +37,11 @@ final class AuthService {
     );
 
     return User.fromJson(response.data!);
+  }
+
+  Future<void> logout() async {
+    await _apiClient.dio.post<void>('${_prefix}logout');
+    await _apiClient.clearSession();
   }
 
   Future<void> clearSession() => _apiClient.clearSession();

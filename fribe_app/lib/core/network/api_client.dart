@@ -25,7 +25,7 @@ class ApiClient {
         baseUrl: baseUrl,
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 15),
-        sendTimeout: const Duration(seconds: 15),
+        sendTimeout: kIsWeb ? null : const Duration(seconds: 15),
         headers: {
           'Accept': 'application/json',
           if (!kIsWeb) 'Origin': frontendOrigin,
@@ -42,13 +42,13 @@ class ApiClient {
   void _configureCookieJar() {
     if (kIsWeb) {
       cookieJar = WebCookieJar();
-    } else {
-      cookieJar = PersistCookieJar(
-        persistSession: true,
-        ignoreExpires: false,
-        storage: SecureCookieStorage(storage: storage.secureStorage),
-      );
+      return;
     }
+    cookieJar = PersistCookieJar(
+      persistSession: true,
+      ignoreExpires: false,
+      storage: SecureCookieStorage(storage: storage.secureStorage),
+    );
 
     dio.interceptors.add(CookieManager(cookieJar));
   }

@@ -16,4 +16,10 @@ final class AuthRepository {
       rethrow;
     }
   }
+
+  Future<User> restoreSession() async => await _authService.getMe();
+
+  Future<void> logout() async {
+    await _authService.logout();
+  }
 }
