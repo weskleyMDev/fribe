@@ -3,6 +3,7 @@ import 'package:fribe_app/blocs/auth/auth_bloc.dart';
 import 'package:fribe_app/core/network/api_client.dart';
 import 'package:fribe_app/core/storage/session_storage.dart';
 import 'package:fribe_app/repositories/auth_repository.dart';
+import 'package:fribe_app/screens/auth/login_screen.dart';
 import 'package:fribe_app/services/auth_service.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,8 +28,7 @@ class FribeApp extends StatelessWidget {
       create: (_) => AuthRepository(authService: authService),
       child: BlocProvider(
         create: (context) =>
-            AuthBloc(authRepository: context.read<AuthRepository>())
-              ..add(const AuthLoginRequested(email: '', password: '')),
+            AuthBloc(authRepository: context.read<AuthRepository>()),
         child: MaterialApp(
           title: 'Fribe App',
           debugShowCheckedModeBanner: false,
@@ -36,7 +36,7 @@ class FribeApp extends StatelessWidget {
             colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
             useMaterial3: true,
           ),
-          home: HomeScreen(),
+          home: LoginScreen(),
         ),
       ),
     );
@@ -64,7 +64,7 @@ class HomeScreen extends StatelessWidget {
                 ],
               );
             case UnauthorizedState():
-              return Center(child: Text('...'));
+              return Center(child: Text(state.message ?? 'Unauthorized'));
           }
         },
       ),

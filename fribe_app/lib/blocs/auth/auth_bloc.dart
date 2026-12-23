@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fribe_app/models/user.dart';
@@ -23,11 +24,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
 
     try {
-      final user = await _authRepository.login(email: event.email, password: event.password);
+      final user = await _authRepository.login(
+        email: event.email,
+        password: event.password,
+      );
 
       emit(AuthenticatedState(user: user));
+    } on DioException catch (err) {
+      emit(UnauthorizedState(message: _mapDioError(err)));
     } catch (_) {
-      emit(UnauthorizedState());
+      emit(UnauthorizedState(message: 'Cannot login now. Try again later.'));
     }
   }
 
@@ -36,5 +42,43 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
+  }
+
+  String _mapDioError(DioException error) {
+    switch (error.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return 'server timeout. try again later';
+      case DioExceptionType.badCertificate:
+        throw UnimplementedError();
+      case DioExceptionType.badResponse:
+        switch (error.response?.statusCode) {
+          case 401:
+            return 'Invalid email or password';
+          case 403:
+            return 'Insufficient permissions';
+          case 422:
+            return 'Invalid data';
+          case 429:
+            return 'Too many tries. wait a moment';
+          case 500:
+          case 502:
+          case 503:
+          case 504:
+            return 'An error occuried with server';
+          default:
+            break;
+        }
+      case DioExceptionType.cancel:
+        throw UnimplementedError();
+      case DioExceptionType.connectionError:
+        return 'Cannot connect to server';
+      case DioExceptionType.unknown:
+        throw UnimplementedError();
+      case DioExceptionType.transformTimeout:
+        throw UnimplementedError();
+    }
+    return 'Authentication could not be performed.';
   }
 }
