@@ -1,4 +1,3 @@
-import 'package:fribe_app/models/auth/login_response.dart';
 import 'package:fribe_app/models/user.dart';
 import 'package:fribe_app/services/auth_service.dart';
 

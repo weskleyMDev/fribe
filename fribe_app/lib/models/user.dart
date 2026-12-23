@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:fribe_app/models/Role.dart';
+import 'package:fribe_app/models/role.dart';
 
 final class User extends Equatable {
   final int id;
