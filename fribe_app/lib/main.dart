@@ -52,7 +52,7 @@ class _FribeAppState extends State<FribeApp> {
     return RepositoryProvider.value(
       value: _authRepository,
       child: BlocProvider.value(
-        value: _authBloc,
+        value: _authBloc..add(const AuthSessionCheckRequested()),
         child: MaterialApp.router(
           title: 'Fribe App',
           debugShowCheckedModeBanner: false,

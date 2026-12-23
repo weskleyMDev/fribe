@@ -9,16 +9,10 @@ sealed class AuthState extends Equatable {
 
 final class AuthInitial extends AuthState {
   const AuthInitial();
-
-  @override
-  List<Object?> get props => [];
 }
 
 final class AuthLoading extends AuthState {
   const AuthLoading();
-
-  @override
-  List<Object?> get props => [];
 }
 
 final class AuthenticatedState extends AuthState {
@@ -41,7 +35,13 @@ final class UnauthorizedState extends AuthState {
 
 final class AuthCheckingSession extends AuthState {
   const AuthCheckingSession();
+}
+
+final class AuthSessionError extends AuthState {
+  final String message;
+
+  const AuthSessionError({required this.message});
 
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [message];
 }

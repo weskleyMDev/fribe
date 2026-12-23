@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:fribe_app/blocs/auth/auth_bloc.dart';
 import 'package:fribe_app/screens/admin/admin_home.dart';
 import 'package:fribe_app/screens/auth/login_screen.dart';
+import 'package:fribe_app/screens/splash_screen.dart';
 import 'package:fribe_app/screens/user/user_home.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,8 +24,16 @@ final class AppRouter {
         final location = state.matchedLocation;
         final isLoggingIn = location == '/login';
 
-        if (authState is AuthInitial && !isLoggingIn) {
-          return '/login';
+        if (authState is AuthCheckingSession) {
+          return location == '/splash' ? null : '/splash';
+        }
+
+        if (authState is AuthSessionError) {
+          return location == '/splash' ? null : '/splash';
+        }
+
+        if (authState is AuthInitial) {
+          return location == '/splash' ? null : '/splash';
         }
 
         if (authState is AuthLoading) {
@@ -67,6 +76,11 @@ final class AppRouter {
         return null;
       },
       routes: [
+        GoRoute(
+          path: '/splash',
+          name: 'splash',
+          builder: (context, state) => SplashScreen(),
+        ),
         GoRoute(
           path: '/login',
           name: 'login',

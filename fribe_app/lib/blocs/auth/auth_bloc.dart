@@ -15,6 +15,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc({required this._authRepository}) : super(AuthInitial()) {
     on<AuthLoginRequested>(_authLoginRequested);
     on<AuthLogoutRequested>(_authLogoutRequested);
+    on<AuthSessionCheckRequested>(_authSessionCheckRequested);
   }
 
   Future<void> _authLoginRequested(
@@ -42,6 +43,31 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
+  }
+
+  Future<void> _authSessionCheckRequested(
+    AuthSessionCheckRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(AuthCheckingSession());
+
+    try {
+      final user = await _authRepository.restoreSession();
+
+      emit(AuthenticatedState(user: user));
+    } on DioException catch (err) {
+      if (err.response?.statusCode == 401) {
+        emit(const UnauthorizedState());
+        return;
+      }
+      emit(AuthSessionError(message: _mapDioError(err)));
+    } catch (_) {
+      emit(
+        const AuthSessionError(
+          message: 'Unable to verify the current session.',
+        ),
+      );
+    }
   }
 
   String _mapDioError(DioException error) {

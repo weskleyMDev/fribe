@@ -19,14 +19,8 @@ final class AuthLoginRequested extends AuthEvent {
 
 final class AuthLogoutRequested extends AuthEvent {
   const AuthLogoutRequested();
-
-  @override
-  List<Object?> get props => [];
 }
 
 final class AuthSessionCheckRequested extends AuthEvent {
   const AuthSessionCheckRequested();
-
-  @override
-  List<Object?> get props => [];
 }
