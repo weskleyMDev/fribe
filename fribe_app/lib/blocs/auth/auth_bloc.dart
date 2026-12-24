@@ -146,6 +146,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
             return 'Invalid email or password';
           case 403:
             return 'Insufficient permissions';
+          case 409:
+            return 'Maximum number of simultaneous sessions reached';
           case 422:
             return 'Invalid data';
           case 429:
@@ -154,7 +156,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           case 502:
           case 503:
           case 504:
-            return 'An error occuried with server';
+            return 'A server error occurred';
           default:
             break;
         }
