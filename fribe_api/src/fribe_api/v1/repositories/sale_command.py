@@ -4,8 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from fribe_api.v1.models.sale import Sale
 from fribe_api.v1.models.product import Product
+from fribe_api.v1.models.sale import Sale
 from fribe_api.v1.models.sale_item import SaleItem
 from fribe_api.v1.models.sale_payment import SalePayment
 from fribe_api.v1.models.stock_movement import StockMovement

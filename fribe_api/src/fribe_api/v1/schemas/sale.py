@@ -81,8 +81,19 @@ class SaleCursor:
     created_at: datetime
     id: int
 
+
 @dataclass
 class SalePage:
     items: list[Sale]
     next_cursor: SaleCursor | None
     has_more: bool
+
+
+@dataclass
+class SalePageFilters:
+    customer_id: int | None = None
+    payment_status: str | None = None
+    status: str | None = None
+    cancelled: bool | None = None
+    start_date: datetime | None = None
+    end_date: datetime | None = None
