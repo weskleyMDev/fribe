@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -19,6 +21,6 @@ class Customer(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-    sales: Mapped[list["Sale"]] = relationship(
+    sales: Mapped[list[Sale]] = relationship(
         back_populates="customer", passive_deletes="all"
     )

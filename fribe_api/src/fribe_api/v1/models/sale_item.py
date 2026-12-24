@@ -1,7 +1,16 @@
+from __future__ import annotations
+
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, ForeignKey, Integer, Numeric, String
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from fribe_api.v1.database.dependencies import Base
@@ -30,6 +39,7 @@ class SaleItem(Base):
             "subtotal = ROUND(quantity * unit_price, 2)",
             name="ck_sale_item_subtotal_consistency",
         ),
+        Index("ix_sale_items_sale_id_product_id", "sale_id", "product_id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -46,5 +56,5 @@ class SaleItem(Base):
         ForeignKey("products.id", ondelete="RESTRICT"), nullable=False
     )
 
-    sale: Mapped["Sale"] = relationship(back_populates="items")
-    product: Mapped["Product"] = relationship()
+    sale: Mapped[Sale] = relationship(back_populates="items")
+    product: Mapped[Product] = relationship(back_populates="sale_items")
