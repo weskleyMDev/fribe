@@ -3,9 +3,10 @@ from decimal import Decimal
 from uuid import UUID
 
 from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
+from pydantic.dataclasses import dataclass
 
 from fribe_api.v1.enums.sale import SaleStatus
-from fribe_api.v1.models.sale import DiscountType, PaymentStatus
+from fribe_api.v1.models.sale import DiscountType, PaymentStatus, Sale
 
 from .sale_item import SaleItemCreate, SaleItemResponse
 from .sale_payment import SalePaymentCreate, SalePaymentResponse
@@ -73,3 +74,15 @@ class SaleResponse(BaseModel):
     payments: list[SalePaymentResponse]
 
     model_config = ConfigDict(from_attributes=True)
+
+
+@dataclass(frozen=True, slots=True)
+class SaleCursor:
+    created_at: datetime
+    id: int
+
+@dataclass
+class SalePage:
+    items: list[Sale]
+    next_cursor: SaleCursor | None
+    has_more: bool
