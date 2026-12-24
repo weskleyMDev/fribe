@@ -7,11 +7,13 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -89,6 +91,42 @@ class Sale(Base):
         UniqueConstraint(
             "idempotency_key",
             name="uq_sale_idempotency_key",
+        ),
+        Index("ix_sales_user_created", "user_id", "created_at", "id"),
+        Index(
+            "ix_sales_user_customer_created",
+            "user_id",
+            "customer_id",
+            "created_at",
+            "id",
+        ),
+        Index(
+            "ix_sales_user_status_created",
+            "user_id",
+            "status",
+            "created_at",
+            "id",
+        ),
+        Index(
+            "ix_sales_user_payment_status_created",
+            "user_id",
+            "payment_status",
+            "created_at",
+            "id",
+        ),
+        Index(
+            "ix_sales_user_cancelled_created",
+            "user_id",
+            "created_at",
+            "id",
+            postgresql_where=text("cancelled_at IS NOT NULL"),
+        ),
+        Index(
+            "ix_sales_user_completed",
+            "user_id",
+            "completed_at",
+            "id",
+            postgresql_where=text("status = 'completed'"),
         ),
     )
 

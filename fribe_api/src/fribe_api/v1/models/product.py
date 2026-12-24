@@ -8,6 +8,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -40,6 +41,13 @@ class Product(Base):
         CheckConstraint(
             "unit_of_measure != 'un' OR (quantity = TRUNC(quantity) AND minimum_quantity = TRUNC(minimum_quantity))",
             name="ck_product_unit_quantity",
+        ),
+        Index("ix_products_category_id", "category_id"),
+        Index(
+            "ix_products_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
         ),
     )
 

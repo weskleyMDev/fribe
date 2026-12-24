@@ -43,13 +43,22 @@ class StockMovement(Base):
             name="ck_stock_movement_type_reason",
         ),
         Index(
-            "ix_stock_movement_type_created_at", "movement_type", "created_at"
+            "ix_stock_movements_user_created", "user_id", "created_at", "id"
+        ),
+        Index(
+            "ix_stock_movements_user_type_created",
+            "user_id",
+            "movement_type",
+            "created_at",
+            "id",
         ),
         Index(
             "ix_stock_movement_product_created_at",
             "product_id",
             "created_at",
+            "id",
         ),
+        Index("ix_stock_movements_sale_id", "sale_id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
