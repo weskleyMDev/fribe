@@ -3,7 +3,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
-from pydantic.dataclasses import dataclass
+from dataclasses import dataclass
 
 from fribe_api.v1.enums.sale import SaleStatus
 from fribe_api.v1.models.sale import DiscountType, PaymentStatus, Sale
@@ -97,3 +97,11 @@ class SalePageFilters:
     cancelled: bool | None = None
     start_date: datetime | None = None
     end_date: datetime | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SaleTotals:
+    gross_total: Decimal
+    discount_value: Decimal
+    discount_amount: Decimal
+    total: Decimal
