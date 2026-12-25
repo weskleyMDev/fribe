@@ -13,6 +13,7 @@ from fribe_api.v1.infrastructure.redis import RedisConnection
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
 from fribe_api.v1.middleware.rate_limit import rate_limit_middleware
 from fribe_api.v1.router import api_router
+from fribe_api.v1.schemas.error_response import ErrorResponse
 from fribe_api.v1.schemas.user import UserCreate
 from fribe_api.v1.services.role import RoleService
 from fribe_api.v1.services.user import UserService
@@ -67,23 +68,29 @@ app.include_router(api_router, prefix="/api/v1")
 
 @app.exception_handler(BaseError)
 async def app_error_handler(request: Request, exc: BaseError):
+    response = ErrorResponse(
+        error=exc.error_type,
+        message=exc.message,
+        path=f"{request.method} {request.url.path}",
+    )
+
     return JSONResponse(
-        status_code=exc.status_code,
-        content={
-            "error": exc.error_type,
-            "message": exc.message,
-            "path": request.url.path,
-        },
+        status_code=exc.status_code, content=response.model_dump()
     )
 
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(
-    _: Request, exc: RequestValidationError
+    request: Request, exc: RequestValidationError
 ):
     errors = exc.errors()
+    response = ErrorResponse(
+        error="VALIDATION_ERROR",
+        message=errors[0]["msg"] if errors else "Validation error",
+        path=f"{request.method} {request.url.path}",
+    )
 
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        content={"detail": [error["msg"] for error in errors]},
+        content=response.model_dump(),
     )
