@@ -1,6 +1,9 @@
 from decimal import ROUND_HALF_UP, Decimal
 
-from fribe_api.v1.core.exceptions.sale import InvalidFixedDiscountError
+from fribe_api.v1.core.exceptions.sale import (
+    InvalidDiscountTypeError,
+    InvalidFixedDiscountError,
+)
 from fribe_api.v1.enums.sale import DiscountType, PaymentStatus
 
 CENT: Decimal = Decimal("0.01")

@@ -63,7 +63,9 @@ def get_sale_service(uow: UnitOfWorkDep, current_user: CurrentUserDep):
     return SaleCommandService(uow.session, current_user.id)
 
 
-SaleCommandServiceDep = Annotated[SaleCommandService, Depends(get_sale_service)]
+SaleCommandServiceDep = Annotated[
+    SaleCommandService, Depends(get_sale_service)
+]
 
 
 def get_customer_service(uow: UnitOfWorkDep) -> CustomerService:

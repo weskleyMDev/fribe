@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 
 from fribe_api.v1.api.dependencies import SaleCommandServiceDep
 from fribe_api.v1.schemas.sale import SaleCreate, SaleResponse
+
 # from fribe_api.v1.schemas.sale_payment import SalePaymentCreate
 
 router = APIRouter()

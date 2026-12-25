@@ -7,12 +7,15 @@ from fribe_api.v1.core.exceptions.sale import (
     CustomerRequiredError,
     InsufficientSaleStockError,
     PaymentExceedTotalError,
+    SaleAlreadyCancelledError,
+    SaleAlreadyPaidError,
     SaleCustomerNotFoundError,
     SaleNotFoundError,
+    SalePaymentNotAllowedError,
     SaleProductNotFoundError,
 )
 from fribe_api.v1.core.utils import validate_unit_quantity
-from fribe_api.v1.enums.sale import SaleStatus
+from fribe_api.v1.enums.sale import PaymentStatus, SaleStatus
 from fribe_api.v1.enums.stock_movement import MovementReason, MovementType
 from fribe_api.v1.models import Product
 from fribe_api.v1.models.sale import Sale
@@ -91,6 +94,44 @@ class SaleCommandService:
 
         return self._to_response(sale), True
 
+    async def cancel(self, sale_id: int) -> SaleResponse:
+        sale = await self._get_sale_for_cancellation(sale_id)
+
+        sale_items = await self._get_sale_items_for_cancellation(sale_id)
+
+        products = await self._get_products_for_cancellation(sale_items)
+
+        self._restore_stock(sale, sale_items, products)
+
+        self._mark_sale_as_cancelled(sale)
+
+        await self.command_repository.flush()
+
+        sale = await self._get_response_sale(sale.id)
+
+        return self._to_response(sale)
+
+    async def add_payment(
+        self,
+        sale_id: int,
+        data: SalePaymentCreate,
+    ) -> SaleResponse:
+
+        sale = await self._get_sale_for_payment(sale_id)
+
+        amount = self._validate_payment_amount(sale, data)
+
+        self._register_payment(sale.id, data, amount)
+
+        self._update_sale_payment_status(sale, amount)
+
+        await self.command_repository.flush()
+
+        sale = await self._get_response_sale(sale.id)
+
+        return self._to_response(sale)
+
+    # GENERAL METHODS
     @staticmethod
     def _to_response(sale: Sale) -> SaleResponse:
         return SaleResponse.model_validate(sale)
@@ -105,6 +146,7 @@ class SaleCommandService:
 
         return sale
 
+    # ========== CREATE METHODS ========== #
     async def _find_existing_sale(self, data: SaleCreate) -> Sale | None:
         return await self.query_repository.get_by_idempotency_key(
             str(data.idempotency_key), self.user_id
@@ -251,12 +293,131 @@ class SaleCommandService:
         sale_id: int,
         payments: list[SalePaymentCreate],
     ) -> None:
-
         for payment in payments:
-            sale_payment = SalePayment(
-                sale_id=sale_id,
-                method=payment.method.value,
-                amount=payment.amount,
+            self._register_payment(
+                sale_id,
+                payment,
+                money(payment.amount),
             )
 
-            self.command_repository.add_payment(sale_payment)
+    # ========== CANCEL METHODS ========== #
+    async def _get_sale_for_cancellation(self, sale_id: int) -> Sale:
+        sale = await self.command_repository.get_by_id_for_update(
+            sale_id, self.user_id
+        )
+
+        if sale is None:
+            raise SaleNotFoundError
+
+        if sale.status == SaleStatus.CANCELLED.value:
+            raise SaleAlreadyCancelledError
+
+        return sale
+
+    async def _get_sale_items_for_cancellation(
+        self, sale_id: int
+    ) -> list[SaleItem]:
+        return await self.command_repository.get_sale_items(sale_id)
+
+    async def _get_products_for_cancellation(
+        self, sale_items: list[SaleItem]
+    ) -> list[Product]:
+        product_ids = [item.product_id for item in sale_items]
+
+        products = await self.command_repository.get_products_for_update(
+            product_ids
+        )
+
+        product_ids_set = {product.id for product in products}
+
+        for item in sale_items:
+            if item.product_id not in product_ids_set:
+                raise SaleProductNotFoundError(item.product_id)
+
+        return products
+
+    def _restore_stock(
+        self,
+        sale: Sale,
+        sale_items: list[SaleItem],
+        products: list[Product],
+    ) -> None:
+        products_by_id = {product.id: product for product in products}
+
+        for item in sale_items:
+            product = products_by_id[item.product_id]
+
+            product.quantity += item.quantity
+
+            movement = StockMovement(
+                movement_type=MovementType.ENTRY.value,
+                quantity=item.quantity,
+                reason=MovementReason.SALE_CANCELLATION.value,
+                product_id=product.id,
+                user_id=self.user_id,
+                sale_id=sale.id,
+            )
+
+            self.command_repository.add_stock_movement(movement)
+
+    @staticmethod
+    def _mark_sale_as_cancelled(sale: Sale) -> None:
+        sale.status = SaleStatus.CANCELLED.value
+        sale.cancelled_at = datetime.now(UTC)
+
+    # ========== PAYMENT METHODS ========== #
+    async def _get_sale_for_payment(self, sale_id: int) -> Sale:
+        sale = await self.command_repository.get_by_id_for_update(
+            sale_id=sale_id,
+            user_id=self.user_id,
+        )
+
+        if sale is None:
+            raise SaleNotFoundError
+
+        if sale.status == SaleStatus.CANCELLED.value:
+            raise SalePaymentNotAllowedError
+
+        if sale.payment_status == PaymentStatus.PAID.value:
+            raise SaleAlreadyPaidError
+
+        return sale
+
+    def _validate_payment_amount(
+        self,
+        sale: Sale,
+        data: SalePaymentCreate,
+    ) -> Decimal:
+        remaining_amount = money(sale.total - sale.paid_amount)
+        amount = money(data.amount)
+
+        if amount > remaining_amount:
+            raise PaymentExceedTotalError
+
+        return amount
+
+    def _register_payment(
+        self,
+        sale_id: int,
+        data: SalePaymentCreate,
+        amount: Decimal,
+    ) -> None:
+        payment = SalePayment(
+            sale_id=sale_id,
+            method=data.method.value,
+            amount=amount,
+        )
+
+        self.command_repository.add_payment(payment)
+
+    def _update_sale_payment_status(
+        self,
+        sale: Sale,
+        amount: Decimal,
+    ) -> None:
+        sale.paid_amount = money(sale.paid_amount + amount)
+
+        sale.payment_status = calculate_payment_status(
+            sale.total,
+            sale.paid_amount,
+        ).value

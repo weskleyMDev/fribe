@@ -1,9 +1,9 @@
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
 from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
-from dataclasses import dataclass
 
 from fribe_api.v1.enums.sale import SaleStatus
 from fribe_api.v1.models.sale import DiscountType, PaymentStatus, Sale
