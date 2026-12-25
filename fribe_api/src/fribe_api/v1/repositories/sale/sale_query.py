@@ -2,6 +2,7 @@ from sqlalchemy import desc, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
+from fribe_api.v1.models.customer import Customer
 from fribe_api.v1.models.sale import Sale
 from fribe_api.v1.models.sale_item import SaleItem
 from fribe_api.v1.schemas.sale import SaleCursor, SalePage, SalePageFilters
@@ -129,3 +130,8 @@ class SaleQueryRepository:
         )
 
         return list(result.scalars().all())
+
+    async def customer_existis(self, customer_id: int) -> bool:
+        result = await self.session.execute(select(Customer.id == customer_id))
+
+        return result.scalar_one_or_none() is not None

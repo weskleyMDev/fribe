@@ -59,10 +59,12 @@ class SaleCommandRepository:
 
             return existing_sale, False
 
-    async def get_by_id_for_update(self, sale_id: int) -> Sale | None:
+    async def get_by_id_for_update(
+        self, sale_id: int, user_id: int
+    ) -> Sale | None:
         result = await self.session.execute(
             select(Sale)
-            .where(Sale.id == sale_id)
+            .where(Sale.id == sale_id, Sale.user_id == user_id)
             .with_for_update()
             .execution_options(populate_existing=True)
         )
@@ -82,6 +84,15 @@ class SaleCommandRepository:
             .where(Product.id.in_(unique_ids))
             .order_by(Product.id)
             .with_for_update()
+        )
+
+        return list(result.scalars().all())
+
+    async def get_sale_items(self, sale_id: int) -> list[SaleItem]:
+        result = await self.session.execute(
+            select(SaleItem)
+            .where(SaleItem.sale_id == sale_id)
+            .order_by(SaleItem.product_id, SaleItem.id)
         )
 
         return list(result.scalars().all())
