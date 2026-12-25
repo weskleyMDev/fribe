@@ -15,6 +15,7 @@ from fribe_api.v1.services.customer import CustomerService
 from fribe_api.v1.services.product import ProductService
 from fribe_api.v1.services.role import RoleService
 from fribe_api.v1.services.sale.sale_command import SaleCommandService
+from fribe_api.v1.services.sale.sale_query import SaleQueryService
 from fribe_api.v1.services.stock_movement import StockMovementService
 
 
@@ -59,11 +60,22 @@ StockMovementServiceDep = Annotated[
 ]
 
 
-def get_sale_service(uow: UnitOfWorkDep, current_user: CurrentUserDep):
+def get_sale_command_service(uow: UnitOfWorkDep, current_user: CurrentUserDep):
     return SaleCommandService(uow.session, current_user.id)
 
 
-SaleCommandServiceDep = Annotated[SaleCommandService, Depends(get_sale_service)]
+SaleCommandServiceDep = Annotated[
+    SaleCommandService, Depends(get_sale_command_service)
+]
+
+
+def get_sale_query_service(uow: UnitOfWorkDep, current_user: CurrentUserDep):
+    return SaleQueryService(uow.session, current_user.id)
+
+
+SaleQueryServiceDep = Annotated[
+    SaleQueryService, Depends(get_sale_query_service)
+]
 
 
 def get_customer_service(uow: UnitOfWorkDep) -> CustomerService:

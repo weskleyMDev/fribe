@@ -5,7 +5,11 @@ from sqlalchemy.orm import joinedload, selectinload
 from fribe_api.v1.models.customer import Customer
 from fribe_api.v1.models.sale import Sale
 from fribe_api.v1.models.sale_item import SaleItem
-from fribe_api.v1.schemas.sale import SaleCursor, SalePage, SalePageFilters
+from fribe_api.v1.schemas.sale import (
+    SaleCursor,
+    SalePageFilters,
+    SaleRepositoryPage,
+)
 
 
 class SaleQueryRepository:
@@ -55,7 +59,7 @@ class SaleQueryRepository:
         cursor: SaleCursor | None = None,
         limit: int = DEFAULT_PAGE_SIZE,
         filters: SalePageFilters | None = None,
-    ) -> SalePage:
+    ) -> SaleRepositoryPage:
         limit = min(max(limit, 1), self.MAX_PAGE_SIZE)
         filters = filters or SalePageFilters()
 
@@ -114,7 +118,7 @@ class SaleQueryRepository:
                 created_at=last_sale.created_at, id=last_sale.id
             )
 
-        return SalePage(
+        return SaleRepositoryPage(
             items=items, next_cursor=next_cursor, has_more=has_more
         )
 
