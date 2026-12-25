@@ -1,6 +1,8 @@
+import base64
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
+import json
 from uuid import UUID
 
 from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
@@ -81,22 +83,53 @@ class SaleCursor:
     created_at: datetime
     id: int
 
+    def encode(self) -> str:
+        data: dict[str, str | int] = {
+            "created_at": self.created_at.isoformat(),
+            "id": self.id,
+        }
 
-@dataclass
-class SalePage:
+        encoded = json.dumps(data).encode("utf-8")
+
+        return base64.urlsafe_b64encode(encoded).decode("utf-8")
+
+    @classmethod
+    def decode(cls, value: str) -> "SaleCursor":
+        decoded = base64.urlsafe_b64decode(value.encode("utf-8"))
+
+        data = json.loads(decoded)
+
+        return cls(
+            created_at=datetime.fromisoformat(data["created_at"]),
+            id=data["id"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SaleRepositoryPage:
     items: list[Sale]
     next_cursor: SaleCursor | None
     has_more: bool
 
 
-@dataclass
-class SalePageFilters:
+class SalePage(BaseModel):
+    items: list[SaleResponse]
+    next_cursor: str | None = None
+    has_more: bool
+
+
+class SalePageFilters(BaseModel):
     customer_id: int | None = None
     payment_status: str | None = None
     status: str | None = None
     cancelled: bool | None = None
     start_date: datetime | None = None
     end_date: datetime | None = None
+
+
+class SalePageQuery(SalePageFilters):
+    cursor: str | None = None
+    limit: int = Field(default=10, ge=1, le=100)
 
 
 @dataclass(frozen=True, slots=True)
