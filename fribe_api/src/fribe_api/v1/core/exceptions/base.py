@@ -1,11 +1,17 @@
+from fastapi import status
+
+
 class BaseError(Exception):
     def __init__(
         self,
         message: str,
-        status_code: int = 400,
-        error_type: str = "BASE_ERROR",
+        error: str = "BASE_ERROR",
+        error_type: str | None = None,
+        status_code: int = status.HTTP_400_BAD_REQUEST,
     ) -> None:
         self.message = message
-        self.status_code = status_code
+        self.error = error
         self.error_type = error_type
-        super().__init__(self.message)
+        self.status_code = status_code
+
+        super().__init__(message)

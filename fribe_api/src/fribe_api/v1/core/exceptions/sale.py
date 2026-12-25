@@ -6,11 +6,36 @@ from fribe_api.v1.core.exceptions.base import BaseError
 class SaleNotFoundError(BaseError):
     """Raised when a sale is not found."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        message: str,
+        error_type: str | None = None,
+    ) -> None:
         super().__init__(
-            message="Sale not found",
+            message=message,
+            error="SALE_NOT_FOUND",
+            error_type=error_type,
             status_code=status.HTTP_404_NOT_FOUND,
-            error_type="SALE_NOT_FOUND",
+        )
+
+
+class SaleByIdNotFoundError(SaleNotFoundError):
+    """Raised when a sale with provided id is not found."""
+
+    def __init__(self, id: int) -> None:
+        super().__init__(
+            message=f"Sale with id={id} not found",
+            error_type="SALE_BY_ID_NOT_FOUND",
+        )
+
+
+class SaleByIdempotencyKeyNotFoundError(SaleNotFoundError):
+    """Raised when a sale with provided idempotency key is not found."""
+
+    def __init__(self, ik: str) -> None:
+        super().__init__(
+            message=f"Sale with idempotency_key={ik} not found",
+            error_type="SALE_BY_IDEMPOTENCY_KEY_NOT_FOUND",
         )
 
 

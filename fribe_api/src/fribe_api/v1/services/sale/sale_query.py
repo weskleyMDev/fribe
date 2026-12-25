@@ -1,6 +1,9 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from fribe_api.v1.core.exceptions.sale import SaleNotFoundError
+from fribe_api.v1.core.exceptions.sale import (
+    SaleByIdempotencyKeyNotFoundError,
+    SaleByIdNotFoundError,
+)
 from fribe_api.v1.models.sale import Sale
 from fribe_api.v1.models.sale_item import SaleItem
 from fribe_api.v1.repositories.sale.sale_query import SaleQueryRepository
@@ -32,7 +35,7 @@ class SaleQueryService:
         )
 
         if sale is None:
-            raise SaleNotFoundError
+            raise SaleByIdNotFoundError(sale_id)
 
         return self._to_response(sale)
 
@@ -46,7 +49,7 @@ class SaleQueryService:
         )
 
         if sale is None:
-            raise SaleNotFoundError
+            raise SaleByIdempotencyKeyNotFoundError(idempotency_key)
 
         return self._to_response(sale)
 
@@ -78,7 +81,7 @@ class SaleQueryService:
         )
 
         if sale is None:
-            raise SaleNotFoundError
+            raise SaleByIdNotFoundError(sale_id)
 
         return await self.repository.get_sale_items(
             sale_id=sale_id,

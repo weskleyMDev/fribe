@@ -9,8 +9,8 @@ from fribe_api.v1.core.exceptions.sale import (
     PaymentExceedTotalError,
     SaleAlreadyCancelledError,
     SaleAlreadyPaidError,
+    SaleByIdNotFoundError,
     SaleCustomerNotFoundError,
-    SaleNotFoundError,
     SalePaymentNotAllowedError,
     SaleProductNotFoundError,
 )
@@ -142,7 +142,7 @@ class SaleCommandService:
         )
 
         if sale is None:
-            raise SaleNotFoundError
+            raise SaleByIdNotFoundError(sale_id)
 
         return sale
 
@@ -307,7 +307,7 @@ class SaleCommandService:
         )
 
         if sale is None:
-            raise SaleNotFoundError
+            raise SaleByIdNotFoundError(sale_id)
 
         if sale.status == SaleStatus.CANCELLED.value:
             raise SaleAlreadyCancelledError
@@ -373,7 +373,7 @@ class SaleCommandService:
         )
 
         if sale is None:
-            raise SaleNotFoundError
+            raise SaleByIdNotFoundError(sale_id)
 
         if sale.status == SaleStatus.CANCELLED.value:
             raise SalePaymentNotAllowedError

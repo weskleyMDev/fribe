@@ -9,6 +9,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from pydantic_core import PydanticCustomError
 
 from .role import RoleResponse
 
@@ -29,7 +30,9 @@ class UserCreate(BaseModel):
     @model_validator(mode="after")
     def validate_password(self):
         if self.password != self.confirm_password:
-            raise ValueError("Passwords do not match")
+            raise PydanticCustomError(
+                "PASSWORD_MISMATCH", "Passwords do not match"
+            )
 
         return self
 

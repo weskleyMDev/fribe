@@ -69,13 +69,15 @@ app.include_router(api_router, prefix="/api/v1")
 @app.exception_handler(BaseError)
 async def app_error_handler(request: Request, exc: BaseError):
     response = ErrorResponse(
-        error=exc.error_type,
+        error=exc.error,
+        error_type=exc.error_type,
         message=exc.message,
         path=f"{request.method} {request.url.path}",
     )
 
     return JSONResponse(
-        status_code=exc.status_code, content=response.model_dump()
+        status_code=exc.status_code,
+        content=response.model_dump(exclude_none=True),
     )
 
 
@@ -86,11 +88,12 @@ async def validation_exception_handler(
     errors = exc.errors()
     response = ErrorResponse(
         error="VALIDATION_ERROR",
+        error_type=errors[0]["type"].upper() if errors else None,
         message=errors[0]["msg"] if errors else "Validation error",
         path=f"{request.method} {request.url.path}",
     )
 
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-        content=response.model_dump(),
+        content=response.model_dump(exclude_none=True),
     )
