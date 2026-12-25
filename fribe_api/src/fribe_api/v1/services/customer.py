@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from fribe_api.v1.core.exceptions.customer import CustomerNotFoundError
+from fribe_api.v1.core.exceptions.customer import CustomerByIdNotFoundError
 from fribe_api.v1.models.customer import Customer
 from fribe_api.v1.repositories.customer import CustomerRepository
 from fribe_api.v1.schemas.customer import (
@@ -22,7 +22,7 @@ class CustomerService:
         customer = await self.repository.get_by_id(customer_id)
 
         if customer is None:
-            raise CustomerNotFoundError(customer_id)
+            raise CustomerByIdNotFoundError(customer_id)
 
         return self._to_response(customer)
 
@@ -44,7 +44,7 @@ class CustomerService:
         customer = await self.repository.get_by_id(customer_id)
 
         if customer is None:
-            raise CustomerNotFoundError(customer_id)
+            raise CustomerByIdNotFoundError(customer_id)
 
         update_data = data.model_dump(exclude_unset=True)
 
@@ -63,6 +63,6 @@ class CustomerService:
         customer = await self.repository.get_by_id(customer_id)
 
         if customer is None:
-            raise CustomerNotFoundError(customer_id)
+            raise CustomerByIdNotFoundError(customer_id)
 
         await self.repository.delete(customer)

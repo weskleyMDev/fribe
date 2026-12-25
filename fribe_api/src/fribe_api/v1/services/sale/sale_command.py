@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from fribe_api.v1.core.exceptions.customer import CustomerByIdNotFoundError
 from fribe_api.v1.core.exceptions.sale import (
     CustomerRequiredError,
     InsufficientSaleStockError,
@@ -10,7 +11,6 @@ from fribe_api.v1.core.exceptions.sale import (
     SaleAlreadyCancelledError,
     SaleAlreadyPaidError,
     SaleByIdNotFoundError,
-    SaleCustomerNotFoundError,
     SalePaymentNotAllowedError,
     SaleProductNotFoundError,
 )
@@ -22,6 +22,7 @@ from fribe_api.v1.models.sale import Sale
 from fribe_api.v1.models.sale_item import SaleItem
 from fribe_api.v1.models.sale_payment import SalePayment
 from fribe_api.v1.models.stock_movement import StockMovement
+from fribe_api.v1.repositories.customer import CustomerRepository
 from fribe_api.v1.repositories.sale.sale_command import SaleCommandRepository
 from fribe_api.v1.repositories.sale.sale_query import SaleQueryRepository
 from fribe_api.v1.schemas.sale import SaleCreate, SaleResponse, SaleTotals
@@ -39,6 +40,7 @@ class SaleCommandService:
     def __init__(self, session: AsyncSession, user_id: int) -> None:
         self.command_repository = SaleCommandRepository(session)
         self.query_repository = SaleQueryRepository(session)
+        self.customer_repository = CustomerRepository(session)
         self.user_id = user_id
 
     async def create(
@@ -156,12 +158,10 @@ class SaleCommandService:
         if customer_id is None:
             return
 
-        customer_exists = await self.query_repository.customer_existis(
-            customer_id
-        )
+        customer = await self.customer_repository.get_by_id(customer_id)
 
-        if not customer_exists:
-            raise SaleCustomerNotFoundError
+        if customer is None:
+            raise CustomerByIdNotFoundError(customer_id)
 
     async def _get_products_for_sale(
         self, items: list[SaleItemCreate]

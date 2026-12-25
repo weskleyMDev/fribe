@@ -39,17 +39,6 @@ class SaleByIdempotencyKeyNotFoundError(SaleNotFoundError):
         )
 
 
-class SaleCustomerNotFoundError(BaseError):
-    """Raised when a customer is not found."""
-
-    def __init__(self) -> None:
-        super().__init__(
-            message="Customer not found",
-            status_code=status.HTTP_404_NOT_FOUND,
-            error_type="CUSTOMER_NOT_FOUND",
-        )
-
-
 class SaleProductNotFoundError(BaseError):
     """Raised when a product is not found."""
 

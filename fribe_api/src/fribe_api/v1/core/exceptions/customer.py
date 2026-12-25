@@ -4,13 +4,28 @@ from fribe_api.v1.core.exceptions.base import BaseError
 
 
 class CustomerNotFoundError(BaseError):
-    """Raised when a customer is not found"""
+    """Raised when a customer is not found."""
+
+    def __init__(
+        self,
+        message: str,
+        error_type: str | None = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            error="CUSTOMER_NOT_FOUND",
+            error_type=error_type,
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+
+class CustomerByIdNotFoundError(CustomerNotFoundError):
+    """Raised when a customer with the provided ID is not found."""
 
     def __init__(self, id: int) -> None:
         super().__init__(
-            message=f"Customer {id} not found",
-            status_code=status.HTTP_404_NOT_FOUND,
-            error_type="CUSTOMER_NOT_FOUND",
+            message=f"Customer with id={id} not found",
+            error_type="CUSTOMER_BY_ID_NOT_FOUND",
         )
 
 
