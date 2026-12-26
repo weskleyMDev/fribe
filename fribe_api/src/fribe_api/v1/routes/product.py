@@ -18,3 +18,12 @@ async def get_by_id(
     service: ProductServiceDep, product_id: int = Path(..., gt=0)
 ) -> ProductResponse:
     return await service.get_by_id(product_id)
+
+
+@router.get("/search", response_model=list[ProductResponse])
+async def search_by_name(
+    service: ProductServiceDep,
+    name: str = Query(..., min_length=2),
+    skip: int = Query(0, ge=0),
+) -> list[ProductResponse]:
+    return await service.search_by_name(name, skip)

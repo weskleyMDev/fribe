@@ -67,6 +67,18 @@ class ProductRepository:
 
         return list(result.scalars().all())
 
+    async def search_by_name(self, name: str, skip: int) -> list[Product]:
+        result = await self.session.execute(
+            select(Product)
+            .where(Product.name.ilike(f"%{name}%"))
+            .options(joinedload(Product.category))
+            .order_by(func.lower(Product.name), Product.id)
+            .offset(skip)
+            .limit(DEFAULT_RESULT_LIMIT)
+        )
+
+        return list(result.scalars().all())
+
     async def category_exists(self, category_id: int) -> bool:
         result = await self.session.execute(
             select(Category.id).where(Category.id == category_id)

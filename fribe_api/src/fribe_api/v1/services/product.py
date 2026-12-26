@@ -53,6 +53,13 @@ class ProductService:
 
         return [self._to_response(product) for product in products]
 
+    async def search_by_name(
+        self, name: str, skip: int
+    ) -> list[ProductResponse]:
+        products = await self.repository.search_by_name(name.lower(), skip)
+
+        return [self._to_response(product) for product in products]
+
     async def create(self, data: ProductCreate) -> ProductResponse:
         if not await self.repository.category_exists(data.category_id):
             raise ProductCategoryNotFoundError
