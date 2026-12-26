@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Path, Query, status
 from fastapi.responses import JSONResponse
 
 from fribe_api.v1.api.dependencies import (
@@ -32,7 +32,7 @@ async def create_sale(service: SaleCommandServiceDep, data: SaleCreate):
 
 @router.get("/", response_model=SalePage)
 async def get_sales(
-    service: SaleQueryServiceDep, params: Annotated[SalePageQuery, Depends()]
+    service: SaleQueryServiceDep, params: Annotated[SalePageQuery, Query()]
 ):
 
     return await service.get_sale_page(

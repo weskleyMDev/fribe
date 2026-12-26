@@ -55,3 +55,10 @@ def yearly_range(target_date: date) -> DateRange:
     end = date(target_date.year + 1, 1, 1)
 
     return _to_utc_range(start, end)
+
+
+def custom_range(start_date: date, end_date: date) -> DateRange:
+    return _to_utc_range(
+        start_date,
+        end_date + timedelta(days=1),
+    )
