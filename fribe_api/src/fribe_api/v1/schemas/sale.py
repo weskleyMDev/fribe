@@ -1,11 +1,20 @@
 import base64
+import binascii
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 import json
 from uuid import UUID
 
-from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AliasPath,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
+from pydantic_core import PydanticCustomError
 
 from fribe_api.v1.enums.sale import SaleStatus
 from fribe_api.v1.models.sale import DiscountType, PaymentStatus, Sale
@@ -130,6 +139,22 @@ class SalePageFilters(BaseModel):
 class SalePageQuery(SalePageFilters):
     cursor: str | None = None
     limit: int = Field(default=10, ge=1, le=100)
+
+    @field_validator("cursor")
+    @classmethod
+    def validate_cursor(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+
+        try:
+            SaleCursor.decode(value)
+        except (ValueError, binascii.Error) as err:
+            raise PydanticCustomError(
+                "INVALID_CURSOR",
+                "Invalid pagination cursor",
+            ) from err
+
+        return value
 
 
 @dataclass(frozen=True, slots=True)

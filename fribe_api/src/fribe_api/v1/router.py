@@ -6,6 +6,9 @@ from fribe_api.v1.routes.admin.audit_log import router as admin_audit_router
 from fribe_api.v1.routes.admin.category import router as admin_category_router
 from fribe_api.v1.routes.admin.product import router as admin_product_router
 from fribe_api.v1.routes.admin.sale import router as admin_sale_router
+from fribe_api.v1.routes.admin.sale_report import (
+    router as admin_sale_report_router,
+)
 from fribe_api.v1.routes.admin.stock_movement import (
     router as admin_stock_movement_router,
 )
@@ -70,6 +73,11 @@ admin_router.include_router(
 )
 admin_router.include_router(
     admin_sale_router, prefix="/sales", tags=["Admin - Sales"]
+)
+admin_router.include_router(
+    admin_sale_report_router,
+    prefix="/sale-reports",
+    tags=["Admin - Sale Reports"],
 )
 
 api_router.include_router(admin_router)

@@ -16,6 +16,7 @@ from fribe_api.v1.services.product import ProductService
 from fribe_api.v1.services.role import RoleService
 from fribe_api.v1.services.sale.sale_command import SaleCommandService
 from fribe_api.v1.services.sale.sale_query import SaleQueryService
+from fribe_api.v1.services.sale.sale_report import SaleReportService
 from fribe_api.v1.services.stock_movement import StockMovementService
 
 
@@ -93,4 +94,13 @@ def get_authenticate_user(
 
 AuthenticateUserDep = Annotated[
     AuthenticateUser, Depends(get_authenticate_user)
+]
+
+
+def get_sale_report_service(uow: UnitOfWorkDep) -> SaleReportService:
+    return SaleReportService(uow.session)
+
+
+SaleReportServiceDep = Annotated[
+    SaleReportService, Depends(get_sale_report_service)
 ]
