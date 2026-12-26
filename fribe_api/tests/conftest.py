@@ -5,7 +5,7 @@ from httpx import ASGITransport, AsyncClient
 import pytest
 import pytest_asyncio
 from redis.asyncio import Redis, from_url
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import (
     AsyncConnection,
     AsyncSession,
@@ -56,6 +56,9 @@ async def test_engine(test_infrastructure):
 
     try:
         async with engine.begin() as connection:
+            await connection.execute(
+                text("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+            )
             await connection.run_sync(Base.metadata.create_all)
 
         yield engine
