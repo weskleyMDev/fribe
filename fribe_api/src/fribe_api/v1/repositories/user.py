@@ -1,5 +1,5 @@
 from pydantic import SecretStr
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -106,6 +106,13 @@ class UserRepository:
         return user
 
     async def update_password(self, user: User) -> None:
+        await self.session.flush()
+
+    async def update_password_hash(self, user_id: int, new_hash: str) -> None:
+        await self.session.execute(
+            update(User).where(User.id == user_id).values(password=new_hash)
+        )
+
         await self.session.flush()
 
     async def delete(self, user: User) -> None:

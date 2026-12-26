@@ -146,6 +146,9 @@ class UserService:
             password_hash=user_password,
         )
 
+    async def update_password_hash(self, user_id: int, new_hash: str) -> None:
+        await self.repository.update_password_hash(user_id, new_hash)
+
     async def set_default_admin(self, data: UserCreate) -> None:
         admin_role_id = await self.repository.get_role_id_by_name(
             RoleType.ADMIN
