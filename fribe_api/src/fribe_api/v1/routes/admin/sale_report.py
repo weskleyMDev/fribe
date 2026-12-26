@@ -8,7 +8,6 @@ from fribe_api.v1.schemas.sale_report import (
     SalesFinancialSummaryResp,
 )
 
-
 router = APIRouter()
 
 
