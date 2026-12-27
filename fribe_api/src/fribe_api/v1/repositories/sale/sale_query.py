@@ -133,3 +133,13 @@ class SaleQueryRepository:
         )
 
         return list(result.scalars().all())
+
+    async def get_by_id_for_admin(self, sale_id: int) -> Sale | None:
+        result = await self.session.execute(
+            select(Sale)
+            .where(Sale.id == sale_id)
+            .options(*self._sale_relationships())
+            .execution_options(populate_existing=True)
+        )
+
+        return result.scalar_one_or_none()

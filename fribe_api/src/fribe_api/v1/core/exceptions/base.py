@@ -4,7 +4,7 @@ from fastapi import status
 class BaseError(Exception):
     def __init__(
         self,
-        message: str,
+        message: str | None = None,
         error: str = "BASE_ERROR",
         error_type: str | None = None,
         status_code: int = status.HTTP_400_BAD_REQUEST,

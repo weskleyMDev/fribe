@@ -8,7 +8,7 @@ class SaleNotFoundError(BaseError):
 
     def __init__(
         self,
-        message: str,
+        message: str | None = None,
         error_type: str | None = None,
     ) -> None:
         super().__init__(
@@ -135,4 +135,37 @@ class SalePaymentNotAllowedError(BaseError):
             message="It is not possible to add a payment to a cancelled sale",
             status_code=status.HTTP_409_CONFLICT,
             error_type="PAYMENT_NOT_ALLOWED",
+        )
+
+
+class InvalidPaymentAmountError(BaseError):
+    """Raised when payment amount is invalid"""
+
+    def __init__(self) -> None:
+        super().__init__(
+            message="Invalid payment amount value",
+            status_code=status.HTTP_409_CONFLICT,
+            error_type="INVALID_PAYMENT_AMOUNT",
+        )
+
+
+class SalePaymentNotFoundError(BaseError):
+    """Raised when a sale payment is not found."""
+
+    def __init__(self, payment_id: int) -> None:
+        super().__init__(
+            message=f"Sale payment with id={payment_id} not found",
+            status_code=status.HTTP_404_NOT_FOUND,
+            error_type="SALE_PAYMENT_NOT_FOUND",
+        )
+
+
+class SalePaymentAlreadyProcessedError(BaseError):
+    """Raised when attempting to process a payment that is not pending."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            message="Sale payment has already been processed",
+            status_code=status.HTTP_409_CONFLICT,
+            error_type="SALE_PAYMENT_ALREADY_PROCESSED",
         )

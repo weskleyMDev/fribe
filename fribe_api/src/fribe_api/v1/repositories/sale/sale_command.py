@@ -1,9 +1,13 @@
+from decimal import Decimal
 from uuid import uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
+from fribe_api.v1.core.constants import ZERO
+from fribe_api.v1.enums.sale_payment_status import SalePaymentStatus
 from fribe_api.v1.models.product import Product
 from fribe_api.v1.models.sale import Sale
 from fribe_api.v1.models.sale_item import SaleItem
@@ -96,6 +100,63 @@ class SaleCommandRepository:
         )
 
         return list(result.scalars().all())
+
+    async def get_reserved_payment_amount(
+        self,
+        sale_id: int,
+    ) -> Decimal:
+        result = await self.session.execute(
+            select(func.coalesce(func.sum(SalePayment.amount), ZERO)).where(
+                SalePayment.sale_id == sale_id,
+                SalePayment.status.in_(
+                    [
+                        SalePaymentStatus.PENDING.value,
+                        SalePaymentStatus.CONFIRMED.value,
+                    ]
+                ),
+            )
+        )
+
+        return result.scalar_one()
+
+    async def get_payment_by_id(
+        self,
+        payment_id: int,
+        sale_id: int,
+    ) -> SalePayment | None:
+        result = await self.session.execute(
+            select(SalePayment).where(
+                SalePayment.id == payment_id,
+                SalePayment.sale_id == sale_id,
+            )
+        )
+
+        return result.scalar_one_or_none()
+
+    async def get_by_id_for_admin_update(
+        self,
+        sale_id: int,
+    ) -> Sale | None:
+        result = await self.session.execute(
+            select(Sale)
+            .where(Sale.id == sale_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+
+        return result.scalar_one_or_none()
+
+    async def get_payment_with_sale(
+        self,
+        payment_id: int,
+    ) -> SalePayment | None:
+        result = await self.session.execute(
+            select(SalePayment)
+            .where(SalePayment.id == payment_id)
+            .options(joinedload(SalePayment.sale))
+        )
+
+        return result.scalar_one_or_none()
 
     def add_item(self, item: SaleItem) -> SaleItem:
         self.session.add(item)

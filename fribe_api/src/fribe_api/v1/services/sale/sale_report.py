@@ -44,25 +44,22 @@ class SaleReportService:
         )
 
     def _resolve_period(self, query: SaleReportQuery) -> DateRange:
-        if query.period == ReportPeriodType.DAILY:
-            return daily_range(self._require_reference_date(query))
+        if query.period == ReportPeriodType.CUSTOM:
+            if query.start_date is None or query.end_date is None:
+                raise ValueError
 
-        if query.period == ReportPeriodType.WEEKLY:
-            return weekly_range(self._require_reference_date(query))
+            return custom_range(query.start_date, query.end_date)
 
-        if query.period == ReportPeriodType.MONTHLY:
-            return monthly_range(self._require_reference_date(query))
+        reference_date = self._require_reference_date(query)
 
-        if query.period == ReportPeriodType.YEARLY:
-            return yearly_range(self._require_reference_date(query))
+        resolvers = {
+            ReportPeriodType.DAILY: daily_range,
+            ReportPeriodType.WEEKLY: weekly_range,
+            ReportPeriodType.MONTHLY: monthly_range,
+            ReportPeriodType.YEARLY: yearly_range,
+        }
 
-        if query.start_date is None or query.end_date is None:
-            raise ValueError("Start date and end date are required")
-
-        return custom_range(
-            query.start_date,
-            query.end_date,
-        )
+        return resolvers[query.period](reference_date)
 
     async def get_financial_summary(
         self,
@@ -76,6 +73,11 @@ class SaleReportService:
         )
 
         payments = await self.repository.get_payments_by_method(
+            start=start,
+            end=end,
+        )
+
+        pending_total = await self.repository.get_pending_total(
             start=start,
             end=end,
         )
@@ -94,8 +96,6 @@ class SaleReportService:
         ]
 
         received_total = sum(payment_totals.values(), ZERO)
-
-        pending_total = summary.net_total - received_total
 
         return SalesFinancialSummaryResp(
             gross_total=summary.gross_total,

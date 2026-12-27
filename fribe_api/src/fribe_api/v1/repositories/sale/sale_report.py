@@ -1,9 +1,12 @@
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from fribe_api.v1.core.constants import ZERO
 from fribe_api.v1.enums.sale import SaleStatus
+from fribe_api.v1.enums.sale_payment_status import SalePaymentStatus
 from fribe_api.v1.models.sale import Sale
 from fribe_api.v1.models.sale_payment import SalePayment
 from fribe_api.v1.schemas.sale_report import (
@@ -50,19 +53,67 @@ class SaleReportRepository:
     ) -> list[PaymentMethodSummaryResp]:
         result = await self.session.execute(
             select(
-                SalePayment.method, func.sum(SalePayment.amount).label("total")
+                SalePayment.method,
+                func.sum(SalePayment.amount).label("total"),
             )
             .join(Sale, Sale.id == SalePayment.sale_id)
             .where(
+                SalePayment.status == SalePaymentStatus.CONFIRMED.value,
+                SalePayment.confirmed_at >= start,
+                SalePayment.confirmed_at < end,
                 Sale.status == SaleStatus.COMPLETED.value,
-                Sale.completed_at >= start,
-                Sale.completed_at < end,
             )
             .group_by(SalePayment.method)
             .order_by(SalePayment.method)
         )
 
         return [
-            PaymentMethodSummaryResp(method=row.method, total=row.total)
+            PaymentMethodSummaryResp(
+                method=row.method,
+                total=row.total,
+            )
             for row in result
         ]
+
+    async def get_pending_total(
+        self,
+        start: datetime,
+        end: datetime,
+    ) -> Decimal:
+        confirmed_payments = (
+            select(
+                SalePayment.sale_id,
+                func.sum(SalePayment.amount).label("confirmed_total"),
+            )
+            .where(
+                SalePayment.status == SalePaymentStatus.CONFIRMED.value,
+            )
+            .group_by(SalePayment.sale_id)
+            .subquery()
+        )
+
+        result = await self.session.execute(
+            select(
+                func.coalesce(
+                    func.sum(
+                        Sale.total
+                        - func.coalesce(
+                            confirmed_payments.c.confirmed_total,
+                            ZERO,
+                        )
+                    ),
+                    ZERO,
+                )
+            )
+            .outerjoin(
+                confirmed_payments,
+                confirmed_payments.c.sale_id == Sale.id,
+            )
+            .where(
+                Sale.status == SaleStatus.COMPLETED.value,
+                Sale.completed_at >= start,
+                Sale.completed_at < end,
+            )
+        )
+
+        return result.scalar_one()

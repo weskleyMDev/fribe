@@ -7,15 +7,20 @@ from fribe_api.v1.core.exceptions.customer import CustomerByIdNotFoundError
 from fribe_api.v1.core.exceptions.sale import (
     CustomerRequiredError,
     InsufficientSaleStockError,
+    InvalidPaymentAmountError,
     PaymentExceedTotalError,
     SaleAlreadyCancelledError,
     SaleAlreadyPaidError,
     SaleByIdNotFoundError,
+    SaleNotFoundError,
+    SalePaymentAlreadyProcessedError,
     SalePaymentNotAllowedError,
+    SalePaymentNotFoundError,
     SaleProductNotFoundError,
 )
 from fribe_api.v1.core.utils import validate_unit_quantity
 from fribe_api.v1.enums.sale import PaymentStatus, SaleStatus
+from fribe_api.v1.enums.sale_payment_status import SalePaymentStatus
 from fribe_api.v1.enums.stock_movement import MovementReason, MovementType
 from fribe_api.v1.models import Product
 from fribe_api.v1.models.sale import Sale
@@ -67,12 +72,9 @@ class SaleCommandService:
             gross_total,
         )
 
-        paid_amount = self._validate_payments(
-            data,
-            sale_totals.total,
-        )
+        self._validate_payments(data, sale_totals.total)
 
-        sale = self._build_sale(data, sale_totals, paid_amount)
+        sale = self._build_sale(data, sale_totals)
 
         sale, created = await self.command_repository.create(sale)
 
@@ -121,11 +123,9 @@ class SaleCommandService:
 
         sale = await self._get_sale_for_payment(sale_id)
 
-        amount = self._validate_payment_amount(sale, data)
+        amount = await self._validate_payment_amount(sale, data)
 
         self._register_payment(sale.id, data, amount)
-
-        self._update_sale_payment_status(sale, amount)
 
         await self.command_repository.flush()
 
@@ -221,24 +221,18 @@ class SaleCommandService:
             total=money(gross_total - discount_amount),
         )
 
-    def _validate_payments(self, data: SaleCreate, total: Decimal) -> Decimal:
-        paid_amount = money(
+    def _validate_payments(self, data: SaleCreate, total: Decimal) -> None:
+        pending_amount = money(
             sum((payment.amount for payment in data.payments), ZERO)
         )
 
-        if paid_amount > total:
+        if pending_amount > total:
             raise PaymentExceedTotalError
 
-        if total - paid_amount > ZERO and data.customer_id is None:
+        if total > ZERO and data.customer_id is None:
             raise CustomerRequiredError
 
-        return paid_amount
-
-    def _build_sale(
-        self, data: SaleCreate, totals: SaleTotals, paid_amount: Decimal
-    ) -> Sale:
-        payment_status = calculate_payment_status(totals.total, paid_amount)
-
+    def _build_sale(self, data: SaleCreate, totals: SaleTotals) -> Sale:
         return Sale(
             idempotency_key=str(data.idempotency_key),
             gross_total=totals.gross_total,
@@ -246,9 +240,9 @@ class SaleCommandService:
             discount_value=totals.discount_value,
             discount_amount=totals.discount_amount,
             total=totals.total,
-            paid_amount=paid_amount,
+            paid_amount=ZERO,
             status=SaleStatus.COMPLETED.value,
-            payment_status=payment_status.value,
+            payment_status=PaymentStatus.PENDING.value,
             user_id=self.user_id,
             customer_id=data.customer_id,
             completed_at=datetime.now(UTC),
@@ -383,18 +377,78 @@ class SaleCommandService:
 
         return sale
 
-    def _validate_payment_amount(
+    async def _validate_payment_amount(
         self,
         sale: Sale,
         data: SalePaymentCreate,
     ) -> Decimal:
-        remaining_amount = money(sale.total - sale.paid_amount)
+        reserved_amount = (
+            await self.command_repository.get_reserved_payment_amount(sale.id)
+        )
+
+        available_amount = money(sale.total - reserved_amount)
         amount = money(data.amount)
 
-        if amount > remaining_amount:
+        if amount <= ZERO:
+            raise InvalidPaymentAmountError
+
+        if amount > available_amount:
             raise PaymentExceedTotalError
 
         return amount
+
+    async def confirm_payment(
+        self,
+        payment_id: int,
+    ) -> SaleResponse:
+
+        payment = await self.command_repository.get_payment_with_sale(
+            payment_id
+        )
+
+        if payment is None:
+            raise SalePaymentNotFoundError(payment_id)
+
+        sale = await self.command_repository.get_by_id_for_admin_update(
+            payment.sale_id
+        )
+
+        if sale is None:
+            raise SaleByIdNotFoundError(payment.sale_id)
+
+        payment = await self.command_repository.get_payment_by_id(
+            payment_id=payment_id,
+            sale_id=sale.id,
+        )
+
+        if payment is None:
+            raise SalePaymentNotFoundError(payment_id)
+
+        if sale.status == SaleStatus.CANCELLED.value:
+            raise SalePaymentNotAllowedError
+
+        if payment.status != SalePaymentStatus.PENDING.value:
+            raise SalePaymentAlreadyProcessedError
+
+        payment.status = SalePaymentStatus.CONFIRMED.value
+        payment.confirmed_at = datetime.now(UTC)
+        payment.confirmed_by_user_id = self.user_id
+
+        sale.paid_amount = money(sale.paid_amount + payment.amount)
+
+        sale.payment_status = calculate_payment_status(
+            sale.total,
+            sale.paid_amount,
+        ).value
+
+        await self.command_repository.flush()
+
+        sale = await self.query_repository.get_by_id_for_admin(sale.id)
+
+        if sale is None:
+            raise SaleNotFoundError
+
+        return self._to_response(sale)
 
     def _register_payment(
         self,
@@ -409,15 +463,3 @@ class SaleCommandService:
         )
 
         self.command_repository.add_payment(payment)
-
-    def _update_sale_payment_status(
-        self,
-        sale: Sale,
-        amount: Decimal,
-    ) -> None:
-        sale.paid_amount = money(sale.paid_amount + amount)
-
-        sale.payment_status = calculate_payment_status(
-            sale.total,
-            sale.paid_amount,
-        ).value
