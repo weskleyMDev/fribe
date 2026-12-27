@@ -10,9 +10,8 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import DeclarativeBase
 
+from fribe_api.v1.database.settings import settings
 from fribe_api.v1.infrastructure.unit_of_work import UnitOfWork
-
-from .settings import settings
 
 DATABASE_URL = URL.create(
     drivername="postgresql+asyncpg",
@@ -24,7 +23,6 @@ DATABASE_URL = URL.create(
 )
 
 engine = create_async_engine(DATABASE_URL, echo=False)
-# test_engine = create_async_engine(settings.TEST_DATABASE_URL, echo=False)
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,

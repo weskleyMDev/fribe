@@ -64,7 +64,7 @@ class SaleQueryService:
         )
 
         return SalePage(
-            items=[self._to_response(sale) for sale in page.items],
+            sales=[self._to_response(sale) for sale in page.items],
             next_cursor=page.next_cursor.encode()
             if page.next_cursor
             else None,

@@ -133,7 +133,7 @@ class SaleCommandService:
 
         return self._to_response(sale)
 
-    # GENERAL METHODS
+    # ========== GENERAL METHODS ========== #
     @staticmethod
     def _to_response(sale: Sale) -> SaleResponse:
         return SaleResponse.model_validate(sale)

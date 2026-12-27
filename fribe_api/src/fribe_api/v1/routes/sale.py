@@ -33,7 +33,7 @@ async def create_sale(service: SaleCommandServiceDep, data: SaleCreate):
 @router.get("/", response_model=SalePage)
 async def get_sales(
     service: SaleQueryServiceDep, params: Annotated[SalePageQuery, Query()]
-):
+) -> SalePage:
 
     return await service.get_sale_page(
         cursor=SaleCursor.decode(params.cursor) if params.cursor else None,

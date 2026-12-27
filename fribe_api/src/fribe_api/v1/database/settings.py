@@ -1,5 +1,7 @@
-from typing import Literal
+from functools import lru_cache
+from typing import Annotated, Literal
 
+from fastapi import Depends
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -41,4 +43,10 @@ class DatabaseSettings(BaseSettings):
         return self
 
 
-settings = DatabaseSettings()  # type: ignore[argument-list]
+@lru_cache
+def _get_settings() -> DatabaseSettings:
+    return DatabaseSettings()
+
+
+SettingsDep = Annotated[DatabaseSettings, Depends(_get_settings)]
+settings = _get_settings()

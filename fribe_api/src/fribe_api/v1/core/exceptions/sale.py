@@ -8,8 +8,8 @@ class SaleNotFoundError(BaseError):
 
     def __init__(
         self,
-        message: str | None = None,
-        error_type: str | None = None,
+        message: str = "Sale not found",
+        error_type: str = "SALE_NOT_FOUND",
     ) -> None:
         super().__init__(
             message=message,

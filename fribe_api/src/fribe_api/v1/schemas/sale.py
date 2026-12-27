@@ -34,7 +34,7 @@ class SaleCreate(BaseModel):
         decimal_places=2,
     )
     items: list[SaleItemCreate] = Field(min_length=1)
-    payments: list[SalePaymentCreate] = Field(default_factory=list)  # type: ignore
+    payments: list[SalePaymentCreate] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_sale(self):
@@ -122,7 +122,7 @@ class SaleRepositoryPage:
 
 
 class SalePage(BaseModel):
-    items: list[SaleResponse]
+    sales: list[SaleResponse]
     next_cursor: str | None = None
     has_more: bool
 

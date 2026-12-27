@@ -19,7 +19,7 @@ from fribe_api.v1.routes.product import router as product_router
 from fribe_api.v1.routes.sale import router as sale_router
 from fribe_api.v1.routes.user import router as user_router
 
-# ================ PUBLIC ================
+# ================ PUBLIC ================ #
 
 api_router = APIRouter()
 
@@ -29,7 +29,7 @@ api_router.include_router(
     tags=["Authentication"],
 )
 
-# ================ AUTHENTICATED ================
+# ================ AUTHENTICATED ================ #
 
 authenticated_router = APIRouter(dependencies=[Depends(get_current_user)])
 
@@ -48,7 +48,7 @@ authenticated_router.include_router(
 
 api_router.include_router(authenticated_router)
 
-# ================ ADMIN ================
+# ================ ADMIN ================ #
 
 admin_router = APIRouter(
     prefix="/admin", dependencies=[Depends(require_role(RoleType.ADMIN))]

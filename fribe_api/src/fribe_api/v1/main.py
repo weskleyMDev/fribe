@@ -88,7 +88,9 @@ async def validation_exception_handler(
     errors = exc.errors()
     response = ErrorResponse(
         error="VALIDATION_ERROR",
-        error_type=errors[0]["type"].upper() if errors else None,
+        error_type=errors[0]["type"].upper()
+        if errors
+        else "VALIDATION_ERROR_TYPE",
         message=errors[0]["msg"] if errors else "Validation error",
         path=f"{request.method} {request.url.path}",
     )
