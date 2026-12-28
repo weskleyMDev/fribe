@@ -1,8 +1,10 @@
 {
     "cSpell.ignorePaths": [
-        "lib/l10n/*"
+        "lib/core/localization/l10n/*",
+        "lib/core/localization/generated/*"
     ],
     "cSpell.ignoreWords": [
-        "fribe"
+        "fribe",
+        "xcworkspace"
     ]
 }

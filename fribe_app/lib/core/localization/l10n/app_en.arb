@@ -1,6 +1,9 @@
 {
   "@@locale": "en",
   "appName": "Fribe",
+  "@appName": {
+    "description": "Title of the application"
+  },
   "welcomeUser": "Welcome, {name}!",
   "@welcomeUser": {
     "description": "Welcome message to the user",
@@ -28,6 +31,16 @@
   "serverTimeout": "Server timeout. Please try again later.",
   "@serverTimeout": {
     "description": "Error message when the server times out",
+    "type": "text"
+  },
+  "signIn": "Sign In",
+  "@signIn": {
+    "description": "Button text for signing into the account",
+    "type": "text"
+  },
+  "password": "Password",
+  "@password": {
+    "description": "Label for the password field",
     "type": "text"
   }
 }

@@ -94,41 +94,53 @@ abstract class S {
     Locale('pt'),
   ];
 
-  /// Titulo do aplicativo
+  /// Title of the application
   ///
-  /// In pt, this message translates to:
+  /// In en, this message translates to:
   /// **'Fribe'**
   String get appName;
 
-  /// Mensagem de boas-vindas ao usuário
+  /// Welcome message to the user
   ///
-  /// In pt, this message translates to:
-  /// **'Bem-vindo, {name}!'**
+  /// In en, this message translates to:
+  /// **'Welcome, {name}!'**
   String welcomeUser(String name);
 
-  /// Aviso de revogação de todas as sessões
+  /// Warning for revoking all sessions
   ///
-  /// In pt, this message translates to:
-  /// **'Todas as sessões ativas serão encerradas, incluindo esta. Você precisará fazer login novamente.'**
+  /// In en, this message translates to:
+  /// **'All active sessions will be terminated, including this one. You will need to log in again.'**
   String get revokeAllSessionsWarning;
 
-  /// Texto do botão para tentar novamente uma ação
+  /// Button text for retrying an action
   ///
-  /// In pt, this message translates to:
-  /// **'Tente novamente'**
+  /// In en, this message translates to:
+  /// **'Try again'**
   String get tryAgain;
 
-  /// Mensagem de erro quando não é possível conectar ao servidor
+  /// Error message when unable to connect to the server
   ///
-  /// In pt, this message translates to:
-  /// **'Não foi possível conectar ao servidor.'**
+  /// In en, this message translates to:
+  /// **'Unable to connect to the server.'**
   String get unableToConnectServer;
 
-  /// Mensagem de erro quando o servidor atinge o tempo limite
+  /// Error message when the server times out
   ///
-  /// In pt, this message translates to:
-  /// **'Tempo limite do servidor. Por favor, tente novamente mais tarde.'**
+  /// In en, this message translates to:
+  /// **'Server timeout. Please try again later.'**
   String get serverTimeout;
+
+  /// Button text for signing into the account
+  ///
+  /// In en, this message translates to:
+  /// **'Sign In'**
+  String get signIn;
+
+  /// Label for the password field
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

@@ -29,4 +29,10 @@ class SEn extends S {
 
   @override
   String get serverTimeout => 'Server timeout. Please try again later.';
+
+  @override
+  String get signIn => 'Sign In';
+
+  @override
+  String get password => 'Password';
 }

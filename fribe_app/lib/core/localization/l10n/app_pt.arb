@@ -1,0 +1,11 @@
+{
+  "@@locale": "pt",
+  "appName": "Fribe",
+  "welcomeUser": "Bem-vindo, {name}!",
+  "revokeAllSessionsWarning": "Todas as sessões ativas serão encerradas, incluindo esta. Você precisará fazer login novamente.",
+  "tryAgain": "Tente novamente",
+  "unableToConnectServer": "Não foi possível conectar ao servidor.",
+  "serverTimeout": "Tempo limite do servidor. Por favor, tente novamente mais tarde.",
+  "signIn": "Entrar",
+  "password": "Senha"
+}

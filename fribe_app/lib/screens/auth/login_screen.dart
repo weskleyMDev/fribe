@@ -4,6 +4,7 @@ import 'package:formz/formz.dart';
 import 'package:fribe_app/blocs/auth/auth_bloc.dart';
 import 'package:fribe_app/blocs/auth/validators/email.dart';
 import 'package:fribe_app/blocs/auth/validators/password.dart';
+import 'package:fribe_app/core/localization/localization_extension.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Login screen for authenticating existing users.
@@ -89,10 +90,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
-                        'Entrar',
+                      Text(
+                        context.l10n.signIn,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.bold,
                         ),
@@ -122,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         enabled: !isLoading,
                         obscureText: _obscurePassword,
                         decoration: InputDecoration(
-                          labelText: 'Senha',
+                          labelText: context.l10n.password,
                           border: const OutlineInputBorder(),
                           suffixIcon: IconButton(
                             onPressed: () {
@@ -169,7 +170,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Text('Entrar'),
+                            : Text(context.l10n.signIn),
                       ),
                     ],
                   ),

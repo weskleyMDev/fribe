@@ -30,4 +30,10 @@ class SPt extends S {
   @override
   String get serverTimeout =>
       'Tempo limite do servidor. Por favor, tente novamente mais tarde.';
+
+  @override
+  String get signIn => 'Entrar';
+
+  @override
+  String get password => 'Senha';
 }
