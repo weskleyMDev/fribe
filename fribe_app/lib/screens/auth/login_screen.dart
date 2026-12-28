@@ -1,4 +1,3 @@
-// cspell:ignore fribe
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:formz/formz.dart';
 import 'package:fribe_app/blocs/auth/auth_bloc.dart';

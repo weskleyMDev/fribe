@@ -13,6 +13,15 @@
       }
     }
   },
+  "userProfile": "Profile: {role}",
+  "@userProfile": {
+    "description": "User profile label",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
   "revokeAllSessionsWarning": "All active sessions will be terminated, including this one. You will need to log in again.",
   "@revokeAllSessionsWarning": {
     "description": "Warning for revoking all sessions",
@@ -41,6 +50,31 @@
   "password": "Password",
   "@password": {
     "description": "Label for the password field",
+    "type": "text"
+  },
+  "exit": "Exit",
+  "@exit": {
+    "description": "Label for exiting the application",
+    "type": "text"
+  },
+  "moreOptions": "More Options",
+  "@moreOptions": {
+    "description": "Label for more options menu",
+    "type": "text"
+  },
+  "revokeAllSessions": "Revoke All Sessions",
+  "@revokeAllSessions": {
+    "description": "Label for revoking all sessions",
+    "type": "text"
+  },
+  "revokeAll": "Revoke All",
+  "@revokeAll": {
+    "description": "Label for revoke all button",
+    "type": "text"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Label for cancel action",
     "type": "text"
   }
 }

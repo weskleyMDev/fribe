@@ -18,6 +18,11 @@ class SPt extends S {
   }
 
   @override
+  String userProfile(String role) {
+    return 'Perfil: $role';
+  }
+
+  @override
   String get revokeAllSessionsWarning =>
       'Todas as sessões ativas serão encerradas, incluindo esta. Você precisará fazer login novamente.';
 
@@ -36,4 +41,19 @@ class SPt extends S {
 
   @override
   String get password => 'Senha';
+
+  @override
+  String get exit => 'Sair';
+
+  @override
+  String get moreOptions => 'Mais opções';
+
+  @override
+  String get revokeAllSessions => 'Revogar Todas as Sessões';
+
+  @override
+  String get revokeAll => 'Revogar Todas';
+
+  @override
+  String get cancel => 'Cancelar';
 }

@@ -18,6 +18,11 @@ class SEn extends S {
   }
 
   @override
+  String userProfile(String role) {
+    return 'Profile: $role';
+  }
+
+  @override
   String get revokeAllSessionsWarning =>
       'All active sessions will be terminated, including this one. You will need to log in again.';
 
@@ -35,4 +40,19 @@ class SEn extends S {
 
   @override
   String get password => 'Password';
+
+  @override
+  String get exit => 'Exit';
+
+  @override
+  String get moreOptions => 'More Options';
+
+  @override
+  String get revokeAllSessions => 'Revoke All Sessions';
+
+  @override
+  String get revokeAll => 'Revoke All';
+
+  @override
+  String get cancel => 'Cancel';
 }

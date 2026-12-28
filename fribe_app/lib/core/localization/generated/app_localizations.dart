@@ -106,6 +106,12 @@ abstract class S {
   /// **'Welcome, {name}!'**
   String welcomeUser(String name);
 
+  /// User profile label
+  ///
+  /// In en, this message translates to:
+  /// **'Profile: {role}'**
+  String userProfile(String role);
+
   /// Warning for revoking all sessions
   ///
   /// In en, this message translates to:
@@ -141,6 +147,36 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Password'**
   String get password;
+
+  /// Label for exiting the application
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get exit;
+
+  /// Label for more options menu
+  ///
+  /// In en, this message translates to:
+  /// **'More Options'**
+  String get moreOptions;
+
+  /// Label for revoking all sessions
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke All Sessions'**
+  String get revokeAllSessions;
+
+  /// Label for revoke all button
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke All'**
+  String get revokeAll;
+
+  /// Label for cancel action
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {
