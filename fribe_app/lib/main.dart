@@ -38,7 +38,7 @@ Future<void> main() async {
 }
 
 /// The root widget of the Fribe application.
-final class FribeApp extends StatefulWidget {
+final class FribeApp extends StatelessWidget {
   /// Creates the root widget with the provided authentication service.
   const new({super.key, required this.injector});
 
@@ -46,57 +46,75 @@ final class FribeApp extends StatefulWidget {
   final Injector injector;
 
   @override
-  State<FribeApp> createState() => _FribeAppState();
+  Widget build(BuildContext context) {
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider(
+          create: (_) => AuthRepository(authService: injector.authService),
+        ),
+      ],
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (context) =>
+                AuthBloc(authRepository: context.read<AuthRepository>())
+                  ..add(const AuthSessionCheckRequested()),
+          ),
+        ],
+        child: Builder(
+          builder: (context) => _AppRouterScope(
+            authBloc: context.read<AuthBloc>(),
+            injector: injector,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-final class _FribeAppState extends State<FribeApp> {
-  late final AuthRepository _authRepository;
-  late final AuthBloc _authBloc;
+final class _AppRouterScope extends StatefulWidget {
+  const new({required this.authBloc, required this.injector});
+
+  final AuthBloc authBloc;
+  final Injector injector;
+
+  @override
+  State<_AppRouterScope> createState() => _AppRouterScopeState();
+}
+
+final class _AppRouterScopeState extends State<_AppRouterScope> {
   late final AppRouter _appRouter;
 
   @override
   void initState() {
     super.initState();
 
-    _authRepository = AuthRepository(authService: widget.injector.authService);
-    _authBloc = AuthBloc(authRepository: _authRepository);
-    _appRouter = AppRouter(authBloc: _authBloc);
+    _appRouter = AppRouter(authBloc: widget.authBloc);
   }
 
   @override
   void dispose() {
-    unawaited(_disposeDependencies());
+    unawaited(_appRouter.dispose());
     super.dispose();
-  }
-
-  Future<void> _disposeDependencies() async {
-    await _appRouter.dispose();
-    await _authBloc.close();
   }
 
   @override
   Widget build(BuildContext context) {
-    return RepositoryProvider.value(
-      value: _authRepository,
-      child: BlocProvider.value(
-        value: _authBloc..add(const AuthSessionCheckRequested()),
-        child: MaterialApp.router(
-          title: 'Fribe',
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData.dark(useMaterial3: true),
-          localizationsDelegates: const [
-            S.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          supportedLocales: S.supportedLocales,
-          routerConfig: _appRouter.router,
-          builder: (context, child) => LocalizationInitializer(
-            injector: widget.injector,
-            child: child ?? const SizedBox.shrink(),
-          ),
-        ),
+    return MaterialApp.router(
+      title: 'Fribe',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark(useMaterial3: true),
+      localizationsDelegates: const [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: S.supportedLocales,
+      routerConfig: _appRouter.router,
+      builder: (context, child) => LocalizationInitializer(
+        injector: widget.injector,
+        child: child ?? const SizedBox.shrink(),
       ),
     );
   }

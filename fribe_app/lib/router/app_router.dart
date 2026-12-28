@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fribe_app/blocs/auth/auth_bloc.dart';
+import 'package:fribe_app/cubits/login/login_cubit.dart';
 import 'package:fribe_app/screens/admin/admin_home.dart';
 import 'package:fribe_app/screens/auth/login_screen.dart';
 import 'package:fribe_app/screens/splash_screen.dart';
@@ -89,7 +91,10 @@ final class AppRouter {
         GoRoute(
           path: '/login',
           name: 'login',
-          builder: (context, state) => const LoginScreen(),
+          builder: (context, state) => BlocProvider(
+            create: (_) => LoginFormCubit(),
+            child: const LoginScreen(),
+          ),
         ),
         GoRoute(
           path: '/admin',

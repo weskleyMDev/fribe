@@ -1,66 +1,25 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:formz/formz.dart';
 import 'package:fribe_app/blocs/auth/auth_bloc.dart';
-import 'package:fribe_app/blocs/auth/validators/email.dart';
-import 'package:fribe_app/blocs/auth/validators/password.dart';
 import 'package:fribe_app/core/localization/localization_extension.dart';
+import 'package:fribe_app/cubits/login/login_cubit.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Login screen for authenticating existing users.
-final class LoginScreen extends StatefulWidget {
+final class LoginScreen extends StatelessWidget {
   ///
   const new({super.key});
 
-  @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
+  void _onLoginPressed(BuildContext context) {
+    final formCubit = context.read<LoginFormCubit>()..validate();
 
-final class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
+    final formState = formCubit.state;
 
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-
-  Email _email = const Email.pure();
-  Password _password = const Password.pure();
-
-  bool _obscurePassword = true;
-
-  bool get _isFormValid {
-    return Formz.validate([_email, _password]);
-  }
-
-  @override
-  void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  void _onEmailChanged(String value) {
-    setState(() {
-      _email = Email.dirty(value);
-    });
-  }
-
-  void _onPasswordChanged(String value) {
-    setState(() {
-      _password = Password.dirty(value);
-    });
-  }
-
-  void _onLoginPressed() {
-    setState(() {
-      _email = Email.dirty(_emailController.text);
-      _password = Password.dirty(_passwordController.text);
-    });
-
-    if (!_isFormValid) return;
+    if (!formState.isValid) return;
 
     context.read<AuthBloc>().add(
       AuthLoginRequested(
-        email: _email.value.toLowerCase().trim(),
-        password: _password.value,
+        email: formState.email.value.toLowerCase().trim(),
+        password: formState.password.value,
       ),
     );
   }
@@ -69,120 +28,130 @@ final class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: BlocConsumer<AuthBloc, AuthState>(
-        listener: (context, state) {
-          if (state is AuthenticatedState) {
-            // Navigation will be implemented using GoRouter.
+        listener: (context, authState) {
+          if (authState is AuthenticatedState) {
+            // Navigation with GoRouter.
             return;
           }
         },
-        builder: (context, state) {
-          final isLoading = state is AuthLoading;
+        builder: (context, authState) {
+          final isLoading = authState is AuthLoading;
 
-          return Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        context.l10n.signIn,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
+          return BlocBuilder<LoginFormCubit, LoginFormState>(
+            builder: (context, formState) {
+              final formCubit = context.read<LoginFormCubit>();
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Form(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          context.l10n.appName,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
 
-                      const SizedBox(height: 32),
+                        const SizedBox(height: 32),
 
-                      TextFormField(
-                        controller: _emailController,
-                        enabled: !isLoading,
-                        keyboardType: TextInputType.emailAddress,
-                        autocorrect: false,
-                        decoration: const InputDecoration(
-                          labelText: 'E-mail',
-                          border: OutlineInputBorder(),
+                        TextFormField(
+                          enabled: !isLoading,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          autocorrect: false,
+                          decoration: const InputDecoration(
+                            labelText: 'E-mail',
+                            border: OutlineInputBorder(),
+                          ),
+                          onChanged: formCubit.emailChanged,
+                          onFieldSubmitted: (_) =>
+                              FocusScope.of(context).nextFocus(),
                         ),
-                        onChanged: _onEmailChanged,
-                      ),
 
-                      if (_email.displayError != null)
-                        _buildError(_email.displayError!.name),
+                        if (formState.email.displayError != null)
+                          _buildError(
+                            context,
+                            formState.email.displayError!.name,
+                          ),
 
-                      const SizedBox(height: 16),
+                        const SizedBox(height: 16),
 
-                      TextFormField(
-                        controller: _passwordController,
-                        enabled: !isLoading,
-                        obscureText: _obscurePassword,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.password,
-                          border: const OutlineInputBorder(),
-                          suffixIcon: IconButton(
-                            onPressed: () {
-                              setState(() {
-                                _obscurePassword = !_obscurePassword;
-                              });
-                            },
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility
-                                  : Icons.visibility_off,
+                        TextFormField(
+                          enabled: !isLoading,
+                          obscureText: formState.isPasswordObscured,
+                          textInputAction: TextInputAction.done,
+                          decoration: InputDecoration(
+                            labelText: context.l10n.password,
+                            border: const OutlineInputBorder(),
+                            suffixIcon: IconButton(
+                              onPressed: formCubit.togglePasswordVisibility,
+                              icon: Icon(
+                                formState.isPasswordObscured
+                                    ? Icons.visibility
+                                    : Icons.visibility_off,
+                              ),
                             ),
                           ),
+                          onChanged: formCubit.passwordChanged,
+                          onFieldSubmitted: (_) {
+                            if (!isLoading) {
+                              _onLoginPressed(context);
+                            }
+                          },
                         ),
-                        onChanged: _onPasswordChanged,
-                      ),
 
-                      if (_password.displayError != null)
-                        _buildError(_password.displayError!.name),
-
-                      if (state is UnauthorizedState &&
-                          state.message != null) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          state.message!,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
+                        if (formState.password.displayError != null)
+                          _buildError(
+                            context,
+                            formState.password.displayError!.name,
                           ),
-                          textAlign: TextAlign.center,
+
+                        if (authState is UnauthorizedState &&
+                            authState.message != null) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            authState.message!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+
+                        const SizedBox(height: 24),
+
+                        FilledButton(
+                          onPressed: isLoading || !formState.isValid
+                              ? null
+                              : () => _onLoginPressed(context),
+                          child: isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(context.l10n.signIn),
                         ),
                       ],
-
-                      const SizedBox(height: 24),
-
-                      FilledButton(
-                        onPressed: isLoading || !_isFormValid
-                            ? null
-                            : _onLoginPressed,
-                        child: isLoading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Text(context.l10n.signIn),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           );
         },
       ),
     );
   }
 
-  Widget _buildError(String message) {
+  Widget _buildError(BuildContext context, String message) {
     return Padding(
       padding: const EdgeInsets.only(left: 12, top: 6),
       child: Text(
