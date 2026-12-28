@@ -1,0 +1,15 @@
+{
+  "@@locale": "en",
+  "appName": "My application",
+  "welcomeUser": "Welcome, {name}!",
+  "@welcomeUser": {
+    "description": "Welcome message to the user",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "products": "Products",
+  "settings": "Settings"
+}

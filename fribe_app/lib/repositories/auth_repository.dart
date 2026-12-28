@@ -1,29 +1,31 @@
 import 'package:fribe_app/models/user.dart';
 import 'package:fribe_app/services/auth_service.dart';
 
+///
 final class AuthRepository {
+  ///
+  const new({required this._authService});
+
   final AuthService _authService;
 
-  const AuthRepository({required this._authService});
-
+  ///
   Future<User> login({required String email, required String password}) async {
     await _authService.login(email: email, password: password);
 
     try {
       return await _authService.getMe();
-    } catch (_) {
+    } on Object {
       await _authService.clearSession();
       rethrow;
     }
   }
 
-  Future<User> restoreSession() async => await _authService.getMe();
+  ///
+  Future<User> restoreSession() => _authService.getMe();
 
-  Future<void> logout() async {
-    await _authService.logout();
-  }
+  ///
+  Future<void> logout() => _authService.logout();
 
-  Future<void> revokeAllSessions() async {
-    await _authService.revokeAllSessions();
-  }
+  ///
+  Future<void> revokeAllSessions() => _authService.revokeAllSessions();
 }

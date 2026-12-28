@@ -1,0 +1,15 @@
+{
+  "@@locale": "pt",
+  "appName": "Meu aplicativo",
+  "welcomeUser": "Bem-vindo, {name}!",
+  "@welcomeUser": {
+    "description": "Mensagem de boas-vindas ao usuário",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "products": "Produtos",
+  "settings": "Configurações"
+}

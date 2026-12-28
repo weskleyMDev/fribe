@@ -2,24 +2,13 @@ import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fribe_app/core/network/api_adapter.dart';
+import 'package:fribe_app/core/network/dio_exception_mapper.dart';
 import 'package:fribe_app/core/storage/secure_cookie_storage.dart';
-
-import '../storage/session_storage.dart';
-import 'api_adapter.dart';
+import 'package:fribe_app/core/storage/session_storage.dart';
 
 class ApiClient {
-  static const String baseUrl = 'http://localhost:8000/api/v1';
-  static const String frontendOrigin = 'http://localhost:4580';
-  static const String sessionCookieName = 'session_id';
-
-  final SessionStorage storage;
-
-  late final Dio dio;
-  late final CookieJar cookieJar;
-
-  Future<void> Function()? onUnauthorized;
-
-  ApiClient({required this.storage}) {
+  new({required this.storage}) {
     dio = Dio(
       BaseOptions(
         baseUrl: baseUrl,
@@ -39,14 +28,52 @@ class ApiClient {
     _configureInterceptors();
   }
 
+  static const String baseUrl = 'http://localhost:8000/api/v1';
+  static const String frontendOrigin = 'http://localhost:4580';
+  static const String sessionCookieName = 'session_id';
+
+  final SessionStorage storage;
+
+  late final Dio dio;
+  late final CookieJar cookieJar;
+
+  Future<void> Function()? onUnauthorized;
+
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) {
+    return _request(
+      () =>
+          dio.get<T>(path, queryParameters: queryParameters, options: options),
+    );
+  }
+
+  Future<Response<T>> post<T>(String path, {Object? data, Options? options}) {
+    return _request(() => dio.post<T>(path, data: data, options: options));
+  }
+
+  Future<Response<T>> delete<T>(String path, {Options? options}) {
+    return _request(() => dio.delete<T>(path, options: options));
+  }
+
+  Future<Response<T>> _request<T>(
+    Future<Response<T>> Function() request,
+  ) async {
+    try {
+      return await request();
+    } on DioException catch (error) {
+      throw DioExceptionMapper.map(error);
+    }
+  }
+
   void _configureCookieJar() {
     if (kIsWeb) {
       cookieJar = WebCookieJar();
       return;
     }
     cookieJar = PersistCookieJar(
-      persistSession: true,
-      ignoreExpires: false,
       storage: SecureCookieStorage(storage: storage.secureStorage),
     );
 

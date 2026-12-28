@@ -1,20 +1,34 @@
+import 'dart:ui';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fribe_app/blocs/auth/auth_bloc.dart';
-import 'package:fribe_app/core/network/api_client.dart';
-import 'package:fribe_app/core/storage/session_storage.dart';
-import 'package:fribe_app/repositories/auth_repository.dart';
-import 'package:fribe_app/router/app_router.dart';
-import 'package:fribe_app/services/auth_service.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
 import 'package:material_ui/material_ui.dart';
+
+import 'blocs/auth/auth_bloc.dart';
+import 'core/di/injector.dart';
+import 'core/errs/error_handler.dart';
+import 'core/localization/generated/app_localizations.dart';
+import 'repositories/auth_repository.dart';
+import 'router/app_router.dart';
+import 'services/auth_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final storage = SessionStorage();
-  final apiClient = ApiClient(storage: storage);
-  final authService = AuthService(apiClient: apiClient, storage: storage);
+  FlutterError.onError = (details) {
+    ErrorHandler.handle(details.exception, details.stack ?? StackTrace.current);
+  };
 
-  runApp(FribeApp(authService: authService));
+  PlatformDispatcher.instance.onError = (error, stack) {
+    ErrorHandler.handle(error, stack);
+    return true;
+  };
+
+  final injector = Injector();
+
+  runApp(FribeApp(authService: injector.authService));
 }
 
 class FribeApp extends StatefulWidget {
@@ -60,6 +74,13 @@ class _FribeAppState extends State<FribeApp> {
             colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
             useMaterial3: true,
           ),
+          localizationsDelegates: [
+            S.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: S.supportedLocales,
           routerConfig: _appRouter.router,
         ),
       ),
