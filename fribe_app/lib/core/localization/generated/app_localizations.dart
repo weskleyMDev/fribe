@@ -94,10 +94,10 @@ abstract class S {
     Locale('pt'),
   ];
 
-  /// No description provided for @appName.
+  /// Titulo do aplicativo
   ///
   /// In pt, this message translates to:
-  /// **'Meu aplicativo'**
+  /// **'Fribe'**
   String get appName;
 
   /// Mensagem de boas-vindas ao usuário
@@ -106,17 +106,29 @@ abstract class S {
   /// **'Bem-vindo, {name}!'**
   String welcomeUser(String name);
 
-  /// No description provided for @products.
+  /// Aviso de revogação de todas as sessões
   ///
   /// In pt, this message translates to:
-  /// **'Produtos'**
-  String get products;
+  /// **'Todas as sessões ativas serão encerradas, incluindo esta. Você precisará fazer login novamente.'**
+  String get revokeAllSessionsWarning;
 
-  /// No description provided for @settings.
+  /// Texto do botão para tentar novamente uma ação
   ///
   /// In pt, this message translates to:
-  /// **'Configurações'**
-  String get settings;
+  /// **'Tente novamente'**
+  String get tryAgain;
+
+  /// Mensagem de erro quando não é possível conectar ao servidor
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível conectar ao servidor.'**
+  String get unableToConnectServer;
+
+  /// Mensagem de erro quando o servidor atinge o tempo limite
+  ///
+  /// In pt, this message translates to:
+  /// **'Tempo limite do servidor. Por favor, tente novamente mais tarde.'**
+  String get serverTimeout;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

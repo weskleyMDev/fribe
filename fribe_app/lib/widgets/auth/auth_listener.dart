@@ -1,12 +1,14 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fribe_app/blocs/auth/auth_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../blocs/auth/auth_bloc.dart';
-
+/// Listens for authentication errors and displays them in a snack bar.
 class AuthListener extends StatelessWidget {
-  final Widget child;
+  /// Creates an authentication error listener.
+  const new({super.key, required this.child});
 
-  const AuthListener({super.key, required this.child});
+  /// The widget below this listener in the widget tree.
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {

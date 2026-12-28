@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appName": "My application",
+  "appName": "Fribe",
   "welcomeUser": "Welcome, {name}!",
   "@welcomeUser": {
     "description": "Welcome message to the user",
@@ -10,6 +10,24 @@
       }
     }
   },
-  "products": "Products",
-  "settings": "Settings"
+  "revokeAllSessionsWarning": "All active sessions will be terminated, including this one. You will need to log in again.",
+  "@revokeAllSessionsWarning": {
+    "description": "Warning for revoking all sessions",
+    "type": "text"
+  },
+  "tryAgain": "Try again",
+  "@tryAgain": {
+    "description": "Button text for retrying an action",
+    "type": "text"
+  },
+  "unableToConnectServer": "Unable to connect to the server.",
+  "@unableToConnectServer": {
+    "description": "Error message when unable to connect to the server",
+    "type": "text"
+  },
+  "serverTimeout": "Server timeout. Please try again later.",
+  "@serverTimeout": {
+    "description": "Error message when the server times out",
+    "type": "text"
+  }
 }

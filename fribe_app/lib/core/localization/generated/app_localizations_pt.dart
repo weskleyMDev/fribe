@@ -10,7 +10,7 @@ class SPt extends S {
   SPt([String locale = 'pt']) : super(locale);
 
   @override
-  String get appName => 'Meu aplicativo';
+  String get appName => 'Fribe';
 
   @override
   String welcomeUser(String name) {
@@ -18,8 +18,16 @@ class SPt extends S {
   }
 
   @override
-  String get products => 'Produtos';
+  String get revokeAllSessionsWarning =>
+      'Todas as sessões ativas serão encerradas, incluindo esta. Você precisará fazer login novamente.';
 
   @override
-  String get settings => 'Configurações';
+  String get tryAgain => 'Tente novamente';
+
+  @override
+  String get unableToConnectServer => 'Não foi possível conectar ao servidor.';
+
+  @override
+  String get serverTimeout =>
+      'Tempo limite do servidor. Por favor, tente novamente mais tarde.';
 }

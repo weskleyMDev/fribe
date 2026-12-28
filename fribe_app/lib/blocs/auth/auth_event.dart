@@ -1,30 +1,42 @@
 part of 'auth_bloc.dart';
 
+/// Events responsible for authentication
 sealed class AuthEvent extends Equatable {
-  const AuthEvent();
+  const new();
 
   @override
   List<Object?> get props => [];
 }
 
+/// Login event
 final class AuthLoginRequested extends AuthEvent {
-  final String email;
-  final String password;
+  ///
+  const new({required this.email, required this.password});
 
-  const AuthLoginRequested({required this.email, required this.password});
+  /// The email address used to request authentication.
+  final String email;
+
+  /// The password used to request authentication.
+  final String password;
 
   @override
   List<Object?> get props => [email, password];
 }
 
+/// Logout event
 final class AuthLogoutRequested extends AuthEvent {
-  const AuthLogoutRequested();
+  ///
+  const new();
 }
 
+/// Session check event
 final class AuthSessionCheckRequested extends AuthEvent {
-  const AuthSessionCheckRequested();
+  ///
+  const new();
 }
 
+/// Revoke all sessions event
 final class AuthRevokeAllSessionsRequested extends AuthEvent {
-  const AuthRevokeAllSessionsRequested();
+  ///
+  const new();
 }

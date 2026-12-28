@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+/// Configures the platform-specific Dio adapter for native platforms.
 void configurePlatformAdapter(Dio dio) {
-  // Adaptador padrão do Dio para plataformas nativas.
+  // Standard connection adapter for native platforms.
 }

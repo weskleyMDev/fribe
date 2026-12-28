@@ -1,6 +1,9 @@
 {
   "@@locale": "pt",
-  "appName": "Meu aplicativo",
+  "appName": "Fribe",
+  "@appName": {
+    "description": "Titulo do aplicativo"
+  },
   "welcomeUser": "Bem-vindo, {name}!",
   "@welcomeUser": {
     "description": "Mensagem de boas-vindas ao usuário",
@@ -10,6 +13,24 @@
       }
     }
   },
-  "products": "Produtos",
-  "settings": "Configurações"
+  "revokeAllSessionsWarning": "Todas as sessões ativas serão encerradas, incluindo esta. Você precisará fazer login novamente.",
+  "@revokeAllSessionsWarning": {
+    "description": "Aviso de revogação de todas as sessões",
+    "type": "text"
+  },
+  "tryAgain": "Tente novamente",
+  "@tryAgain": {
+    "description": "Texto do botão para tentar novamente uma ação",
+    "type": "text"
+  },
+  "unableToConnectServer": "Não foi possível conectar ao servidor.",
+  "@unableToConnectServer": {
+    "description": "Mensagem de erro quando não é possível conectar ao servidor",
+    "type": "text"
+  },
+  "serverTimeout": "Tempo limite do servidor. Por favor, tente novamente mais tarde.",
+  "@serverTimeout": {
+    "description": "Mensagem de erro quando o servidor atinge o tempo limite",
+    "type": "text"
+  }
 }

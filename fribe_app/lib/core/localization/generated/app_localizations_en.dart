@@ -10,7 +10,7 @@ class SEn extends S {
   SEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'My application';
+  String get appName => 'Fribe';
 
   @override
   String welcomeUser(String name) {
@@ -18,8 +18,15 @@ class SEn extends S {
   }
 
   @override
-  String get products => 'Products';
+  String get revokeAllSessionsWarning =>
+      'All active sessions will be terminated, including this one. You will need to log in again.';
 
   @override
-  String get settings => 'Settings';
+  String get tryAgain => 'Try again';
+
+  @override
+  String get unableToConnectServer => 'Unable to connect to the server.';
+
+  @override
+  String get serverTimeout => 'Server timeout. Please try again later.';
 }

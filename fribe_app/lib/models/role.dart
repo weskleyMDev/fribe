@@ -1,15 +1,21 @@
 import 'package:equatable/equatable.dart';
 
+/// A role with a name and description.
 final class Role extends Equatable {
-  final String name;
-  final String description;
+  /// Creates a role.
+  const new({required this.name, required this.description});
 
-  const Role({required this.name, required this.description});
-
-  factory Role.fromJson(Map<String, dynamic> response) => Role(
+  /// Creates a role from a JSON response.
+  factory fromJson(Map<String, dynamic> response) => Role(
     name: response['name'] as String,
     description: response['description'] as String,
   );
+
+  /// The role name.
+  final String name;
+
+  /// The role description.
+  final String description;
 
   @override
   List<Object?> get props => [name, description];

@@ -1,7 +1,9 @@
-import 'base_error.dart';
+import 'package:fribe_app/core/errs/base_error.dart';
 
+/// Thrown when the requested localization cannot be found.
 class LocalizationNotFoundError extends BaseError {
-  const LocalizationNotFoundError()
+  ///
+  const new()
     : super(
         message: 'Localization not found',
         error: 'LOCALIZATION_NOT_FOUND',

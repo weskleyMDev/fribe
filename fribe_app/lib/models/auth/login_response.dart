@@ -1,12 +1,16 @@
 import 'package:equatable/equatable.dart';
 
+/// A successful login response containing the CSRF token.
 final class LoginSuccessResponse extends Equatable {
-  final String csrfToken;
+  /// Creates a successful login response.
+  const new({required this.csrfToken});
 
-  const LoginSuccessResponse({required this.csrfToken});
-
-  factory LoginSuccessResponse.fromJson(Map<String, dynamic> response) =>
+  /// Creates a login response from JSON data.
+  factory fromJson(Map<String, dynamic> response) =>
       LoginSuccessResponse(csrfToken: response['csrf_token'] as String);
+
+  /// The CSRF token issued by the server.
+  final String csrfToken;
 
   @override
   List<Object?> get props => [csrfToken];

@@ -1,10 +1,21 @@
 import 'package:formz/formz.dart';
 
-enum EmailValidationError { empty, invalid }
+/// Email validator options
+enum EmailValidationError {
+  ///
+  empty,
 
+  ///
+  invalid,
+}
+
+/// Email validator class
 final class Email extends FormzInput<String, EmailValidationError> {
-  const Email.pure() : super.pure('');
-  const Email.dirty([super.value = '']) : super.dirty();
+  ///
+  const new pure() : super.pure('');
+
+  ///
+  const new dirty([super.value = '']) : super.dirty();
 
   static final _emailRegex = RegExp(r'^[\w.\-]+@([\w\-]+\.)+[a-zA-Z]{2,}$');
 

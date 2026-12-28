@@ -1,93 +1,119 @@
 part of 'auth_bloc.dart';
 
+/// Base state for authentication and session lifecycle operations.
 sealed class AuthState extends Equatable {
-  const AuthState();
+  const new();
 
+  /// The authenticated user, or `null` when no user is available.
   User? get user => null;
 
   @override
   List<Object?> get props => [];
 }
 
+/// The initial authentication state.
 final class AuthInitial extends AuthState {
-  const AuthInitial();
+  ///
+  const new();
 }
 
+/// The authentication operation is in progress.
 final class AuthLoading extends AuthState {
-  const AuthLoading();
+  ///
+  const new();
 }
 
+/// The state emitted when a user is authenticated.
 final class AuthenticatedState extends AuthState {
+  ///
+  const new({required this.user});
+
   @override
   final User user;
-
-  const AuthenticatedState({required this.user});
 
   @override
   List<Object?> get props => [user];
 }
 
+/// The state emitted when authentication is not authorized.
 final class UnauthorizedState extends AuthState {
+  ///
+  const new({this.message});
+
+  /// An optional message describing the authorization failure.
   final String? message;
 
-  const UnauthorizedState({this.message});
-
   @override
   List<Object?> get props => [message];
 }
 
+/// The state emitted while the authenticated session is being checked.
 final class AuthCheckingSession extends AuthState {
-  const AuthCheckingSession();
+  ///
+  const new();
 }
 
+/// The state emitted when checking the authenticated session fails.
 final class AuthSessionError extends AuthState {
+  ///
+  const new({required this.message});
+
+  /// A description of the session-check failure.
   final String message;
 
-  const AuthSessionError({required this.message});
-
   @override
   List<Object?> get props => [message];
 }
 
+/// The state emitted while the authenticated user is logging out.
 final class AuthLoggingOut extends AuthState {
+  ///
+  const new({required this.user});
+
   @override
   final User user;
-
-  const AuthLoggingOut({required this.user});
 
   @override
   List<Object?> get props => [user];
 }
 
+/// The state emitted when logging out fails.
 final class AuthLogoutError extends AuthState {
+  ///
+  const new({required this.user, required this.message});
+
   @override
   final User user;
 
+  /// A description of the logout failure.
   final String message;
-
-  const AuthLogoutError({required this.user, required this.message});
 
   @override
   List<Object?> get props => [user, message];
 }
 
+/// The state emitted while all authenticated sessions are being revoked.
 final class AuthRevokingAllSessions extends AuthState {
+  ///
+  const new({required this.user});
+
   @override
   final User user;
-
-  const AuthRevokingAllSessions({required this.user});
 
   @override
   List<Object?> get props => [user];
 }
 
+/// The state emitted when revoking all authenticated sessions fails.
 final class AuthRevokeAllSessionsError extends AuthState {
+  ///
+  const new({required this.user, required this.message});
+
   @override
   final User user;
 
+  /// A description of the session-revoke failure.
   final String message;
-
-  const AuthRevokeAllSessionsError({required this.user, required this.message});
 
   @override
   List<Object?> get props => [user, message];

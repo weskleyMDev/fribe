@@ -1,12 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fribe_app/blocs/auth/auth_bloc.dart';
 import 'package:fribe_app/core/localization/localization_extension.dart';
+import 'package:fribe_app/widgets/auth/auth_listener.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../blocs/auth/auth_bloc.dart';
-import '../../widgets/auth/auth_listener.dart';
-
+/// The home screen for administrators.
 class AdminHomeScreen extends StatelessWidget {
-  const AdminHomeScreen({super.key});
+  ///
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -62,10 +63,8 @@ class AdminHomeScreen extends StatelessWidget {
                                       title: const Text(
                                         'Revogar todas as sessões?',
                                       ),
-                                      content: const Text(
-                                        'Todas as sessões ativas serão encerradas, '
-                                        'inclusive esta. Será necessário fazer login '
-                                        'novamente.',
+                                      content: Text(
+                                        context.l10n.revokeAllSessionsWarning,
                                       ),
                                       actions: [
                                         TextButton(

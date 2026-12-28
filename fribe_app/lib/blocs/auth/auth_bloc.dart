@@ -9,7 +9,7 @@ import 'package:fribe_app/repositories/auth_repository.dart';
 part 'auth_event.dart';
 part 'auth_state.dart';
 
-/// TODO: DOC
+/// Bloc responsible for authentication
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ///
   new({required this._authRepository}) : super(const AuthInitial()) {

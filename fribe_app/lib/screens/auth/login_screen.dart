@@ -1,13 +1,15 @@
+// cspell:ignore fribe
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:formz/formz.dart';
+import 'package:fribe_app/blocs/auth/auth_bloc.dart';
+import 'package:fribe_app/blocs/auth/validators/email.dart';
+import 'package:fribe_app/blocs/auth/validators/password.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../blocs/auth/auth_bloc.dart';
-import '../../blocs/auth/validators/email.dart';
-import '../../blocs/auth/validators/password.dart';
-
+/// Login screen for authenticating existing users.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  ///
+  const new({super.key});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -69,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthenticatedState) {
-            // A navegação será implementada com GoRouter.
+            // Navigation will be implemented using GoRouter.
             return;
           }
         },

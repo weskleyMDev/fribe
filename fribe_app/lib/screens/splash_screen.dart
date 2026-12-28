@@ -1,10 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fribe_app/blocs/auth/auth_bloc.dart';
+import 'package:fribe_app/core/localization/localization_extension.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../blocs/auth/auth_bloc.dart';
-
+/// Displays the application's startup and authentication status.
 class SplashScreen extends StatelessWidget {
-  const SplashScreen({super.key});
+  ///
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +30,7 @@ class SplashScreen extends StatelessWidget {
                           const AuthSessionCheckRequested(),
                         );
                       },
-                      child: const Text('Try again'),
+                      child: Text(context.l10n.tryAgain),
                     ),
                   ],
                 ),

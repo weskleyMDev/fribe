@@ -3,39 +3,35 @@ import 'dart:convert';
 import 'package:decimal/decimal.dart';
 import 'package:equatable/equatable.dart';
 
+/// The unit used to measure a product.
 enum UnitOfMeasure {
+  /// Kilograms.
   kg('kg'),
+
+  /// Individual units.
   un('un');
 
-  final String value;
-  const UnitOfMeasure(this.value);
+  new(this.value);
 
-  factory UnitOfMeasure.fromMap(String value) {
+  /// Creates a unit of measure from its serialized value.
+  factory fromMap(String value) {
     return UnitOfMeasure.values.firstWhere((unit) => unit.value == value);
   }
 
+  /// The serialized value of the unit.
+  final String value;
+
+  /// Returns the serialized value of the unit.
   String toMap() => value;
 }
 
+/// A product response returned by the API.
 final class ProductResponse extends Equatable {
-  final int id;
-  final String sku;
-  final String name;
-  final String? description;
-  final Decimal minimumQuantity;
-  final Decimal quantity;
-  final Decimal costPrice;
-  final Decimal price;
-  final String category;
-  final UnitOfMeasure unitOfMeasure;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-
-  const ProductResponse({
+  ///
+  const new({
     required this.id,
     required this.sku,
     required this.name,
-    this.description,
     required this.minimumQuantity,
     required this.quantity,
     required this.costPrice,
@@ -44,8 +40,68 @@ final class ProductResponse extends Equatable {
     required this.unitOfMeasure,
     required this.createdAt,
     required this.updatedAt,
+    this.description,
   });
 
+  /// Creates a product response from a deserialized API map.
+  factory fromMap(Map<String, dynamic> map) {
+    return ProductResponse(
+      id: map['id'] as int,
+      sku: map['sku'] as String,
+      name: map['name'] as String,
+      description: map['description'] as String?,
+      minimumQuantity: Decimal.parse(map['minimum_quantity'] as String),
+      quantity: Decimal.parse(map['quantity'] as String),
+      costPrice: Decimal.parse(map['cost_price'] as String),
+      price: Decimal.parse(map['price'] as String),
+      category: map['category'] as String,
+      unitOfMeasure: UnitOfMeasure.fromMap(map['unit_of_measure'] as String),
+      createdAt: DateTime.parse(map['created_at'] as String),
+      updatedAt: DateTime.parse(map['updated_at'] as String),
+    );
+  }
+
+  /// Creates a product response from a JSON string.
+  factory fromJson(String source) =>
+      ProductResponse.fromMap(json.decode(source) as Map<String, dynamic>);
+
+  /// The unique identifier of the product.
+  final int id;
+
+  /// The stock keeping unit of the product.
+  final String sku;
+
+  /// The name of the product.
+  final String name;
+
+  /// An optional description of the product.
+  final String? description;
+
+  /// The minimum quantity that should be kept in stock.
+  final Decimal minimumQuantity;
+
+  /// The current quantity of the product in stock.
+  final Decimal quantity;
+
+  /// The cost price of the product.
+  final Decimal costPrice;
+
+  /// The sale price of the product.
+  final Decimal price;
+
+  /// The category of the product.
+  final String category;
+
+  /// The unit used to measure the product.
+  final UnitOfMeasure unitOfMeasure;
+
+  /// The date and time when the product was created.
+  final DateTime createdAt;
+
+  /// The date and time when the product was last updated.
+  final DateTime updatedAt;
+
+  /// Converts this product response to a serializable API map.
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
       'id': id,
@@ -63,27 +119,8 @@ final class ProductResponse extends Equatable {
     };
   }
 
-  factory ProductResponse.fromMap(Map<String, dynamic> map) {
-    return ProductResponse(
-      id: map['id'] as int,
-      sku: map['sku'] as String,
-      name: map['name'] as String,
-      description: map['description'] as String?,
-      minimumQuantity: Decimal.parse(map['minimum_quantity'] as String),
-      quantity: Decimal.parse(map['quantity'] as String),
-      costPrice: Decimal.parse(map['cost_price'] as String),
-      price: Decimal.parse(map['price'] as String),
-      category: map['category'] as String,
-      unitOfMeasure: UnitOfMeasure.fromMap(map['unit_of_measure'] as String),
-      createdAt: DateTime.parse(map['created_at'] as String),
-      updatedAt: DateTime.parse(map['updated_at'] as String),
-    );
-  }
-
+  /// Converts this product response to a JSON string.
   String toJson() => json.encode(toMap());
-
-  factory ProductResponse.fromJson(String source) =>
-      ProductResponse.fromMap(json.decode(source) as Map<String, dynamic>);
 
   @override
   String toString() {

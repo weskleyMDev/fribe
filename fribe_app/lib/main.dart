@@ -3,18 +3,22 @@ import 'dart:ui';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
-    hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
+    hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
+import 'package:fribe_app/blocs/auth/auth_bloc.dart';
+import 'package:fribe_app/core/config/app_settings.dart';
+import 'package:fribe_app/core/config/settings_loader.dart';
+import 'package:fribe_app/core/di/injector.dart';
+import 'package:fribe_app/core/errs/error_handler.dart';
+import 'package:fribe_app/core/localization/generated/app_localizations.dart';
+import 'package:fribe_app/core/localization/localization_initializer.dart';
+import 'package:fribe_app/repositories/auth_repository.dart';
+import 'package:fribe_app/router/app_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'blocs/auth/auth_bloc.dart';
-import 'core/di/injector.dart';
-import 'core/errs/error_handler.dart';
-import 'core/localization/generated/app_localizations.dart';
-import 'repositories/auth_repository.dart';
-import 'router/app_router.dart';
-import 'services/auth_service.dart';
+/// Runtime application settings loaded during startup.
+late final AppSettings settings;
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   FlutterError.onError = (details) {
@@ -26,21 +30,25 @@ void main() {
     return true;
   };
 
-  final injector = Injector();
+  settings = await SettingsLoader.load();
+  final injector = Injector(settings: settings);
 
-  runApp(FribeApp(authService: injector.authService));
+  runApp(FribeApp(injector: injector));
 }
 
-class FribeApp extends StatefulWidget {
-  const FribeApp({super.key, required this.authService});
+/// The root widget of the Fribe application.
+final class FribeApp extends StatefulWidget {
+  /// Creates the root widget with the provided authentication service.
+  const new({super.key, required this.injector});
 
-  final AuthService authService;
+  /// The dependency injector used to provide application services.
+  final Injector injector;
 
   @override
   State<FribeApp> createState() => _FribeAppState();
 }
 
-class _FribeAppState extends State<FribeApp> {
+final class _FribeAppState extends State<FribeApp> {
   late final AuthRepository _authRepository;
   late final AuthBloc _authBloc;
   late final AppRouter _appRouter;
@@ -49,15 +57,15 @@ class _FribeAppState extends State<FribeApp> {
   void initState() {
     super.initState();
 
-    _authRepository = AuthRepository(authService: widget.authService);
+    _authRepository = AuthRepository(authService: widget.injector.authService);
     _authBloc = AuthBloc(authRepository: _authRepository);
     _appRouter = AppRouter(authBloc: _authBloc);
   }
 
   @override
-  void dispose() {
-    _appRouter.dispose();
-    _authBloc.close();
+  Future<void> dispose() async {
+    await _appRouter.dispose();
+    await _authBloc.close();
     super.dispose();
   }
 
@@ -68,13 +76,10 @@ class _FribeAppState extends State<FribeApp> {
       child: BlocProvider.value(
         value: _authBloc..add(const AuthSessionCheckRequested()),
         child: MaterialApp.router(
-          title: 'Fribe App',
+          title: 'Fribe',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-            useMaterial3: true,
-          ),
-          localizationsDelegates: [
+          theme: ThemeData.dark(useMaterial3: true),
+          localizationsDelegates: const [
             S.delegate,
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
@@ -82,6 +87,10 @@ class _FribeAppState extends State<FribeApp> {
           ],
           supportedLocales: S.supportedLocales,
           routerConfig: _appRouter.router,
+          builder: (context, child) => LocalizationInitializer(
+            injector: widget.injector,
+            child: child ?? const SizedBox.shrink(),
+          ),
         ),
       ),
     );

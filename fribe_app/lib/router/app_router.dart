@@ -8,13 +8,10 @@ import 'package:fribe_app/screens/splash_screen.dart';
 import 'package:fribe_app/screens/user/user_home.dart';
 import 'package:go_router/go_router.dart';
 
+/// Configures the application routes and authentication redirects.
 final class AppRouter {
-  final AuthBloc authBloc;
-
-  late final _AuthBlocRefreshNotifier _refreshNotifier;
-  late final GoRouter router;
-
-  AppRouter({required this.authBloc}) {
+  /// Creates the application router for [authBloc].
+  new({required this.authBloc}) {
     _refreshNotifier = _AuthBlocRefreshNotifier(authBloc);
     router = GoRouter(
       initialLocation: '/login',
@@ -87,7 +84,7 @@ final class AppRouter {
         GoRoute(
           path: '/splash',
           name: 'splash',
-          builder: (context, state) => SplashScreen(),
+          builder: (context, state) => const SplashScreen(),
         ),
         GoRoute(
           path: '/login',
@@ -108,14 +105,23 @@ final class AppRouter {
     );
   }
 
-  void dispose() {
+  /// The authentication bloc used to guard and refresh routes.
+  final AuthBloc authBloc;
+
+  late final _AuthBlocRefreshNotifier _refreshNotifier;
+
+  /// The configured GoRouter used for application navigation.
+  late final GoRouter router;
+
+  /// Disposes the router and its authentication refresh listener.
+  Future<void> dispose() async {
     router.dispose();
-    _refreshNotifier.dispose();
+    await _refreshNotifier.dispose();
   }
 }
 
 final class _AuthBlocRefreshNotifier extends ChangeNotifier {
-  _AuthBlocRefreshNotifier(AuthBloc authBloc) {
+  new(AuthBloc authBloc) {
     _subscription = authBloc.stream.listen((_) {
       notifyListeners();
     });
@@ -124,8 +130,8 @@ final class _AuthBlocRefreshNotifier extends ChangeNotifier {
   late final StreamSubscription<AuthState> _subscription;
 
   @override
-  void dispose() {
-    _subscription.cancel();
+  Future<void> dispose() async {
+    await _subscription.cancel();
     super.dispose();
   }
 }

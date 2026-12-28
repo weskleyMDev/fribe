@@ -1,12 +1,14 @@
 import 'package:dio/dio.dart';
 import 'package:fribe_app/core/errs/api_exceptions.dart';
+import 'package:fribe_app/core/localization/generated/app_localizations.dart';
 
-/// TODO: DOC
-class DioExceptionMapper {
+/// Maps Dio exceptions to application API exceptions.
+final class DioExceptionMapper {
+  /// Prevents instances of [DioExceptionMapper] from being created.
   const new _();
 
-  ///
-  static ApiException map(DioException exception) {
+  /// Maps a Dio exception to an application API exception.
+  static ApiException map(DioException exception, S l10n) {
     final response = exception.response;
     final data = response?.data;
 
@@ -27,27 +29,27 @@ class DioExceptionMapper {
     }
 
     return ApiException(
-      message: _fallbackMessage(exception),
+      message: _fallbackMessage(exception, l10n),
       statusCode: response?.statusCode,
     );
   }
 
-  static String _fallbackMessage(DioException exception) {
+  static String _fallbackMessage(DioException exception, S l10n) {
     switch (exception.type) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
       case DioExceptionType.transformTimeout:
-        return 'Server timeout. Try again later.';
+        return l10n.serverTimeout;
 
       case DioExceptionType.connectionError:
-        return 'Cannot connect to server.';
+        return l10n.unableToConnectServer;
 
       case DioExceptionType.badCertificate:
-        return 'Secure connection could not be established.';
+        return 'It was not possible to establish a secure connection.';
 
       case DioExceptionType.cancel:
-        return 'Request was cancelled.';
+        return 'The request has been canceled.';
 
       case DioExceptionType.badResponse:
         return 'The server returned an unexpected response.';

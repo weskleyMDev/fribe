@@ -1,10 +1,21 @@
 import 'package:formz/formz.dart';
 
-enum PasswordValidationError { empty, tooShort }
+/// Password validator options
+enum PasswordValidationError {
+  ///
+  empty,
 
+  ///
+  tooShort,
+}
+
+/// Password validator class
 final class Password extends FormzInput<String, PasswordValidationError> {
-  const Password.pure() : super.pure('');
-  const Password.dirty([super.value = '']) : super.dirty();
+  ///
+  const new pure() : super.pure('');
+
+  ///
+  const new dirty([super.value = '']) : super.dirty();
 
   @override
   PasswordValidationError? validator(String value) {
