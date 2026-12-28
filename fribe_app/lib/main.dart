@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -63,10 +64,14 @@ final class _FribeAppState extends State<FribeApp> {
   }
 
   @override
-  Future<void> dispose() async {
+  void dispose() {
+    unawaited(_disposeDependencies());
+    super.dispose();
+  }
+
+  Future<void> _disposeDependencies() async {
     await _appRouter.dispose();
     await _authBloc.close();
-    super.dispose();
   }
 
   @override

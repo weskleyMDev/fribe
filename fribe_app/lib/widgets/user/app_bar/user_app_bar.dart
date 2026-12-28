@@ -4,7 +4,7 @@ import 'package:fribe_app/core/localization/localization_extension.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// App bar shown on user-related screens.
-class UserAppBar extends StatelessWidget implements PreferredSizeWidget {
+final class UserAppBar extends StatelessWidget implements PreferredSizeWidget {
   ///
   const new({required this.state, super.key});
 
@@ -17,7 +17,7 @@ class UserAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      title: const Text('User'),
+      title: const Text('Home'),
       actions: [
         Builder(
           builder: (context) {

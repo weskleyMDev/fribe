@@ -179,7 +179,7 @@ abstract class S {
   String get cancel;
 }
 
-class _SDelegate extends LocalizationsDelegate<S> {
+final class _SDelegate extends LocalizationsDelegate<S> {
   const _SDelegate();
 
   @override

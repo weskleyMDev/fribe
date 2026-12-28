@@ -1,5 +1,5 @@
 /// Represents an exception returned by an API.
-class ApiException implements Exception {
+final class ApiException implements Exception {
   /// Creates an API exception.
   const new({
     required this.message,

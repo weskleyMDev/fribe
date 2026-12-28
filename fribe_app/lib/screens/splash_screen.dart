@@ -4,7 +4,7 @@ import 'package:fribe_app/core/localization/localization_extension.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Displays the application's startup and authentication status.
-class SplashScreen extends StatelessWidget {
+final class SplashScreen extends StatelessWidget {
   ///
   const new({super.key});
 

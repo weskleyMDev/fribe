@@ -10,7 +10,7 @@ part 'auth_event.dart';
 part 'auth_state.dart';
 
 /// Bloc responsible for authentication
-class AuthBloc extends Bloc<AuthEvent, AuthState> {
+final class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ///
   new({required this._authRepository}) : super(const AuthInitial()) {
     on<AuthLoginRequested>(_authLoginRequested);

@@ -116,7 +116,7 @@ final class AppRouter {
   /// Disposes the router and its authentication refresh listener.
   Future<void> dispose() async {
     router.dispose();
-    await _refreshNotifier.dispose();
+    await _refreshNotifier.close();
   }
 }
 
@@ -129,8 +129,7 @@ final class _AuthBlocRefreshNotifier extends ChangeNotifier {
 
   late final StreamSubscription<AuthState> _subscription;
 
-  @override
-  Future<void> dispose() async {
+  Future<void> close() async {
     await _subscription.cancel();
     super.dispose();
   }

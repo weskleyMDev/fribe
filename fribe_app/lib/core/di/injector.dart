@@ -8,7 +8,7 @@ import 'package:fribe_app/core/storage/session_storage.dart';
 import 'package:fribe_app/services/auth_service.dart';
 
 /// Provides the application's shared service dependencies.
-class Injector {
+final class Injector {
   /// Creates an injector and initializes its dependencies.
   new({required AppSettings settings}) {
     storage = SessionStorage();

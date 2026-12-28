@@ -7,7 +7,7 @@ import 'package:fribe_app/core/localization/localization_extension.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Login screen for authenticating existing users.
-class LoginScreen extends StatefulWidget {
+final class LoginScreen extends StatefulWidget {
   ///
   const new({super.key});
 
@@ -15,7 +15,7 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+final class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final _emailController = TextEditingController();

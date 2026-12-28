@@ -6,7 +6,7 @@ import 'package:fribe_app/widgets/user/app_bar/user_app_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The home screen for administrators.
-class AdminHomeScreen extends StatelessWidget {
+final class AdminHomeScreen extends StatelessWidget {
   ///
   const new({super.key});
 

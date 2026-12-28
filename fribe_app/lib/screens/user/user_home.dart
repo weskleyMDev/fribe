@@ -6,7 +6,7 @@ import 'package:fribe_app/widgets/user/app_bar/user_app_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The home screen for an authenticated user.
-class UserHomeScreen extends StatelessWidget {
+final class UserHomeScreen extends StatelessWidget {
   ///
   const new({super.key});
 

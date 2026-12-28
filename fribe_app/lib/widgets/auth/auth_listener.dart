@@ -3,7 +3,7 @@ import 'package:fribe_app/blocs/auth/auth_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Listens for authentication errors and displays them in a snack bar.
-class AuthListener extends StatelessWidget {
+final class AuthListener extends StatelessWidget {
   /// Creates an authentication error listener.
   const new({super.key, required this.child});
 
