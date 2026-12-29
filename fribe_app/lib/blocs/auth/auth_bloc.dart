@@ -6,7 +6,7 @@ import 'package:fribe_app/core/errs/api_exceptions.dart';
 import 'package:fribe_app/core/errs/app_exception.dart';
 import 'package:fribe_app/core/errs/error_handler.dart';
 import 'package:fribe_app/models/user.dart';
-import 'package:fribe_app/repositories/auth_repository.dart';
+import 'package:fribe_app/repositories/interfaces/iauth_repository.dart';
 
 part 'auth_event.dart';
 part 'auth_state.dart';
@@ -22,7 +22,7 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthUnauthorizedDetected>(_authUnauthorizedDetected);
   }
 
-  final AuthRepository _authRepository;
+  final IAuthRepository _authRepository;
 
   Future<void> _authLoginRequested(
     AuthLoginRequested event,

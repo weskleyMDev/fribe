@@ -5,10 +5,10 @@ import 'package:fribe_app/core/errs/api_exceptions.dart';
 import 'package:fribe_app/core/errs/app_exception.dart';
 import 'package:fribe_app/models/role.dart';
 import 'package:fribe_app/models/user.dart';
-import 'package:fribe_app/repositories/auth_repository.dart';
+import 'package:fribe_app/repositories/interfaces/iauth_repository.dart';
 import 'package:mocktail/mocktail.dart';
 
-class MockAuthRepository extends Mock implements AuthRepository;
+class MockAuthRepository extends Mock implements IAuthRepository;
 
 final class TestAppException extends AppException {
   const new(super.message);
