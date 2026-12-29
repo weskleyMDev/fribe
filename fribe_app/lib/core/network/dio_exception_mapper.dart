@@ -39,7 +39,7 @@ final class DioExceptionMapper {
       statusCode: response?.statusCode,
       path: exception.requestOptions.path,
       originalException: exception,
-      originalStackTrace: stackTrace
+      originalStackTrace: stackTrace,
     );
   }
 

@@ -114,6 +114,40 @@ void main() {
       expect(result.statusCode, 200);
     });
 
+    test('PATCH returns successful response', () async {
+      await createClient();
+
+      final result = await client.patch<Map<String, dynamic>>(
+        '/users/1',
+        data: {'name': 'Updated User'},
+      );
+
+      expect(result.statusCode, 200);
+      expect(result.data?['success'], true);
+    });
+
+    test('PATCH sends data and query parameters', () async {
+      RequestOptions? capturedRequest;
+
+      await createClient(
+        handler: (options) async {
+          capturedRequest = options;
+
+          return response(200, data: {'success': true});
+        },
+      );
+
+      await client.patch<Map<String, dynamic>>(
+        '/users/1',
+        data: {'name': 'Updated User'},
+        queryParameters: {'notify': true},
+      );
+
+      expect(capturedRequest?.method, 'PATCH');
+      expect(capturedRequest?.data, {'name': 'Updated User'});
+      expect(capturedRequest?.queryParameters, {'notify': true});
+    });
+
     test('DELETE returns successful response', () async {
       await createClient();
 

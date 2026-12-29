@@ -81,6 +81,24 @@ final class ApiClient {
     return _request(() => dio.post<T>(path, data: data, options: options));
   }
 
+  /// Sends an HTTP PATCH request to [path] with optional request [data]
+  /// and [options].
+  Future<Response<T>> patch<T>(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+  }) {
+    return _request(
+      () => dio.patch<T>(
+        path,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+      ),
+    );
+  }
+
   /// Sends an HTTP DELETE request to [path] with optional [options].
   Future<Response<T>> delete<T>(String path, {Options? options}) {
     return _request(() => dio.delete<T>(path, options: options));
