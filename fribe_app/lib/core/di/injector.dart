@@ -6,6 +6,8 @@ import 'package:fribe_app/core/localization/localization_service.dart';
 import 'package:fribe_app/core/network/api_client.dart';
 import 'package:fribe_app/core/storage/session_storage.dart';
 import 'package:fribe_app/services/auth_service.dart';
+import 'package:fribe_app/services/category_service.dart';
+import 'package:fribe_app/services/product_service.dart';
 
 /// Provides the application's shared service dependencies.
 final class Injector {
@@ -18,6 +20,10 @@ final class Injector {
     apiClient = ApiClient(localizationService, settings, storage: storage);
 
     authService = AuthService(apiClient: apiClient, storage: storage);
+
+    categoryService = CategoryService(apiClient: apiClient);
+
+    productService = ProductService(apiClient: apiClient);
   }
 
   /// Stores the current user session.
@@ -31,4 +37,10 @@ final class Injector {
 
   /// Handles authentication operations.
   late final AuthService authService;
+
+  /// Provides access to category operations.
+  late final CategoryService categoryService;
+
+  /// Provides access to product operations.
+  late final ProductService productService;
 }

@@ -73,13 +73,15 @@ void main() {
     test('should emit ProductLoading and ProductSuccess', () async {
       when(() => productRepository.getAll()).thenAnswer((_) async => products);
 
-      unawaited(expectLater(
-        productCubit.stream,
-        emitsInOrder([
-          const ProductLoading(),
-          ProductSuccess(products: products),
-        ]),
-      ));
+      unawaited(
+        expectLater(
+          productCubit.stream,
+          emitsInOrder([
+            const ProductLoading(),
+            ProductSuccess(products: products),
+          ]),
+        ),
+      );
 
       await productCubit.getAll();
     });

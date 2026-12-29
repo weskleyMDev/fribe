@@ -8,6 +8,9 @@
         "xcworkspace",
         "mocktail",
         "icategory",
-        "iproduct"
+        "iproduct",
+        "cupertino",
+        "dotenv",
+        "formz"
     ]
 }
