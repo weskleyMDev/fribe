@@ -115,6 +115,7 @@ class ProductResponse(BaseModel):
     quantity: Decimal
     cost_price: Decimal
     price: Decimal
+    category_id: int
     category: str = Field(validation_alias=AliasPath("category", "name"))
     unit_of_measure: UnitOfMeasure
     created_at: datetime
