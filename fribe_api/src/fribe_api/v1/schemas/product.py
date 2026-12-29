@@ -64,7 +64,7 @@ class ProductCreate(BaseModel):
 
 
 class ProductUpdate(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     name: str | None = Field(default=None, min_length=1, max_length=150)
     description: str | None = Field(default=None, max_length=255)
@@ -77,7 +77,6 @@ class ProductUpdate(BaseModel):
     minimum_quantity: Decimal | None = Field(
         default=None, ge=0, max_digits=10, decimal_places=3
     )
-    category_id: int | None = Field(default=None, gt=0)
 
     @field_validator("name")
     @classmethod

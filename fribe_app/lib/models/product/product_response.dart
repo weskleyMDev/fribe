@@ -2,28 +2,7 @@ import 'dart:convert';
 
 import 'package:decimal/decimal.dart';
 import 'package:equatable/equatable.dart';
-
-/// The unit used to measure a product.
-enum UnitOfMeasure {
-  /// Kilograms.
-  kg('kg'),
-
-  /// Individual units.
-  un('un');
-
-  new(this.value);
-
-  /// Creates a unit of measure from its serialized value.
-  factory fromMap(String value) {
-    return UnitOfMeasure.values.firstWhere((unit) => unit.value == value);
-  }
-
-  /// The serialized value of the unit.
-  final String value;
-
-  /// Returns the serialized value of the unit.
-  String toMap() => value;
-}
+import 'package:fribe_app/models/product/unit_of_measure.dart';
 
 /// A product response returned by the API.
 final class ProductResponse extends Equatable {
@@ -36,6 +15,7 @@ final class ProductResponse extends Equatable {
     required this.quantity,
     required this.costPrice,
     required this.price,
+    required this.categoryId,
     required this.category,
     required this.unitOfMeasure,
     required this.createdAt,
@@ -54,6 +34,7 @@ final class ProductResponse extends Equatable {
       quantity: Decimal.parse(map['quantity'] as String),
       costPrice: Decimal.parse(map['cost_price'] as String),
       price: Decimal.parse(map['price'] as String),
+      categoryId: map['category_id'] as int,
       category: map['category'] as String,
       unitOfMeasure: UnitOfMeasure.fromMap(map['unit_of_measure'] as String),
       createdAt: DateTime.parse(map['created_at'] as String),
@@ -89,6 +70,9 @@ final class ProductResponse extends Equatable {
   /// The sale price of the product.
   final Decimal price;
 
+  /// The category ID of the product.
+  final int categoryId;
+
   /// The category of the product.
   final String category;
 
@@ -100,27 +84,6 @@ final class ProductResponse extends Equatable {
 
   /// The date and time when the product was last updated.
   final DateTime updatedAt;
-
-  /// Converts this product response to a serializable API map.
-  Map<String, dynamic> toMap() {
-    return <String, dynamic>{
-      'id': id,
-      'sku': sku,
-      'name': name,
-      'description': description,
-      'minimumQuantity': minimumQuantity.toString(),
-      'quantity': quantity.toString(),
-      'costPrice': costPrice.toString(),
-      'price': price.toString(),
-      'category': category,
-      'unitOfMeasure': unitOfMeasure.toMap(),
-      'createdAt': createdAt.toUtc().toIso8601String(),
-      'updatedAt': updatedAt.toUtc().toIso8601String(),
-    };
-  }
-
-  /// Converts this product response to a JSON string.
-  String toJson() => json.encode(toMap());
 
   @override
   String toString() {
@@ -141,6 +104,7 @@ final class ProductResponse extends Equatable {
     quantity,
     costPrice,
     price,
+    categoryId,
     category,
     unitOfMeasure,
     createdAt,
