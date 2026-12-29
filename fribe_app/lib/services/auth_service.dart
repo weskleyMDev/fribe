@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
-import 'package:fribe_app/core/errs/api_exceptions.dart';
 import 'package:fribe_app/core/network/api_client.dart';
 import 'package:fribe_app/core/storage/session_storage.dart';
 import 'package:fribe_app/models/auth/login_response.dart';
 import 'package:fribe_app/models/user.dart';
+import 'package:fribe_app/services/utils_service.dart';
 
 /// Handles authentication and session management.
 final class AuthService {
@@ -29,14 +29,7 @@ final class AuthService {
       ),
     );
 
-    final data = response.data;
-
-    if (data == null) {
-      throw ApiException(
-        message: 'The server returned an empty login response.',
-        statusCode: response.statusCode,
-      );
-    }
+    final data = validateResponseData(response);
 
     final loginResponse = LoginSuccessResponse.fromJson(data);
 
@@ -59,14 +52,7 @@ final class AuthService {
   Future<User> getMe() async {
     final response = await _apiClient.get<Map<String, dynamic>>('/users/me');
 
-    final data = response.data;
-
-    if (data == null) {
-      throw ApiException(
-        message: 'The server returned an empty user response.',
-        statusCode: response.statusCode,
-      );
-    }
+    final data = validateResponseData(response);
 
     return User.fromJson(data);
   }

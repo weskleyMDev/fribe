@@ -1,9 +1,8 @@
-import 'package:dio/dio.dart';
-import 'package:fribe_app/core/errs/api_exceptions.dart';
 import 'package:fribe_app/core/network/api_client.dart';
 import 'package:fribe_app/models/product/product_create.dart';
 import 'package:fribe_app/models/product/product_response.dart';
 import 'package:fribe_app/models/product/product_update.dart';
+import 'package:fribe_app/services/utils_service.dart';
 
 /// Provides HTTP operations for products.
 class ProductService {
@@ -22,7 +21,7 @@ class ProductService {
       queryParameters: {'skip': skip},
     );
 
-    final data = _validateResponseData(response);
+    final data = validateResponseData(response);
 
     return data.map(ProductResponse.fromMap).toList();
   }
@@ -37,7 +36,7 @@ class ProductService {
       queryParameters: {'name': name, 'skip': skip},
     );
 
-    final data = _validateResponseData(response);
+    final data = validateResponseData(response);
 
     return data.map(ProductResponse.fromMap).toList();
   }
@@ -48,7 +47,7 @@ class ProductService {
       '$_prefix/id/$productId',
     );
 
-    final data = _validateResponseData(response);
+    final data = validateResponseData(response);
 
     return ProductResponse.fromMap(data);
   }
@@ -60,7 +59,7 @@ class ProductService {
       data: product.toMap(),
     );
 
-    final data = _validateResponseData(response);
+    final data = validateResponseData(response);
 
     return ProductResponse.fromMap(data);
   }
@@ -75,20 +74,8 @@ class ProductService {
       data: product.toMap(),
     );
 
-    final data = _validateResponseData(response);
+    final data = validateResponseData(response);
 
     return ProductResponse.fromMap(data);
-  }
-
-  T _validateResponseData<T>(Response<T?> response) {
-    final data = response.data;
-
-    if (data == null) {
-      throw ApiException(
-        message: 'The server returned an empty product response.',
-        statusCode: response.statusCode,
-      );
-    }
-    return data;
   }
 }

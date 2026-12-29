@@ -1,4 +1,3 @@
-# cspell:ignore cupertino, dotenv, formz
 name: fribe_app
 description: "A new Flutter project."
 publish_to: 'none'

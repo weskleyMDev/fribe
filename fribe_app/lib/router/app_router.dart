@@ -4,8 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fribe_app/blocs/auth/auth_bloc.dart';
 import 'package:fribe_app/cubits/login/login_cubit.dart';
+import 'package:fribe_app/cubits/product/form/cubit/product_form_cubit.dart';
+import 'package:fribe_app/cubits/product/product_cubit.dart';
+import 'package:fribe_app/repositories/interfaces/iproduct_repository.dart';
 import 'package:fribe_app/screens/admin/admin_home.dart';
 import 'package:fribe_app/screens/auth/login_screen.dart';
+import 'package:fribe_app/screens/product/form/product_form_screen.dart';
 import 'package:fribe_app/screens/splash_screen.dart';
 import 'package:fribe_app/screens/user/user_home.dart';
 import 'package:go_router/go_router.dart';
@@ -105,6 +109,21 @@ final class AppRouter {
           path: '/user',
           name: 'user',
           builder: (context, state) => const UserHomeScreen(),
+        ),
+        GoRoute(
+          path: '/products/new',
+          name: 'product-create',
+          builder: (context, state) => MultiBlocProvider(
+            providers: [
+              BlocProvider(create: (_) => ProductFormCubit.create()),
+              BlocProvider(
+                create: (context) => ProductCubit(
+                  productRepository: context.read<ProductRepository>(),
+                ),
+              ),
+            ],
+            child: const ProductFormScreen(),
+          ),
         ),
       ],
     );

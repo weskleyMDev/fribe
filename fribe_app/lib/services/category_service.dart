@@ -1,7 +1,7 @@
-import 'package:fribe_app/core/errs/api_exceptions.dart';
 import 'package:fribe_app/core/network/api_client.dart';
 import 'package:fribe_app/models/category/category_create.dart';
 import 'package:fribe_app/models/category/category_response.dart';
+import 'package:fribe_app/services/utils_service.dart';
 
 /// Provides category-related API operations.
 final class CategoryService {
@@ -17,14 +17,8 @@ final class CategoryService {
     final response = await _apiClient.get<List<Map<String, dynamic>>>(
       '$_prefix/',
     );
-    final data = response.data;
 
-    if (data == null) {
-      throw ApiException(
-        message: 'The server returned an empty user response.',
-        statusCode: response.statusCode,
-      );
-    }
+    final data = validateResponseData(response);
 
     return data.map(CategoryResponse.fromMap).toList();
   }
@@ -36,14 +30,7 @@ final class CategoryService {
       data: category.toMap(),
     );
 
-    final data = response.data;
-
-    if (data == null) {
-      throw ApiException(
-        message: 'The server returned an empty user response.',
-        statusCode: response.statusCode,
-      );
-    }
+    final data = validateResponseData(response);
 
     return CategoryResponse.fromMap(data);
   }

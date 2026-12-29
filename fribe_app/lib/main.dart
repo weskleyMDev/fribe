@@ -12,7 +12,10 @@ import 'package:fribe_app/core/di/injector.dart';
 import 'package:fribe_app/core/errs/error_handler.dart';
 import 'package:fribe_app/core/localization/generated/app_localizations.dart';
 import 'package:fribe_app/core/localization/localization_initializer.dart';
+import 'package:fribe_app/cubits/category/category_cubit.dart';
 import 'package:fribe_app/repositories/auth_repository.dart';
+import 'package:fribe_app/repositories/interfaces/icategory_repository.dart';
+import 'package:fribe_app/repositories/interfaces/iproduct_repository.dart';
 import 'package:fribe_app/router/app_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,6 +55,14 @@ final class FribeApp extends StatelessWidget {
         RepositoryProvider(
           create: (_) => AuthRepository(authService: injector.authService),
         ),
+        RepositoryProvider(
+          create: (_) =>
+              CategoryRepository(categoryService: injector.categoryService),
+        ),
+        RepositoryProvider(
+          create: (_) =>
+              ProductRepository(productService: injector.productService),
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
@@ -59,6 +70,11 @@ final class FribeApp extends StatelessWidget {
             create: (context) =>
                 AuthBloc(authRepository: context.read<AuthRepository>())
                   ..add(const AuthSessionCheckRequested()),
+          ),
+          BlocProvider(
+            create: (context) => CategoryCubit(
+              categoryRepository: context.read<CategoryRepository>(),
+            ),
           ),
         ],
         child: Builder(
