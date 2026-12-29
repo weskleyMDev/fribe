@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:fribe_app/core/errs/app_exception.dart';
 
 /// Represents an exception returned by an API.
@@ -9,6 +10,8 @@ final class ApiException extends AppException {
     this.errorType,
     this.statusCode,
     this.path,
+    this.originalException,
+    this.originalStackTrace,
   }) : super(message);
 
   /// The API error name or code.
@@ -22,4 +25,10 @@ final class ApiException extends AppException {
 
   /// The API request path.
   final String? path;
+
+  /// The original Dio exception, when available.
+  final DioException? originalException;
+
+  /// The original stack trace, when available.
+  final StackTrace? originalStackTrace;
 }

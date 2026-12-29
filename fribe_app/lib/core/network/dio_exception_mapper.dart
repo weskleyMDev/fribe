@@ -8,7 +8,11 @@ final class DioExceptionMapper {
   const new _();
 
   /// Maps a Dio exception to an application API exception.
-  static ApiException map(DioException exception, S l10n) {
+  static ApiException map(
+    DioException exception,
+    S l10n,
+    StackTrace? stackTrace,
+  ) {
     final response = exception.response;
     final data = response?.data;
 
@@ -24,6 +28,8 @@ final class DioExceptionMapper {
               : null,
           statusCode: response?.statusCode,
           path: data['path'] is String ? data['path'] as String : null,
+          originalException: exception,
+          originalStackTrace: stackTrace,
         );
       }
     }
@@ -31,6 +37,9 @@ final class DioExceptionMapper {
     return ApiException(
       message: _fallbackMessage(exception, l10n),
       statusCode: response?.statusCode,
+      path: exception.requestOptions.path,
+      originalException: exception,
+      originalStackTrace: stackTrace
     );
   }
 

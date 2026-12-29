@@ -7,13 +7,13 @@ abstract final class ErrorHandler {
   /// Logs an application error or an unexpected error.
   static void handle(Object error, StackTrace stackTrace) {
     if (error is AppException) {
-      _handleAppError(error);
+      _handleAppError(error, stackTrace);
     } else {
       _handleUnexpectedError(error, stackTrace);
     }
   }
 
-  static void _handleAppError(AppException error) {
+  static void _handleAppError(AppException error, StackTrace stackTrace) {
     debugPrint('Application Error: ${error.message}');
 
     if (error is ApiException) {
@@ -21,7 +21,21 @@ abstract final class ErrorHandler {
       debugPrint('API Error Type: ${error.errorType}');
       debugPrint('Status Code: ${error.statusCode}');
       debugPrint('Path: ${error.path}');
+
+      final original = error.originalException;
+
+      if (original != null) {
+        debugPrint('Dio Exception Type: ${original.type}');
+        debugPrint('Dio Error: ${original.error}');
+      }
+
+      if (error.originalStackTrace != null) {
+        debugPrintStack(stackTrace: error.originalStackTrace);
+        return;
+      }
     }
+
+    debugPrintStack(stackTrace: stackTrace);
   }
 
   static void _handleUnexpectedError(Object error, StackTrace stackTrace) {

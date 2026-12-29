@@ -91,8 +91,14 @@ final class ApiClient {
   ) async {
     try {
       return await request();
-    } on DioException catch (error) {
-      throw DioExceptionMapper.map(error, localizationService.l10n);
+    } on DioException catch (error, stackTrace) {
+      final mapped = DioExceptionMapper.map(
+        error,
+        localizationService.l10n,
+        stackTrace,
+      );
+
+      Error.throwWithStackTrace(mapped, stackTrace);
     }
   }
 
@@ -136,22 +142,49 @@ final class ApiClient {
           final skipUnauthorized =
               error.requestOptions.extra['skipUnauthorizedHandler'] == true;
 
-          if (statusCode == 401 && !skipUnauthorized && !_sessionInvalidated) {
-            final future = _unauthorizedFuture ??= _handleUnauthorized();
-
-            try {
-              await future;
-            } finally {
-              if (identical(_unauthorizedFuture, future)) {
-                _unauthorizedFuture = null;
-              }
-            }
+          if (statusCode == 401 && !skipUnauthorized) {
+            await _invalidateSessionOnce();
           }
 
           handler.next(error);
         },
       ),
     );
+  }
+
+  Future<void> _invalidateSessionOnce() {
+    if (_sessionInvalidated) {
+      return _unauthorizedFuture ?? Future<void>.value();
+    }
+
+    //Immediately blocks new invalidations.
+    _sessionInvalidated = true;
+
+    late final Future<void> future;
+
+    future = _performUnauthorized().whenComplete(() {
+      if (identical(_unauthorizedFuture, future)) {
+        _unauthorizedFuture = null;
+      }
+    });
+
+    _unauthorizedFuture = future;
+
+    return future;
+  }
+
+  Future<void> _performUnauthorized() async {
+    try {
+      await clearSession();
+    } on Object {
+      // It does not replace the original HTTP exception.
+    }
+
+    try {
+      await onUnauthorized?.call();
+    } on Object {
+      // It does not replace the original HTTP exception.
+    }
   }
 
   /// Clears the session cookies and stored session data.
@@ -162,15 +195,5 @@ final class ApiClient {
   /// Resets the session invalidation state for a new login.
   void resetSessionInvalidation() {
     _sessionInvalidated = false;
-  }
-
-  Future<void> _handleUnauthorized() async {
-    try {
-      await clearSession();
-      _sessionInvalidated = true;
-      await onUnauthorized?.call();
-    } on Object {
-      // Preserves the original HTTP error.
-    }
   }
 }
