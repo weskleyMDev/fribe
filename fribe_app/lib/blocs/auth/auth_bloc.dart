@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fribe_app/core/errs/api_exceptions.dart';
+import 'package:fribe_app/core/errs/app_exception.dart';
+import 'package:fribe_app/core/errs/error_handler.dart';
 import 'package:fribe_app/models/user.dart';
 import 'package:fribe_app/repositories/auth_repository.dart';
 
@@ -17,6 +19,7 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthLogoutRequested>(_authLogoutRequested);
     on<AuthSessionCheckRequested>(_authSessionCheckRequested);
     on<AuthRevokeAllSessionsRequested>(_authRevokeAllSessionsRequested);
+    on<AuthUnauthorizedDetected>(_authUnauthorizedDetected);
   }
 
   final AuthRepository _authRepository;
@@ -34,10 +37,11 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
 
       emit(AuthenticatedState(user: user));
-    } on ApiException catch (err) {
-      emit(UnauthorizedState(message: err.message));
-    } on Object {
-      emit(const UnauthorizedState(message: 'An unexpected error occurred.'));
+    } on AppException catch (error) {
+      emit(AuthLoginError(message: error.message));
+    } on Object catch (error, stackTrace) {
+      ErrorHandler.handle(error, stackTrace);
+      emit(const AuthLoginError(message: 'An unexpected error occurred.'));
     }
   }
 
@@ -57,14 +61,17 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _authRepository.logout();
 
       emit(const UnauthorizedState());
-    } on ApiException catch (err) {
-      if (err.statusCode == 401) {
+    } on ApiException catch (error) {
+      if (error.statusCode == 401) {
         emit(const UnauthorizedState());
         return;
       }
 
-      emit(AuthLogoutError(user: user, message: err.message));
-    } on Object {
+      emit(AuthLogoutError(user: user, message: error.message));
+    } on AppException catch (error) {
+      emit(AuthLogoutError(user: user, message: error.message));
+    } on Object catch (error, stackTrace) {
+      ErrorHandler.handle(error, stackTrace);
       emit(
         AuthLogoutError(
           user: user,
@@ -84,13 +91,16 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final user = await _authRepository.restoreSession();
 
       emit(AuthenticatedState(user: user));
-    } on ApiException catch (err) {
-      if (err.statusCode == 401) {
+    } on ApiException catch (error) {
+      if (error.statusCode == 401) {
         emit(const UnauthorizedState());
         return;
       }
-      emit(AuthSessionError(message: err.message));
-    } on Object {
+      emit(AuthSessionError(message: error.message));
+    } on AppException catch (error) {
+      emit(AuthSessionError(message: error.message));
+    } on Object catch (error, stackTrace) {
+      ErrorHandler.handle(error, stackTrace);
       emit(
         const AuthSessionError(
           message: 'Unable to verify the current session.',
@@ -106,6 +116,7 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final user = switch (state) {
       AuthenticatedState(:final user) => user,
       AuthLogoutError(:final user) => user,
+      AuthRevokeAllSessionsError(:final user) => user,
       _ => null,
     };
 
@@ -117,14 +128,17 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _authRepository.revokeAllSessions();
 
       emit(const UnauthorizedState());
-    } on ApiException catch (err) {
-      if (err.statusCode == 401) {
+    } on ApiException catch (error) {
+      if (error.statusCode == 401) {
         emit(const UnauthorizedState());
         return;
       }
 
-      emit(AuthRevokeAllSessionsError(user: user, message: err.message));
-    } on Object {
+      emit(AuthRevokeAllSessionsError(user: user, message: error.message));
+    } on AppException catch (error) {
+      emit(AuthRevokeAllSessionsError(user: user, message: error.message));
+    } on Object catch (error, stackTrace) {
+      ErrorHandler.handle(error, stackTrace);
       emit(
         AuthRevokeAllSessionsError(
           user: user,
@@ -132,5 +146,12 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
         ),
       );
     }
+  }
+
+  void _authUnauthorizedDetected(
+    AuthUnauthorizedDetected event,
+    Emitter<AuthState> emit,
+  ) {
+    emit(const UnauthorizedState());
   }
 }

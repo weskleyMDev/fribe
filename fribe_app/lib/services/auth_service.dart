@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:fribe_app/core/errs/api_exceptions.dart';
 import 'package:fribe_app/core/network/api_client.dart';
 import 'package:fribe_app/core/storage/session_storage.dart';
 import 'package:fribe_app/models/auth/login_response.dart';
@@ -26,9 +27,28 @@ final class AuthService {
       ),
     );
 
-    final loginResponse = LoginSuccessResponse.fromJson(response.data!);
+    final data = response.data;
 
-    await _storage.saveCsrfToken(loginResponse.csrfToken);
+    if (data == null) {
+      throw ApiException(
+        message: 'The server returned an empty login response.',
+        statusCode: response.statusCode,
+      );
+    }
+
+    final loginResponse = LoginSuccessResponse.fromJson(data);
+
+    try {
+      await _storage.saveCsrfToken(loginResponse.csrfToken);
+    } on Object {
+      try {
+        await _apiClient.clearSession();
+      } on Object {
+        // Preserve the original storage exception.
+      }
+
+      rethrow;
+    }
 
     return loginResponse;
   }
@@ -37,7 +57,16 @@ final class AuthService {
   Future<User> getMe() async {
     final response = await _apiClient.get<Map<String, dynamic>>('/users/me');
 
-    return User.fromJson(response.data!);
+    final data = response.data;
+
+    if (data == null) {
+      throw ApiException(
+        message: 'The server returned an empty user response.',
+        statusCode: response.statusCode,
+      );
+    }
+
+    return User.fromJson(data);
   }
 
   /// Logs out the currently authenticated user.

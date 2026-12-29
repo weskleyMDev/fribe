@@ -150,7 +150,6 @@ final class ApiClient {
 
   /// Clears the session cookies and stored session data.
   Future<void> clearSession() async {
-    await cookieJar.deleteAll();
-    await storage.clear();
+    await Future.wait([cookieJar.deleteAll(), storage.clear()]);
   }
 }

@@ -88,7 +88,9 @@ final class _AppRouterScopeState extends State<_AppRouterScope> {
   @override
   void initState() {
     super.initState();
-
+    widget.injector.apiClient.onUnauthorized = () async {
+      widget.authBloc.add(const AuthUnauthorizedDetected());
+    };
     _appRouter = AppRouter(authBloc: widget.authBloc);
   }
 

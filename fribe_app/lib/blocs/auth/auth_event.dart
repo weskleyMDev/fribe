@@ -40,3 +40,9 @@ final class AuthRevokeAllSessionsRequested extends AuthEvent {
   ///
   const new();
 }
+
+/// Event emitted when the API detects an unauthorized session.
+final class AuthUnauthorizedDetected extends AuthEvent {
+  ///
+  const new();
+}

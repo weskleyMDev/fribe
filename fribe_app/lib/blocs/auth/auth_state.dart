@@ -47,6 +47,18 @@ final class UnauthorizedState extends AuthState {
   List<Object?> get props => [message];
 }
 
+/// The state emitted when the login operation fails.
+final class AuthLoginError extends AuthState {
+  ///
+  const new({required this.message});
+
+  /// A description of the login failure.
+  final String message;
+
+  @override
+  List<Object?> get props => [message];
+}
+
 /// The state emitted while the authenticated session is being checked.
 final class AuthCheckingSession extends AuthState {
   ///

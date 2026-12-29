@@ -1,16 +1,15 @@
+import 'package:fribe_app/core/errs/app_exception.dart';
+
 /// Represents an exception returned by an API.
-final class ApiException implements Exception {
+final class ApiException extends AppException {
   /// Creates an API exception.
   const new({
-    required this.message,
+    required String message,
     this.error,
     this.errorType,
     this.statusCode,
     this.path,
-  });
-
-  /// The exception message.
-  final String message;
+  }) : super(message);
 
   /// The API error name or code.
   final String? error;
@@ -23,7 +22,4 @@ final class ApiException implements Exception {
 
   /// The API request path.
   final String? path;
-
-  @override
-  String toString() => message;
 }

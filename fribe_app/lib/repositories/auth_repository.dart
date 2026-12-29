@@ -2,7 +2,7 @@ import 'package:fribe_app/models/user.dart';
 import 'package:fribe_app/services/auth_service.dart';
 
 /// Repository that manages authentication and the current user session.
-final class AuthRepository {
+class AuthRepository {
   /// Creates an authentication repository using the given auth service.
   const new({required this._authService});
 
@@ -15,7 +15,11 @@ final class AuthRepository {
     try {
       return await _authService.getMe();
     } on Object {
-      await _authService.clearSession();
+      try {
+        await _authService.clearSession();
+      } on Object {
+        // Preserve the original exception.
+      }
       rethrow;
     }
   }
