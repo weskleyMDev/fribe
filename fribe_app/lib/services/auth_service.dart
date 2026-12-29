@@ -19,6 +19,8 @@ final class AuthService {
     required String email,
     required String password,
   }) async {
+    _apiClient.resetSessionInvalidation();
+    
     final response = await _apiClient.post<Map<String, dynamic>>(
       '${_prefix}login',
       data: {'email': email, 'password': password},

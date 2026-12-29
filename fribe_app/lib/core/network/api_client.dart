@@ -32,6 +32,9 @@ final class ApiClient {
     _configureInterceptors();
   }
 
+  Future<void>? _unauthorizedFuture;
+  bool _sessionInvalidated = false;
+
   /// The localization service used to translate API errors.
   final LocalizationService localizationService;
 
@@ -133,12 +136,15 @@ final class ApiClient {
           final skipUnauthorized =
               error.requestOptions.extra['skipUnauthorizedHandler'] == true;
 
-          if (statusCode == 401 && !skipUnauthorized) {
+          if (statusCode == 401 && !skipUnauthorized && !_sessionInvalidated) {
+            final future = _unauthorizedFuture ??= _handleUnauthorized();
+
             try {
-              await clearSession();
-              await onUnauthorized?.call();
-            } on Object {
-              // Preserves the original HTTP error.
+              await future;
+            } finally {
+              if (identical(_unauthorizedFuture, future)) {
+                _unauthorizedFuture = null;
+              }
             }
           }
 
@@ -151,5 +157,20 @@ final class ApiClient {
   /// Clears the session cookies and stored session data.
   Future<void> clearSession() async {
     await Future.wait([cookieJar.deleteAll(), storage.clear()]);
+  }
+
+  /// Resets the session invalidation state for a new login.
+  void resetSessionInvalidation() {
+    _sessionInvalidated = false;
+  }
+
+  Future<void> _handleUnauthorized() async {
+    try {
+      await clearSession();
+      _sessionInvalidated = true;
+      await onUnauthorized?.call();
+    } on Object {
+      // Preserves the original HTTP error.
+    }
   }
 }
