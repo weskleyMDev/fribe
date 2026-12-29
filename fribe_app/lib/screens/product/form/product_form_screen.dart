@@ -127,13 +127,24 @@ class ProductFormView extends StatelessWidget {
     final description = form.description.value.trim();
 
     if (_isEditing) {
-      final request = ProductUpdate(
-        name: form.name.value.trim(),
-        description: description.isEmpty ? null : description,
-        minimumQuantity: minimumQuantity,
-        costPrice: costPrice,
-        price: price,
-      );
+      final originalDescription = product!.description ?? '';
+
+      final descriptionChanged = description != originalDescription.trim();
+
+      final request = descriptionChanged
+          ? ProductUpdate(
+              name: form.name.value.trim(),
+              description: description.isEmpty ? null : description,
+              minimumQuantity: minimumQuantity,
+              costPrice: costPrice,
+              price: price,
+            )
+          : ProductUpdate.withoutDescription(
+              name: form.name.value.trim(),
+              minimumQuantity: minimumQuantity,
+              costPrice: costPrice,
+              price: price,
+            );
 
       await productCubit.updateProduct(
         productId: product!.id,
