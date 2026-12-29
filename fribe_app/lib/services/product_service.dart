@@ -1,0 +1,94 @@
+import 'package:dio/dio.dart';
+import 'package:fribe_app/core/errs/api_exceptions.dart';
+import 'package:fribe_app/core/network/api_client.dart';
+import 'package:fribe_app/models/product/product_create.dart';
+import 'package:fribe_app/models/product/product_response.dart';
+import 'package:fribe_app/models/product/product_update.dart';
+
+/// Provides HTTP operations for products.
+class ProductService {
+  /// Creates a [ProductService] backed by the given [_apiClient].
+  const new({required this._apiClient});
+
+  final ApiClient _apiClient;
+
+  static const String _prefix = '/products';
+  static const String _adminPrefix = '/admin/products';
+
+  /// Retrieves all products.
+  Future<List<ProductResponse>> getAll({int skip = 0}) async {
+    final response = await _apiClient.get<List<Map<String, dynamic>>>(
+      '$_prefix/',
+      queryParameters: {'skip': skip},
+    );
+
+    final data = _validateResponseData(response);
+
+    return data.map(ProductResponse.fromMap).toList();
+  }
+
+  /// Searches products by name with pagination.
+  Future<List<ProductResponse>> searchByName({
+    required String name,
+    int skip = 0,
+  }) async {
+    final response = await _apiClient.get<List<Map<String, dynamic>>>(
+      '$_prefix/search',
+      queryParameters: {'name': name, 'skip': skip},
+    );
+
+    final data = _validateResponseData(response);
+
+    return data.map(ProductResponse.fromMap).toList();
+  }
+
+  /// Retrieves a product by its identifier.
+  Future<ProductResponse> getById(int productId) async {
+    final response = await _apiClient.get<Map<String, dynamic>>(
+      '$_prefix/id/$productId',
+    );
+
+    final data = _validateResponseData(response);
+
+    return ProductResponse.fromMap(data);
+  }
+
+  /// Creates a new product.
+  Future<ProductResponse> create(ProductCreate product) async {
+    final response = await _apiClient.post<Map<String, dynamic>>(
+      '$_adminPrefix/',
+      data: product.toMap(),
+    );
+
+    final data = _validateResponseData(response);
+
+    return ProductResponse.fromMap(data);
+  }
+
+  /// Updates an existing product.
+  Future<ProductResponse> update({
+    required int productId,
+    required ProductUpdate product,
+  }) async {
+    final response = await _apiClient.patch<Map<String, dynamic>>(
+      '$_adminPrefix/$productId',
+      data: product.toMap(),
+    );
+
+    final data = _validateResponseData(response);
+
+    return ProductResponse.fromMap(data);
+  }
+
+  T _validateResponseData<T>(Response<T?> response) {
+    final data = response.data;
+
+    if (data == null) {
+      throw ApiException(
+        message: 'The server returned an empty product response.',
+        statusCode: response.statusCode,
+      );
+    }
+    return data;
+  }
+}
