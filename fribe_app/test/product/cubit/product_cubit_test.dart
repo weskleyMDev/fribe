@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
 import 'package:decimal/decimal.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fribe_app/core/errs/api_exceptions.dart';
 import 'package:fribe_app/core/errs/network_exception.dart';
@@ -20,8 +21,9 @@ void main() {
   late ProductCubit productCubit;
 
   late final Completer<List<ProductResponse>> completer;
-  late final Completer<List<ProductResponse>> paginationCompleter;
   late final Completer<ProductResponse> singleCompleter;
+
+  late Completer<List<ProductResponse>> paginationCompleter;
   late Completer<void> paginationStarted;
 
   late ProductResponse product;
@@ -882,5 +884,585 @@ void main() {
         const ProductUpdateFailure(message: 'An unexpected error occurred.'),
       ],
     );
+  });
+
+  group('ProductCubit.searchDebounce()', () {
+    test('deve aguardar 400ms antes de executar a pesquisa', () {
+      fakeAsync((async) {
+        when(() => productRepository.searchByName(name: 'notebook'))
+            .thenAnswer((_) async => [product]);
+
+        unawaited(productCubit.searchProducts('notebook'));
+
+        async.elapse(const Duration(milliseconds: 399));
+
+        verifyNever(() => productRepository.searchByName(name: 'notebook'));
+
+        async
+          ..elapse(const Duration(milliseconds: 1))
+          ..flushMicrotasks();
+
+        verify(() => productRepository.searchByName(name: 'notebook'))
+            .called(1);
+
+        expect(productCubit.state, ProductSuccess(products: [product]));
+
+        unawaited(productCubit.close());
+      });
+    });
+
+    test(
+      'deve cancelar a pesquisa anterior quando uma nova consulta chegar',
+      () {
+        fakeAsync((async) {
+          when(() => productRepository.searchByName(name: 'notebook'))
+              .thenAnswer((_) async => [product]);
+
+          unawaited(productCubit.searchProducts('note'));
+
+          async.elapse(const Duration(milliseconds: 200));
+
+          unawaited(productCubit.searchProducts('notebook'));
+
+          async.elapse(const Duration(milliseconds: 200));
+
+          verifyNever(() => productRepository.searchByName(name: 'note'));
+
+          verifyNever(() => productRepository.searchByName(name: 'notebook'));
+
+          async
+            ..elapse(const Duration(milliseconds: 200))
+            ..flushMicrotasks();
+
+          verifyNever(() => productRepository.searchByName(name: 'note'));
+
+          verify(() => productRepository.searchByName(name: 'notebook'))
+              .called(1);
+
+          unawaited(productCubit.close());
+        });
+      },
+    );
+
+    test(
+      'deve executar somente a última pesquisa durante digitação rápida',
+      () {
+        fakeAsync((async) {
+          when(() => productRepository.searchByName(name: 'notebook'))
+              .thenAnswer((_) async => [product]);
+
+          unawaited(productCubit.searchProducts('no'));
+
+          async.elapse(const Duration(milliseconds: 100));
+
+          unawaited(productCubit.searchProducts('note'));
+
+          async.elapse(const Duration(milliseconds: 100));
+
+          unawaited(productCubit.searchProducts('notebook'));
+
+          async.elapse(const Duration(milliseconds: 399));
+
+          verifyNever(() => productRepository.searchByName(name: 'notebook'));
+
+          async
+            ..elapse(const Duration(milliseconds: 1))
+            ..flushMicrotasks();
+
+          verify(() => productRepository.searchByName(name: 'notebook'))
+              .called(1);
+
+          verifyNever(() => productRepository.searchByName(name: 'no'));
+
+          verifyNever(() => productRepository.searchByName(name: 'note'));
+
+          unawaited(productCubit.close());
+        });
+      },
+    );
+
+    test('não deve executar pesquisa pendente após fechar o Cubit', () {
+      fakeAsync((async) {
+        unawaited(productCubit.searchProducts('notebook'));
+
+        unawaited(productCubit.close());
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        verifyNever(() => productRepository.searchByName(name: 'notebook'));
+      });
+    });
+
+    test('deve ignorar a resposta de uma pesquisa anterior quando uma nova '
+        'consulta for iniciada', () {
+      fakeAsync((async) {
+        final firstCompleter = Completer<List<ProductResponse>>();
+        final secondCompleter = Completer<List<ProductResponse>>();
+
+        when(() => productRepository.searchByName(name: 'notebook'))
+            .thenAnswer((_) => firstCompleter.future);
+
+        when(() => productRepository.searchByName(name: 'notebooks'))
+            .thenAnswer((_) => secondCompleter.future);
+
+        unawaited(productCubit.searchProducts('notebook'));
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        verify(() => productRepository.searchByName(name: 'notebook'))
+            .called(1);
+
+        unawaited(productCubit.searchProducts('notebooks'));
+
+        firstCompleter.complete([product]);
+        async.flushMicrotasks();
+
+        // A resposta antiga não pode sobrescrever a nova pesquisa.
+        expect(productCubit.state, const ProductLoading());
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        verify(() => productRepository.searchByName(name: 'notebooks'))
+            .called(1);
+
+        secondCompleter.complete([anotherProduct]);
+        async.flushMicrotasks();
+
+        expect(productCubit.state, ProductSuccess(products: [anotherProduct]));
+
+        unawaited(productCubit.close());
+      });
+    });
+  });
+
+  group('ProductCubit.searchProducts()', () {
+    test('deve emitir ProductLoading e ProductSuccess quando '
+        'a pesquisa for bem-sucedida', () {
+      fakeAsync((async) {
+        when(() => productRepository.searchByName(name: 'notebook'))
+            .thenAnswer((_) async => [product]);
+
+        unawaited(productCubit.searchProducts('notebook'));
+
+        expect(productCubit.state, const ProductLoading());
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        expect(productCubit.state, ProductSuccess(products: [product]));
+
+        verify(() => productRepository.searchByName(name: 'notebook'))
+            .called(1);
+
+        unawaited(productCubit.close());
+      });
+    });
+
+    test('deve encaminhar a consulta normalizada ao repositório', () {
+      fakeAsync((async) {
+        when(() => productRepository.searchByName(name: 'notebook'))
+            .thenAnswer((_) async => [product]);
+
+        unawaited(productCubit.searchProducts('  notebook  '));
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        verify(() => productRepository.searchByName(name: 'notebook'))
+            .called(1);
+
+        verifyNever(() => productRepository.searchByName(name: '  notebook  '));
+
+        unawaited(productCubit.close());
+      });
+    });
+
+    test('deve executar getAll quando a consulta estiver vazia', () {
+      fakeAsync((async) {
+        when(() => productRepository.getAll())
+            .thenAnswer((_) async => [product, anotherProduct]);
+
+        unawaited(productCubit.searchProducts('   '));
+
+        async.flushMicrotasks();
+
+        expect(
+          productCubit.state,
+          ProductSuccess(products: [product, anotherProduct]),
+        );
+
+        verify(() => productRepository.getAll()).called(1);
+
+        verifyNever(
+          () => productRepository.searchByName(name: any(named: 'name')),
+        );
+
+        unawaited(productCubit.close());
+      });
+    });
+
+    test('não deve pesquisar quando a consulta possuir menos de '
+        'dois caracteres', () {
+      fakeAsync((async) {
+        unawaited(productCubit.searchProducts('n'));
+
+        expect(productCubit.state, const ProductSuccess(products: []));
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        verifyNever(
+          () => productRepository.searchByName(name: any(named: 'name')),
+        );
+
+        verifyNever(() => productRepository.getAll());
+
+        unawaited(productCubit.close());
+      });
+    });
+
+    test('deve atualizar hasMore para true quando retornar '
+        'exatamente o tamanho da página', () {
+      fakeAsync((async) {
+        when(() => productRepository.searchByName(name: 'notebook'))
+            .thenAnswer((_) async => firstPage);
+
+        unawaited(productCubit.searchProducts('notebook'));
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        expect(
+          productCubit.state,
+          ProductSuccess(products: firstPage, hasMore: true),
+        );
+
+        unawaited(productCubit.close());
+      });
+    });
+
+    test('deve atualizar hasMore para false quando retornar '
+        'menos produtos que o tamanho da página', () {
+      fakeAsync((async) {
+        when(() => productRepository.searchByName(name: 'notebook'))
+            .thenAnswer((_) async => [product, anotherProduct]);
+
+        unawaited(productCubit.searchProducts('notebook'));
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        expect(
+          productCubit.state,
+          ProductSuccess(products: [product, anotherProduct]),
+        );
+
+        unawaited(productCubit.close());
+      });
+    });
+
+    test('deve emitir ProductFailure quando ocorrer ApiException', () {
+      fakeAsync((async) {
+        when(() => productRepository.searchByName(name: 'notebook')).thenThrow(
+          const ApiException(
+            message: 'Erro ao pesquisar produtos',
+            statusCode: 400,
+          ),
+        );
+
+        unawaited(productCubit.searchProducts('notebook'));
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        expect(
+          productCubit.state,
+          const ProductFailure(message: 'Erro ao pesquisar produtos'),
+        );
+
+        unawaited(productCubit.close());
+      });
+    });
+
+    test('deve emitir ProductFailure quando ocorrer NetworkException', () {
+      fakeAsync((async) {
+        when(() => productRepository.searchByName(name: 'notebook'))
+            .thenThrow(const NetworkException(message: 'Falha de conexão'));
+
+        unawaited(productCubit.searchProducts('notebook'));
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        expect(
+          productCubit.state,
+          const ProductFailure(message: 'Falha de conexão'),
+        );
+
+        unawaited(productCubit.close());
+      });
+    });
+
+    test('deve emitir ProductFailure quando ocorrer uma exceção '
+        'inesperada', () {
+      fakeAsync((async) {
+        when(() => productRepository.searchByName(name: 'notebook'))
+            .thenThrow(Exception('Erro inesperado'));
+
+        unawaited(productCubit.searchProducts('notebook'));
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        expect(
+          productCubit.state,
+          const ProductFailure(message: 'An unexpected error occurred.'),
+        );
+
+        unawaited(productCubit.close());
+      });
+    });
+
+    test('deve carregar a próxima página utilizando a consulta atual', () {
+      fakeAsync((async) {
+        when(() => productRepository.searchByName(name: 'notebook'))
+            .thenAnswer((_) async => firstPage);
+
+        when(() => productRepository.searchByName(name: 'notebook', skip: 10))
+            .thenAnswer((_) async => [anotherProduct]);
+
+        unawaited(productCubit.searchProducts('notebook'));
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        expect(
+          productCubit.state,
+          ProductSuccess(products: firstPage, hasMore: true),
+        );
+
+        unawaited(productCubit.loadMore());
+
+        async.flushMicrotasks();
+
+        expect(
+          productCubit.state,
+          ProductSuccess(products: [...firstPage, anotherProduct]),
+        );
+
+        verify(() => productRepository.searchByName(name: 'notebook'))
+            .called(1);
+
+        verify(() => productRepository.searchByName(name: 'notebook', skip: 10))
+            .called(1);
+
+        unawaited(productCubit.close());
+      });
+    });
+
+    late final Completer<List<ProductResponse>> firstSearchCompleter;
+    late final Completer<void> firstSearchStarted;
+
+    blocTest<ProductCubit, ProductState>(
+      'deve ignorar a resposta de uma pesquisa anterior '
+      'quando uma nova pesquisa for iniciada',
+      build: () {
+        firstSearchCompleter = Completer<List<ProductResponse>>();
+        firstSearchStarted = Completer<void>();
+
+        when(() => productRepository.searchByName(name: 'notebook'))
+            .thenAnswer((_) {
+              firstSearchStarted.complete();
+              return firstSearchCompleter.future;
+            });
+
+        when(() => productRepository.searchByName(name: 'mouse'))
+            .thenAnswer((_) async => [anotherProduct]);
+
+        return productCubit;
+      },
+      act: (cubit) async {
+        final firstRequest = cubit.searchProducts('notebook');
+
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+
+        await firstSearchStarted.future;
+
+        final secondRequest = cubit.searchProducts('mouse');
+
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+
+        await secondRequest;
+
+        firstSearchCompleter.complete([product]);
+
+        await firstRequest;
+      },
+      expect: () => [
+        const ProductLoading(),
+        ProductSuccess(products: [anotherProduct]),
+      ],
+    );
+
+    blocTest<ProductCubit, ProductState>(
+      'deve ignorar a resposta da paginação quando uma nova pesquisa '
+      'for iniciada',
+      build: () {
+        paginationCompleter = Completer<List<ProductResponse>>();
+        paginationStarted = Completer<void>();
+
+        when(() => productRepository.getAll())
+            .thenAnswer((_) async => firstPage);
+
+        when(() => productRepository.getAll(skip: 10)).thenAnswer((_) {
+          if (!paginationStarted.isCompleted) {
+            paginationStarted.complete();
+          }
+
+          return paginationCompleter.future;
+        });
+
+        when(() => productRepository.searchByName(name: 'mouse'))
+            .thenAnswer((_) async => [anotherProduct]);
+
+        return productCubit;
+      },
+      act: (cubit) async {
+        await cubit.getAll();
+
+        final paginationRequest = cubit.loadMore();
+
+        await paginationStarted.future;
+
+        final searchRequest = cubit.searchProducts('mouse');
+
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+
+        await searchRequest;
+
+        paginationCompleter.complete([product]);
+
+        await paginationRequest;
+      },
+      expect: () => [
+        const ProductLoading(),
+        ProductSuccess(products: firstPage, hasMore: true),
+        ProductLoadingMore(products: firstPage),
+        const ProductLoading(),
+        ProductSuccess(products: [anotherProduct]),
+      ],
+      verify: (_) {
+        verify(() => productRepository.getAll()).called(1);
+        verify(() => productRepository.getAll(skip: 10)).called(1);
+
+        verify(() => productRepository.searchByName(name: 'mouse')).called(1);
+      },
+    );
+  });
+
+  group('ProductCubit.refresh()', () {
+    blocTest<ProductCubit, ProductState>(
+      'deve atualizar a listagem geral quando refresh for chamado',
+      build: () {
+        when(() => productRepository.getAll())
+            .thenAnswer((_) async => firstPage);
+
+        return productCubit;
+      },
+      act: (cubit) async {
+        await cubit.getAll();
+        await cubit.refresh();
+      },
+      expect: () => [
+        const ProductLoading(),
+        ProductSuccess(products: firstPage, hasMore: true),
+        const ProductLoading(),
+        ProductSuccess(products: firstPage, hasMore: true),
+      ],
+      verify: (_) {
+        verify(() => productRepository.getAll()).called(2);
+      },
+    );
+
+    test('deve repetir a pesquisa atual quando refresh for chamado', () {
+      fakeAsync((async) {
+        when(() => productRepository.searchByName(name: 'notebook'))
+            .thenAnswer((_) async => [product]);
+
+        final states = <ProductState>[];
+        final subscription = productCubit.stream.listen(states.add);
+
+        unawaited(productCubit.searchProducts('notebook'));
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        unawaited(productCubit.refresh());
+
+        async.flushMicrotasks();
+
+        expect(states, [
+          const ProductLoading(),
+          ProductSuccess(products: [product]),
+          const ProductLoading(),
+          ProductSuccess(products: [product]),
+        ]);
+
+        verify(() => productRepository.searchByName(name: 'notebook'))
+            .called(2);
+
+        unawaited(subscription.cancel());
+        unawaited(productCubit.close());
+      });
+    });
+
+    test('deve preservar a consulta normalizada durante refresh', () {
+      fakeAsync((async) {
+        when(() => productRepository.searchByName(name: 'notebook'))
+            .thenAnswer((_) async => [product]);
+
+        final states = <ProductState>[];
+        final subscription = productCubit.stream.listen(states.add);
+
+        unawaited(productCubit.searchProducts('  notebook  '));
+
+        async
+          ..elapse(const Duration(milliseconds: 400))
+          ..flushMicrotasks();
+
+        unawaited(productCubit.refresh());
+
+        async.flushMicrotasks();
+
+        expect(states, [
+          const ProductLoading(),
+          ProductSuccess(products: [product]),
+          const ProductLoading(),
+          ProductSuccess(products: [product]),
+        ]);
+
+        verify(() => productRepository.searchByName(name: 'notebook'))
+            .called(2);
+
+        unawaited(subscription.cancel());
+        unawaited(productCubit.close());
+      });
+    });
   });
 }

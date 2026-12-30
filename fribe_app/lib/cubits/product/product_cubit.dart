@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fribe_app/core/errs/app_exception.dart';
@@ -28,8 +30,14 @@ final class ProductCubit extends Cubit<ProductState> {
 
   int _searchRequestId = 0;
 
+  static const Duration _searchDebounceDuration = Duration(milliseconds: 400);
+
+  Timer? _searchDebounce;
+
   /// Retrieves all products with pagination.
   Future<void> getAll() async {
+    _searchDebounce?.cancel();
+
     final requestId = ++_searchRequestId;
 
     _currentQuery = null;
@@ -65,8 +73,10 @@ final class ProductCubit extends Cubit<ProductState> {
     }
   }
 
-  /// Searches products by name.
+  /// Searches products by name with debounce.
   Future<void> searchProducts(String name) async {
+    _searchDebounce?.cancel();
+
     final query = name.trim();
 
     if (query.isEmpty) {
@@ -89,29 +99,9 @@ final class ProductCubit extends Cubit<ProductState> {
 
     emit(const ProductLoading());
 
-    try {
-      final products = await _productRepository.searchByName(name: query);
-
-      if (requestId != _searchRequestId || isClosed) return;
-
-      _products = products;
-      _currentSkip = products.length;
-      _hasMore = products.length == _pageSize;
-
-      emit(ProductSuccess(products: _products, hasMore: _hasMore));
-    } on AppException catch (error, stackTrace) {
-      if (requestId != _searchRequestId || isClosed) return;
-
-      ErrorHandler.handle(error, stackTrace);
-
-      emit(ProductFailure(message: error.message));
-    } on Object catch (error, stackTrace) {
-      if (requestId != _searchRequestId || isClosed) return;
-
-      ErrorHandler.handle(error, stackTrace);
-
-      emit(const ProductFailure(message: 'An unexpected error occurred.'));
-    }
+    _searchDebounce = Timer(_searchDebounceDuration, () {
+      unawaited(_executeSearch(query, requestId));
+    });
   }
 
   /// Loads the next page of products.
@@ -178,6 +168,8 @@ final class ProductCubit extends Cubit<ProductState> {
 
   /// Retrieves a product by its identifier.
   Future<void> getById(int productId) async {
+    _searchDebounce?.cancel();
+
     final requestId = ++_searchRequestId;
 
     _currentQuery = null;
@@ -211,6 +203,8 @@ final class ProductCubit extends Cubit<ProductState> {
 
   /// Creates a new product.
   Future<void> createProduct(ProductCreate product) async {
+    _searchDebounce?.cancel();
+
     final requestId = ++_searchRequestId;
 
     _isLoadingMore = false;
@@ -245,6 +239,8 @@ final class ProductCubit extends Cubit<ProductState> {
     required int productId,
     required ProductUpdate product,
   }) async {
+    _searchDebounce?.cancel();
+
     final requestId = ++_searchRequestId;
 
     _isLoadingMore = false;
@@ -279,12 +275,64 @@ final class ProductCubit extends Cubit<ProductState> {
 
   /// Refreshes the current product listing.
   Future<void> refresh() async {
+    _searchDebounce?.cancel();
+    _searchDebounce = null;
+
     final query = _currentQuery;
 
     if (query == null) {
       await getAll();
-    } else {
-      await searchProducts(query);
+      return;
     }
+
+    final requestId = ++_searchRequestId;
+
+    _currentSkip = 0;
+    _products = [];
+    _hasMore = false;
+    _isLoadingMore = false;
+
+    if (query.length < 2) {
+      emit(const ProductSuccess(products: []));
+      return;
+    }
+
+    emit(const ProductLoading());
+
+    await _executeSearch(query, requestId);
+  }
+
+  Future<void> _executeSearch(String query, int requestId) async {
+    try {
+      final products = await _productRepository.searchByName(name: query);
+
+      if (requestId != _searchRequestId || isClosed) return;
+
+      _products = products;
+      _currentSkip = products.length;
+      _hasMore = products.length == _pageSize;
+
+      emit(ProductSuccess(products: _products, hasMore: _hasMore));
+    } on AppException catch (error, stackTrace) {
+      if (requestId != _searchRequestId || isClosed) return;
+
+      ErrorHandler.handle(error, stackTrace);
+
+      emit(ProductFailure(message: error.message));
+    } on Object catch (error, stackTrace) {
+      if (requestId != _searchRequestId || isClosed) return;
+
+      ErrorHandler.handle(error, stackTrace);
+
+      emit(const ProductFailure(message: 'An unexpected error occurred.'));
+    }
+  }
+
+  @override
+  Future<void> close() {
+    _searchDebounce?.cancel();
+    _searchRequestId++;
+
+    return super.close();
   }
 }
