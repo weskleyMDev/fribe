@@ -144,8 +144,15 @@ void main() {
       expect(productFormCubit.state.price, const ProductPrice.dirty('49.99'));
     });
 
-    test('should reject invalid selling price', () {
+    test('should accept zero selling price', () {
       productFormCubit.onPriceChanged('0');
+
+      expect(productFormCubit.state.price.error, isNull);
+      expect(productFormCubit.state.price.isValid, isTrue);
+    });
+
+    test('should reject negative selling price', () {
+      productFormCubit.onPriceChanged('-10');
 
       expect(
         productFormCubit.state.price.error,
