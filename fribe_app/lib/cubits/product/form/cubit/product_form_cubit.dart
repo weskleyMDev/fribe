@@ -117,7 +117,25 @@ final class ProductFormCubit extends Cubit<ProductFormState> {
     );
   }
 
+  /// Marks the form as submitting.
+  void startSubmitting() {
+    emit(
+      state.copyWith(
+        isSubmitting: true,
+        clearErrorMessage: true,
+        clearSavedProduct: true,
+      ),
+    );
+  }
+
+  /// Marks the form as no longer submitting.
+  void finishSubmitting() {
+    emit(state.copyWith(isSubmitting: false));
+  }
+
   void _emit(ProductFormState newState) {
+    if (state.isSubmitting) return;
+
     emit(newState.copyWith(clearErrorMessage: true, clearSavedProduct: true));
   }
 }

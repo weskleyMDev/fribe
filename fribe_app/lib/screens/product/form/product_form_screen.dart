@@ -46,11 +46,9 @@ class ProductFormView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocListener<ProductCubit, ProductState>(
       listener: _onProductStateChanged,
-      child: BlocBuilder<ProductCubit, ProductState>(
-        builder: (context, productState) {
-          final isSubmitting =
-              productState is ProductCreating ||
-              productState is ProductUpdating;
+      child: BlocBuilder<ProductFormCubit, ProductFormState>(
+        builder: (context, formState) {
+          final isSubmitting = formState.isSubmitting;
 
           return Scaffold(
             appBar: AppBar(
@@ -111,57 +109,65 @@ class ProductFormView extends StatelessWidget {
 
     if (!formCubit.validateForm()) return;
 
-    final form = formCubit.state;
-    final productCubit = context.read<ProductCubit>();
+    formCubit.startSubmitting();
 
-    final minimumQuantity = Decimal.parse(
-      form.minimumQuantity.value.quantity.trim().replaceAll(',', '.'),
-    );
+    try {
+      final form = formCubit.state;
+      final productCubit = context.read<ProductCubit>();
 
-    final costPrice = Decimal.parse(
-      form.costPrice.value.trim().replaceAll(',', '.'),
-    );
-
-    final price = Decimal.parse(form.price.value.trim().replaceAll(',', '.'));
-
-    final description = form.description.value.trim();
-
-    if (_isEditing) {
-      final originalDescription = product!.description ?? '';
-
-      final descriptionChanged = description != originalDescription.trim();
-
-      final request = descriptionChanged
-          ? ProductUpdate(
-              name: form.name.value.trim(),
-              description: description.isEmpty ? null : description,
-              minimumQuantity: minimumQuantity,
-              costPrice: costPrice,
-              price: price,
-            )
-          : ProductUpdate.withoutDescription(
-              name: form.name.value.trim(),
-              minimumQuantity: minimumQuantity,
-              costPrice: costPrice,
-              price: price,
-            );
-
-      await productCubit.updateProduct(
-        productId: product!.id,
-        product: request,
-      );
-    } else {
-      final request = ProductCreate(
-        name: form.name.value.trim(),
-        description: description.isEmpty ? null : description,
-        minimumQuantity: minimumQuantity,
-        costPrice: costPrice,
-        price: price,
-        categoryId: form.category.value!,
-        unitOfMeasure: form.minimumQuantity.value.unitOfMeasure,
+      final minimumQuantity = Decimal.parse(
+        form.minimumQuantity.value.quantity.trim().replaceAll(',', '.'),
       );
 
-      await productCubit.createProduct(request);
+      final costPrice = Decimal.parse(
+        form.costPrice.value.trim().replaceAll(',', '.'),
+      );
+
+      final price = Decimal.parse(form.price.value.trim().replaceAll(',', '.'));
+
+      final description = form.description.value.trim();
+
+      if (_isEditing) {
+        final originalDescription = product!.description ?? '';
+
+        final descriptionChanged = description != originalDescription.trim();
+
+        final request = descriptionChanged
+            ? ProductUpdate(
+                name: form.name.value.trim(),
+                description: description.isEmpty ? null : description,
+                minimumQuantity: minimumQuantity,
+                costPrice: costPrice,
+                price: price,
+              )
+            : ProductUpdate.withoutDescription(
+                name: form.name.value.trim(),
+                minimumQuantity: minimumQuantity,
+                costPrice: costPrice,
+                price: price,
+              );
+
+        await productCubit.updateProduct(
+          productId: product!.id,
+          product: request,
+        );
+      } else {
+        final request = ProductCreate(
+          name: form.name.value.trim(),
+          description: description.isEmpty ? null : description,
+          minimumQuantity: minimumQuantity,
+          costPrice: costPrice,
+          price: price,
+          categoryId: form.category.value!,
+          unitOfMeasure: form.minimumQuantity.value.unitOfMeasure,
+        );
+
+        await productCubit.createProduct(request);
+      }
+    } finally {
+      if (!formCubit.isClosed) {
+        formCubit.finishSubmitting();
+      }
     }
   }
 

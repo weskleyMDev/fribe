@@ -35,7 +35,7 @@ class CategoryDropdown extends StatelessWidget {
           _ => <CategoryResponse>[],
         };
 
-        final isLoading = state is CategoryLoading;
+        final isLoading = state is CategoryLoading || state is CategoryCreating;
 
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
