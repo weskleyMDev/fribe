@@ -1,10 +1,229 @@
+import 'package:decimal/decimal.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fribe_app/cubits/product/form/cubit/product_form_cubit.dart';
+import 'package:fribe_app/cubits/product/product_cubit.dart';
+import 'package:fribe_app/models/product/product_create.dart';
+import 'package:fribe_app/models/product/product_response.dart';
+import 'package:fribe_app/models/product/product_update.dart';
+import 'package:fribe_app/models/product/unit_of_measure.dart';
+import 'package:fribe_app/screens/product/form/widgets/product_category_field.dart';
+import 'package:fribe_app/screens/product/form/widgets/product_description_field.dart';
+import 'package:fribe_app/screens/product/form/widgets/product_minimum_quantity_field.dart';
+import 'package:fribe_app/screens/product/form/widgets/product_name_field.dart';
+import 'package:fribe_app/screens/product/form/widgets/product_price_fields.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Screen for creating or editing a product.
 class ProductFormScreen extends StatelessWidget {
-  const new({super.key});
+  /// Creates a product form for creating or editing a product.
+  const new({super.key, this.product});
+
+  /// The product being edited, or null when creating a product.
+  final ProductResponse? product;
 
   @override
   Widget build(BuildContext context) {
-    return Container();
+    return BlocProvider(
+      create: (_) => product == null
+          ? ProductFormCubit.create()
+          : ProductFormCubit.edit(product: product!),
+      child: ProductFormView(product: product),
+    );
+  }
+}
+
+/// Screen for creating or editing a product.
+class ProductFormView extends StatelessWidget {
+  /// Creates the view for creating or editing a product.
+  const new({super.key, this.product});
+
+  /// The product being edited, or null when creating a product.
+  final ProductResponse? product;
+
+  bool get _isEditing => product != null;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<ProductCubit, ProductState>(
+      listener: _onProductStateChanged,
+      child: BlocBuilder<ProductFormCubit, ProductFormState>(
+        builder: (context, formState) {
+          final isSubmitting = formState.isSubmitting;
+
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(_isEditing ? 'Update product' : 'Create product'),
+            ),
+            body: AbsorbPointer(
+              absorbing: isSubmitting,
+              child: _buildForm(context),
+            ),
+            bottomNavigationBar: SafeArea(
+              minimum: const EdgeInsets.all(16),
+              child: FilledButton(
+                onPressed: isSubmitting ? null : () => _submit(context),
+                child: isSubmitting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(_isEditing ? 'Update product' : 'Create product'),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildForm(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Expanded(flex: 2, child: ProductNameField()),
+              const SizedBox(width: 12),
+              Expanded(child: _UnitOfMeasureField(enabled: !_isEditing)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const ProductDescriptionField(),
+          const SizedBox(height: 24),
+          const ProductPriceFields(),
+          const SizedBox(height: 16),
+          const ProductMinimumQuantityField(),
+          const SizedBox(height: 24),
+          const ProductCategoryField(),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _submit(BuildContext context) async {
+    final formCubit = context.read<ProductFormCubit>();
+
+    if (!formCubit.validateForm()) return;
+
+    formCubit.startSubmitting();
+
+    try {
+      final form = formCubit.state;
+      final productCubit = context.read<ProductCubit>();
+
+      final minimumQuantity = Decimal.parse(
+        form.minimumQuantity.value.quantity.trim().replaceAll(',', '.'),
+      );
+
+      final costPrice = Decimal.parse(
+        form.costPrice.value.trim().replaceAll(',', '.'),
+      );
+
+      final price = Decimal.parse(form.price.value.trim().replaceAll(',', '.'));
+
+      final description = form.description.value.trim();
+
+      if (_isEditing) {
+        final originalDescription = product!.description ?? '';
+
+        final descriptionChanged = description != originalDescription.trim();
+
+        final request = descriptionChanged
+            ? ProductUpdate(
+                name: form.name.value.trim(),
+                description: description.isEmpty ? null : description,
+                minimumQuantity: minimumQuantity,
+                costPrice: costPrice,
+                price: price,
+              )
+            : ProductUpdate.withoutDescription(
+                name: form.name.value.trim(),
+                minimumQuantity: minimumQuantity,
+                costPrice: costPrice,
+                price: price,
+              );
+
+        await productCubit.updateProduct(
+          productId: product!.id,
+          product: request,
+        );
+      } else {
+        final request = ProductCreate(
+          name: form.name.value.trim(),
+          description: description.isEmpty ? null : description,
+          minimumQuantity: minimumQuantity,
+          costPrice: costPrice,
+          price: price,
+          categoryId: form.category.value!,
+          unitOfMeasure: form.minimumQuantity.value.unitOfMeasure,
+        );
+
+        await productCubit.createProduct(request);
+      }
+    } finally {
+      if (!formCubit.isClosed) {
+        formCubit.finishSubmitting();
+      }
+    }
+  }
+
+  void _onProductStateChanged(BuildContext context, ProductState state) {
+    if (state is ProductCreated) {
+      Navigator.of(context).pop(state.product);
+    }
+
+    if (state is ProductUpdated) {
+      Navigator.of(context).pop(state.product);
+    }
+
+    if (state is ProductCreateFailure) {
+      _showError(context, state.message);
+    }
+
+    if (state is ProductUpdateFailure) {
+      _showError(context, state.message);
+    }
+  }
+
+  void _showError(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _UnitOfMeasureField extends StatelessWidget {
+  const new({required this.enabled});
+
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ProductFormCubit, ProductFormState>(
+      buildWhen: (previous, current) =>
+          previous.minimumQuantity != current.minimumQuantity,
+      builder: (context, state) {
+        return DropdownButtonFormField<UnitOfMeasure>(
+          initialValue: state.minimumQuantity.value.unitOfMeasure,
+          decoration: const InputDecoration(labelText: 'Unit'),
+          items: UnitOfMeasure.values.map((unit) {
+            return DropdownMenuItem(value: unit, child: Text(unit.value));
+          }).toList(),
+          onChanged: enabled
+              ? (value) {
+                  if (value != null) {
+                    context.read<ProductFormCubit>().onUnitOfMeasureChanged(
+                      value,
+                    );
+                  }
+                }
+              : null,
+        );
+      },
+    );
   }
 }

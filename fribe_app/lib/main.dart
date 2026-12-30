@@ -72,9 +72,15 @@ final class FribeApp extends StatelessWidget {
                   ..add(const AuthSessionCheckRequested()),
           ),
           BlocProvider(
-            create: (context) => CategoryCubit(
-              categoryRepository: context.read<CategoryRepository>(),
-            ),
+            create: (context) {
+              final cubit = CategoryCubit(
+                categoryRepository: context.read<CategoryRepository>(),
+              );
+
+              unawaited(cubit.getCategories());
+
+              return cubit;
+            },
           ),
         ],
         child: Builder(

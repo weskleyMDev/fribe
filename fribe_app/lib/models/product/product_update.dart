@@ -16,6 +16,14 @@ final class ProductUpdate extends Equatable {
     this.price,
   });
 
+  /// Creates an update without modifying the description.
+  const new withoutDescription({
+    this.name,
+    this.minimumQuantity,
+    this.costPrice,
+    this.price,
+  }) : description = _unset;
+
   /// The updated product name.
   final String? name;
 

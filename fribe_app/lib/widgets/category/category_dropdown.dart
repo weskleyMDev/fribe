@@ -7,13 +7,21 @@ import 'package:material_ui/material_ui.dart';
 /// A dropdown widget for selecting a category.
 class CategoryDropdown extends StatelessWidget {
   /// Creates a category dropdown.
-  const new({super.key, required this.onChanged, this.selectedCategoryId});
+  const new({
+    super.key,
+    required this.onChanged,
+    this.selectedCategoryId,
+    this.enabled = true,
+  });
 
   /// The ID of the currently selected category, if any.
   final int? selectedCategoryId;
 
   /// Called when the selected category changes.
   final ValueChanged<int?> onChanged;
+
+  /// Whether the category dropdown and create button are enabled.
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +35,7 @@ class CategoryDropdown extends StatelessWidget {
           _ => <CategoryResponse>[],
         };
 
-        final isLoading = state is CategoryLoading;
+        final isLoading = state is CategoryLoading || state is CategoryCreating;
 
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -44,12 +52,16 @@ class CategoryDropdown extends StatelessWidget {
                     child: Text(category.name),
                   );
                 }).toList(),
-                onChanged: isLoading || categories.isEmpty ? null : onChanged,
+                onChanged: !enabled || isLoading || categories.isEmpty
+                    ? null
+                    : onChanged,
               ),
             ),
             const SizedBox(width: 8),
             IconButton(
-              onPressed: isLoading ? null : () => _showCreateDialog(context),
+              onPressed: !enabled || isLoading
+                  ? null
+                  : () => _showCreateDialog(context),
               icon: const Icon(Icons.add),
               tooltip: 'Create category',
             ),

@@ -4,9 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fribe_app/blocs/auth/auth_bloc.dart';
 import 'package:fribe_app/cubits/login/login_cubit.dart';
-import 'package:fribe_app/cubits/product/form/cubit/product_form_cubit.dart';
-import 'package:fribe_app/cubits/product/product_cubit.dart';
-import 'package:fribe_app/repositories/interfaces/iproduct_repository.dart';
+import 'package:fribe_app/models/product/product_response.dart';
 import 'package:fribe_app/screens/admin/admin_home.dart';
 import 'package:fribe_app/screens/auth/login_screen.dart';
 import 'package:fribe_app/screens/product/form/product_form_screen.dart';
@@ -113,17 +111,16 @@ final class AppRouter {
         GoRoute(
           path: '/products/new',
           name: 'product-create',
-          builder: (context, state) => MultiBlocProvider(
-            providers: [
-              BlocProvider(create: (_) => ProductFormCubit.create()),
-              BlocProvider(
-                create: (context) => ProductCubit(
-                  productRepository: context.read<ProductRepository>(),
-                ),
-              ),
-            ],
-            child: const ProductFormScreen(),
-          ),
+          builder: (context, state) => const ProductFormScreen(),
+        ),
+        GoRoute(
+          path: '/products/edit',
+          name: 'product-edit',
+          builder: (context, state) {
+            final product = state.extra! as ProductResponse;
+
+            return ProductFormScreen(product: product);
+          },
         ),
       ],
     );
