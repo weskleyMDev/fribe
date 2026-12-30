@@ -315,4 +315,33 @@ void main() {
       expect(const ProductCategory.dirty().isValid, isFalse);
     });
   });
+
+  group('UnitOfMeasure', () {
+    test('deve possuir exatamente duas unidades', () {
+      expect(UnitOfMeasure.values, hasLength(2));
+    });
+
+    test('deve serializar quilograma como kg', () {
+      expect(UnitOfMeasure.kg.toMap(), 'kg');
+    });
+
+    test('deve serializar unidade como un', () {
+      expect(UnitOfMeasure.un.toMap(), 'un');
+    });
+
+    test('deve desserializar kg corretamente', () {
+      expect(UnitOfMeasure.fromMap('kg'), UnitOfMeasure.kg);
+    });
+
+    test('deve desserializar un corretamente', () {
+      expect(UnitOfMeasure.fromMap('un'), UnitOfMeasure.un);
+    });
+
+    test('deve rejeitar unidade desconhecida', () {
+      expect(
+        () => UnitOfMeasure.fromMap('invalid'),
+        throwsA(isA<FormatException>()),
+      );
+    });
+  });
 }

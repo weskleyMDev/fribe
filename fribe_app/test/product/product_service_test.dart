@@ -1,9 +1,12 @@
+// cSpell: disable
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fribe_app/core/errs/serialization_exception.dart';
 import 'package:fribe_app/core/network/api_client.dart';
 import 'package:fribe_app/models/product/product_create.dart';
 import 'package:fribe_app/models/product/product_response.dart';
+import 'package:fribe_app/models/product/product_update.dart';
 import 'package:fribe_app/models/product/unit_of_measure.dart';
 import 'package:fribe_app/services/product_service.dart';
 import 'package:mocktail/mocktail.dart';
@@ -626,7 +629,330 @@ void main() {
       );
 
       // Act & Assert
-      expect(() => productService.create(productCreate), throwsA(anything));
+      expect(
+        () => productService.create(productCreate),
+        throwsA(isA<SerializationException>()),
+      );
     });
+  });
+
+  group('ProductService.update()', () {
+    const productId = 1;
+    const endpoint = '/admin/products/1';
+
+    test('deve atualizar um produto e retornar sua representação', () async {
+      // Arrange
+      final product = ProductUpdate(
+        name: 'Notebook Atualizado',
+        description: 'Nova descrição',
+        minimumQuantity: Decimal.parse('5'),
+        costPrice: Decimal.parse('100'),
+        price: Decimal.parse('150'),
+      );
+
+      final responseJson = Map<String, dynamic>.from(productJson)
+        ..['name'] = 'Notebook Atualizado'
+        ..['description'] = 'Nova descrição'
+        ..['minimum_quantity'] = '5'
+        ..['cost_price'] = '100'
+        ..['price'] = '150';
+
+      when(
+        () => apiClient.patch<Map<String, dynamic>>(
+          endpoint,
+          data: product.toMap(),
+        ),
+      ).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          data: responseJson,
+          statusCode: 200,
+        ),
+      );
+
+      // Act
+      final result = await productService.update(
+        productId: productId,
+        product: product,
+      );
+
+      // Assert
+      expect(result, isA<ProductResponse>());
+      expect(result.id, productId);
+      expect(result.name, 'Notebook Atualizado');
+      expect(result.description, 'Nova descrição');
+      expect(result.minimumQuantity, Decimal.parse('5'));
+      expect(result.costPrice, Decimal.parse('100'));
+      expect(result.price, Decimal.parse('150'));
+
+      verify(
+        () => apiClient.patch<Map<String, dynamic>>(
+          endpoint,
+          data: product.toMap(),
+        ),
+      ).called(1);
+    });
+
+    test('deve atualizar somente os campos informados', () async {
+      // Arrange
+      final product = ProductUpdate(price: Decimal.parse('150'));
+
+      final responseJson = Map<String, dynamic>.from(productJson)
+        ..['price'] = '150';
+
+      when(
+        () => apiClient.patch<Map<String, dynamic>>(
+          endpoint,
+          data: {'price': '150'},
+        ),
+      ).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          data: responseJson,
+          statusCode: 200,
+        ),
+      );
+
+      // Act
+      final result = await productService.update(
+        productId: productId,
+        product: product,
+      );
+
+      // Assert
+      expect(result.price, Decimal.parse('150'));
+
+      verify(
+        () => apiClient.patch<Map<String, dynamic>>(
+          endpoint,
+          data: {'price': '150'},
+        ),
+      ).called(1);
+    });
+
+    test('deve permitir limpar a descrição', () async {
+      // Arrange
+      const product = ProductUpdate(description: null);
+
+      final responseJson = Map<String, dynamic>.from(productJson)
+        ..['description'] = null;
+
+      when(
+        () => apiClient.patch<Map<String, dynamic>>(
+          endpoint,
+          data: {'description': null},
+        ),
+      ).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          data: responseJson,
+          statusCode: 200,
+        ),
+      );
+
+      // Act
+      final result = await productService.update(
+        productId: productId,
+        product: product,
+      );
+
+      // Assert
+      expect(result.description, isNull);
+
+      verify(
+        () => apiClient.patch<Map<String, dynamic>>(
+          endpoint,
+          data: {'description': null},
+        ),
+      ).called(1);
+    });
+
+    test('deve omitir a descrição quando não informada', () async {
+      // Arrange
+      const product = ProductUpdate.withoutDescription(
+        name: 'Notebook Atualizado',
+      );
+
+      final responseJson = Map<String, dynamic>.from(productJson)
+        ..['name'] = 'Notebook Atualizado';
+
+      when(
+        () => apiClient.patch<Map<String, dynamic>>(
+          endpoint,
+          data: {'name': 'Notebook Atualizado'},
+        ),
+      ).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          data: responseJson,
+          statusCode: 200,
+        ),
+      );
+
+      // Act
+      final result = await productService.update(
+        productId: productId,
+        product: product,
+      );
+
+      // Assert
+      expect(result.name, 'Notebook Atualizado');
+      expect(result.description, productJson['description']);
+
+      verify(
+        () => apiClient.patch<Map<String, dynamic>>(
+          endpoint,
+          data: {'name': 'Notebook Atualizado'},
+        ),
+      ).called(1);
+    });
+
+    test('deve propagar erro 400 retornado pela API', () async {
+      final exception = DioException(
+        requestOptions: RequestOptions(path: endpoint),
+        response: Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          statusCode: 400,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+
+      when(
+        () => apiClient.patch<Map<String, dynamic>>(
+          endpoint,
+          data: {'name': 'Notebook'},
+        ),
+      ).thenThrow(exception);
+
+      expect(
+        () => productService.update(
+          productId: productId,
+          product: const ProductUpdate(name: 'Notebook'),
+        ),
+        throwsA(
+          isA<DioException>().having(
+            (error) => error.response?.statusCode,
+            'statusCode',
+            400,
+          ),
+        ),
+      );
+    });
+
+    test('deve propagar erro 403 retornado pela API', () async {
+      final exception = DioException(
+        requestOptions: RequestOptions(path: endpoint),
+        response: Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          statusCode: 403,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+
+      when(
+        () => apiClient.patch<Map<String, dynamic>>(
+          endpoint,
+          data: {'name': 'Notebook'},
+        ),
+      ).thenThrow(exception);
+
+      expect(
+        () => productService.update(
+          productId: productId,
+          product: const ProductUpdate(name: 'Notebook'),
+        ),
+        throwsA(
+          isA<DioException>().having(
+            (error) => error.response?.statusCode,
+            'statusCode',
+            403,
+          ),
+        ),
+      );
+    });
+
+    test('deve propagar exceções de conexão', () async {
+      final exception = Exception('Erro de conexão');
+
+      when(
+        () => apiClient.patch<Map<String, dynamic>>(
+          endpoint,
+          data: {'name': 'Notebook'},
+        ),
+      ).thenThrow(exception);
+
+      expect(
+        () => productService.update(
+          productId: productId,
+          product: const ProductUpdate(name: 'Notebook'),
+        ),
+        throwsA(same(exception)),
+      );
+    });
+
+    test('deve falhar quando a resposta da API for inválida', () async {
+      // Arrange
+      final invalidProduct = <String, dynamic>{'id': 'invalid-id'};
+
+      when(
+        () => apiClient.patch<Map<String, dynamic>>(
+          endpoint,
+          data: {'name': 'Notebook'},
+        ),
+      ).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          data: invalidProduct,
+          statusCode: 200,
+        ),
+      );
+
+      // Act & Assert
+      expect(
+        () => productService.update(
+          productId: productId,
+          product: const ProductUpdate(name: 'Notebook'),
+        ),
+        throwsA(isA<SerializationException>()),
+      );
+    });
+
+    test(
+      'deve enviar payload vazio quando nenhum campo for informado',
+      () async {
+        // Arrange
+        const product = ProductUpdate();
+
+        when(
+          () => apiClient.patch<Map<String, dynamic>>(
+            endpoint,
+            data: <String, dynamic>{},
+          ),
+        ).thenAnswer(
+          (_) async => Response<Map<String, dynamic>>(
+            requestOptions: RequestOptions(path: endpoint),
+            data: productJson,
+            statusCode: 200,
+          ),
+        );
+
+        // Act
+        final result = await productService.update(
+          productId: productId,
+          product: product,
+        );
+
+        // Assert
+        expect(result, isA<ProductResponse>());
+        expect(result.id, productId);
+
+        verify(
+          () => apiClient.patch<Map<String, dynamic>>(
+            endpoint,
+            data: <String, dynamic>{},
+          ),
+        ).called(1);
+      },
+    );
   });
 }

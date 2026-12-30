@@ -50,8 +50,10 @@ final class ProductCubit extends Cubit<ProductState> {
       _hasMore = products.length == _pageSize;
 
       emit(ProductSuccess(products: _products, hasMore: _hasMore));
-    } on AppException catch (error) {
+    } on AppException catch (error, stackTrace) {
       if (requestId != _searchRequestId || isClosed) return;
+
+      ErrorHandler.handle(error, stackTrace);
 
       emit(ProductFailure(message: error.message));
     } on Object catch (error, stackTrace) {
@@ -97,8 +99,10 @@ final class ProductCubit extends Cubit<ProductState> {
       _hasMore = products.length == _pageSize;
 
       emit(ProductSuccess(products: _products, hasMore: _hasMore));
-    } on AppException catch (error) {
+    } on AppException catch (error, stackTrace) {
       if (requestId != _searchRequestId || isClosed) return;
+
+      ErrorHandler.handle(error, stackTrace);
 
       emit(ProductFailure(message: error.message));
     } on Object catch (error, stackTrace) {
@@ -141,8 +145,10 @@ final class ProductCubit extends Cubit<ProductState> {
       _hasMore = products.length == _pageSize;
 
       emit(ProductSuccess(products: _products, hasMore: _hasMore));
-    } on AppException catch (error) {
+    } on AppException catch (error, stackTrace) {
       if (requestId != _searchRequestId || isClosed) return;
+
+      ErrorHandler.handle(error, stackTrace);
 
       emit(
         ProductLoadMoreFailure(
@@ -188,8 +194,10 @@ final class ProductCubit extends Cubit<ProductState> {
       if (requestId != _searchRequestId || isClosed) return;
 
       emit(ProductDetailSuccess(product: product));
-    } on AppException catch (error) {
+    } on AppException catch (error, stackTrace) {
       if (requestId != _searchRequestId || isClosed) return;
+
+      ErrorHandler.handle(error, stackTrace);
 
       emit(ProductFailure(message: error.message));
     } on Object catch (error, stackTrace) {
@@ -215,8 +223,10 @@ final class ProductCubit extends Cubit<ProductState> {
       if (requestId != _searchRequestId || isClosed) return;
 
       emit(ProductCreated(product: createdProduct));
-    } on AppException catch (error) {
+    } on AppException catch (error, stackTrace) {
       if (requestId != _searchRequestId || isClosed) return;
+
+      ErrorHandler.handle(error, stackTrace);
 
       emit(ProductCreateFailure(message: error.message));
     } on Object catch (error, stackTrace) {
@@ -239,7 +249,7 @@ final class ProductCubit extends Cubit<ProductState> {
 
     _isLoadingMore = false;
 
-    emit(ProductUpdating());
+    emit(const ProductUpdating());
 
     try {
       final updatedProduct = await _productRepository.update(
@@ -250,8 +260,10 @@ final class ProductCubit extends Cubit<ProductState> {
       if (requestId != _searchRequestId || isClosed) return;
 
       emit(ProductUpdated(product: updatedProduct));
-    } on AppException catch (error) {
+    } on AppException catch (error, stackTrace) {
       if (requestId != _searchRequestId || isClosed) return;
+
+      ErrorHandler.handle(error, stackTrace);
 
       emit(ProductUpdateFailure(message: error.message));
     } on Object catch (error, stackTrace) {

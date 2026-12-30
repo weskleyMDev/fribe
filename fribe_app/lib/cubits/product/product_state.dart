@@ -90,7 +90,10 @@ final class ProductCreateFailure extends ProductState {
 }
 
 /// The state emitted while updating a product.
-final class ProductUpdating extends ProductState;
+final class ProductUpdating extends ProductState {
+  ///
+  const new();
+}
 
 /// The state emitted after a product is updated successfully.
 final class ProductUpdated extends ProductState {
