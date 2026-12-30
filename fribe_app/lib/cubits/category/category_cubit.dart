@@ -30,7 +30,8 @@ class CategoryCubit extends Cubit<CategoryState> {
       final categories = await _categoryRepository.getAll();
 
       emit(CategorySuccess(categories: categories));
-    } on AppException catch (error) {
+    } on AppException catch (error, stackTrace) {
+      ErrorHandler.handle(error, stackTrace);
       emit(CategoryFailure(message: error.message));
     } on Object catch (error, stackTrace) {
       ErrorHandler.handle(error, stackTrace);

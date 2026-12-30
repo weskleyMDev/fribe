@@ -16,14 +16,22 @@ class ProductService {
 
   /// Retrieves all products.
   Future<List<ProductResponse>> getAll({int skip = 0}) async {
-    final response = await _apiClient.get<List<Map<String, dynamic>>>(
+    final response = await _apiClient.get<List<dynamic>>(
       '$_prefix/',
       queryParameters: {'skip': skip},
     );
 
     final data = validateResponseData(response);
 
-    return data.map(ProductResponse.fromMap).toList();
+    return await parseResponseData(
+      data,
+      (items) => items
+          .map(
+            (json) =>
+                ProductResponse.fromMap(Map<String, dynamic>.from(json as Map)),
+          )
+          .toList(),
+    );
   }
 
   /// Searches products by name with pagination.
@@ -31,14 +39,22 @@ class ProductService {
     required String name,
     int skip = 0,
   }) async {
-    final response = await _apiClient.get<List<Map<String, dynamic>>>(
+    final response = await _apiClient.get<List<dynamic>>(
       '$_prefix/search',
       queryParameters: {'name': name, 'skip': skip},
     );
 
     final data = validateResponseData(response);
 
-    return data.map(ProductResponse.fromMap).toList();
+    return await parseResponseData(
+      data,
+      (items) => items
+          .map(
+            (json) =>
+                ProductResponse.fromMap(Map<String, dynamic>.from(json as Map)),
+          )
+          .toList(),
+    );
   }
 
   /// Retrieves a product by its identifier.
@@ -49,7 +65,7 @@ class ProductService {
 
     final data = validateResponseData(response);
 
-    return ProductResponse.fromMap(data);
+    return await parseResponseData(data, ProductResponse.fromMap);
   }
 
   /// Creates a new product.
@@ -61,7 +77,7 @@ class ProductService {
 
     final data = validateResponseData(response);
 
-    return ProductResponse.fromMap(data);
+    return await parseResponseData(data, ProductResponse.fromMap);
   }
 
   /// Updates an existing product.
@@ -76,6 +92,6 @@ class ProductService {
 
     final data = validateResponseData(response);
 
-    return ProductResponse.fromMap(data);
+    return await parseResponseData(data, ProductResponse.fromMap);
   }
 }

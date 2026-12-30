@@ -1,10 +1,16 @@
 /// Base exception type for application-specific errors.
 abstract class AppException implements Exception {
-  /// Creates an application exception with the given [message].
-  const new(this.message);
+  ///
+  const new(this.message, {this.cause, this.stackTrace});
 
-  /// The human-readable description of the error.
+  /// Human-readable description of the error.
   final String message;
+
+  /// Original exception that caused this error.
+  final Object? cause;
+
+  /// Original stack trace.
+  final StackTrace? stackTrace;
 
   @override
   String toString() => message;

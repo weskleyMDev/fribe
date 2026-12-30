@@ -10,7 +10,7 @@ import 'package:fribe_app/core/storage/secure_cookie_storage.dart';
 import 'package:fribe_app/core/storage/session_storage.dart';
 
 /// Provides HTTP access to the application's API and manages session cookies.
-final class ApiClient {
+class ApiClient {
   ///
   new(this.localizationService, this.settings, {required this.storage}) {
     dio = Dio(

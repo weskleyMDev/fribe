@@ -1,150 +1,632 @@
 import 'package:decimal/decimal.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fribe_app/core/network/api_client.dart';
 import 'package:fribe_app/models/product/product_create.dart';
 import 'package:fribe_app/models/product/product_response.dart';
-import 'package:fribe_app/models/product/product_update.dart';
 import 'package:fribe_app/models/product/unit_of_measure.dart';
-import 'package:fribe_app/repositories/interfaces/iproduct_repository.dart';
 import 'package:fribe_app/services/product_service.dart';
 import 'package:mocktail/mocktail.dart';
 
-class MockProductService extends Mock implements ProductService;
+class MockApiClient extends Mock implements ApiClient;
 
 void main() {
+  late MockApiClient apiClient;
   late ProductService productService;
-  late ProductRepository productRepository;
 
-  const productId = 1;
+  final productJson = <String, dynamic>{
+    'id': 1,
+    'sku': 'PROD-001',
+    'name': 'Produto de teste',
+    'description': 'Descrição do produto',
+    'minimum_quantity': '5.0',
+    'quantity': '10.0',
+    'cost_price': '15.50',
+    'price': '25.90',
+    'category_id': 1,
+    'category': 'Eletrônicos',
+    'unit_of_measure': 'un',
+    'created_at': '2026-01-01T10:00:00Z',
+    'updated_at': '2026-01-02T10:00:00Z',
+  };
 
-  final product = ProductResponse(
-    id: productId,
-    sku: 'PRD-123',
-    name: 'Chicken Breast',
-    minimumQuantity: Decimal.parse('5.000'),
-    quantity: Decimal.parse('10.000'),
-    costPrice: Decimal.parse('12.99'),
-    price: Decimal.parse('49.99'),
+  final productCreate = ProductCreate(
+    name: 'Produto de teste',
+    description: 'Descrição do produto',
+    minimumQuantity: Decimal.parse('5'),
+    costPrice: Decimal.parse('15.50'),
+    price: Decimal.parse('25.90'),
     categoryId: 1,
-    category: 'Poultry',
-    unitOfMeasure: UnitOfMeasure.kg,
-    createdAt: DateTime.utc(2026, 12, 29),
-    updatedAt: DateTime.utc(2026, 12, 29),
+    unitOfMeasure: UnitOfMeasure.un,
   );
 
-  final products = [product];
+  final productCreateJson = <String, dynamic>{
+    'name': 'Produto de teste',
+    'description': 'Descrição do produto',
+    'minimum_quantity': '5',
+    'cost_price': '15.5',
+    'price': '25.9',
+    'unit_of_measure': 'un',
+    'category_id': 1,
+  };
+
+  Response<List<dynamic>> createResponse(List<dynamic> data) {
+    return Response<List<dynamic>>(
+      requestOptions: RequestOptions(path: '/products/'),
+      data: data,
+      statusCode: 200,
+    );
+  }
 
   setUp(() {
-    productService = MockProductService();
-
-    productRepository = ProductRepository(productService: productService);
+    apiClient = MockApiClient();
+    productService = ProductService(apiClient: apiClient);
   });
 
-  group('ProductRepository', () {
-    group('getAll', () {
-      test('should return products from service', () async {
-        when(() => productService.getAll()).thenAnswer((_) async => products);
+  group('ProductService.getAll()', () {
+    const endpoint = '/products/';
 
-        final result = await productRepository.getAll();
+    test('deve retornar uma lista de produtos', () async {
+      // Arrange
+      when(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'skip': 0},
+        ),
+      ).thenAnswer((_) async => createResponse([productJson]));
 
-        expect(result, same(products));
+      // Act
+      final result = await productService.getAll();
 
-        verify(() => productService.getAll()).called(1);
-      });
+      // Assert
+      expect(result, isA<List<ProductResponse>>());
+      expect(result, hasLength(1));
 
-      test('should forward skip to service', () async {
-        when(() => productService.getAll(skip: 10))
-            .thenAnswer((_) async => products);
+      expect(result.first.id, 1);
+      expect(result.first.sku, 'PROD-001');
+      expect(result.first.name, 'Produto de teste');
+      expect(result.first.description, 'Descrição do produto');
+      expect(result.first.quantity, Decimal.parse('10.0'));
+      expect(result.first.price, Decimal.parse('25.90'));
 
-        final result = await productRepository.getAll(skip: 10);
-
-        expect(result, same(products));
-
-        verify(() => productService.getAll(skip: 10)).called(1);
-      });
+      verify(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'skip': 0},
+        ),
+      ).called(1);
     });
 
-    group('searchByName', () {
-      test('should return matching products from service', () async {
-        when(() => productService.searchByName(name: 'chicken'))
-            .thenAnswer((_) async => products);
+    test('deve retornar uma lista vazia quando não houver produtos', () async {
+      // Arrange
+      when(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'skip': 0},
+        ),
+      ).thenAnswer((_) async => createResponse([]));
 
-        final result = await productRepository.searchByName(name: 'chicken');
+      // Act
+      final result = await productService.getAll();
 
-        expect(result, same(products));
-
-        verify(() => productService.searchByName(name: 'chicken')).called(1);
-      });
-
-      test('should forward search parameters to service', () async {
-        when(() => productService.searchByName(name: 'chicken', skip: 10))
-            .thenAnswer((_) async => products);
-
-        final result = await productRepository.searchByName(
-          name: 'chicken',
-          skip: 10,
-        );
-
-        expect(result, same(products));
-
-        verify(() => productService.searchByName(name: 'chicken', skip: 10))
-            .called(1);
-      });
+      // Assert
+      expect(result, isEmpty);
     });
 
-    group('getById', () {
-      test('should return product from service', () async {
-        when(() => productService.getById(productId))
-            .thenAnswer((_) async => product);
+    test('deve enviar skip igual a zero por padrão', () async {
+      // Arrange
+      when(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'skip': 0},
+        ),
+      ).thenAnswer((_) async => createResponse([]));
 
-        final result = await productRepository.getById(productId);
+      // Act
+      await productService.getAll();
 
-        expect(result, product);
-
-        verify(() => productService.getById(productId)).called(1);
-      });
+      // Assert
+      verify(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'skip': 0},
+        ),
+      ).called(1);
     });
 
-    group('create', () {
-      test('should forward product to service', () async {
-        final request = ProductCreate(
-          name: 'Chicken Breast',
-          minimumQuantity: Decimal.parse('5.000'),
-          costPrice: Decimal.parse('12.99'),
-          price: Decimal.parse('49.99'),
-          categoryId: 1,
-          unitOfMeasure: UnitOfMeasure.kg,
-        );
+    test('deve enviar o valor personalizado de skip', () async {
+      // Arrange
+      const skip = 20;
 
-        when(() => productService.create(request))
-            .thenAnswer((_) async => product);
+      when(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'skip': skip},
+        ),
+      ).thenAnswer((_) async => createResponse([]));
 
-        final result = await productRepository.create(request);
+      // Act
+      final result = await productService.getAll(skip: skip);
 
-        expect(result, product);
+      // Assert
+      expect(result, isEmpty);
 
-        verify(() => productService.create(request)).called(1);
-      });
+      verify(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'skip': skip},
+        ),
+      ).called(1);
     });
 
-    group('update', () {
-      test('should forward product ID and update data to service', () async {
-        final request = ProductUpdate(price: Decimal.parse('59.99'));
+    test('deve propagar exceções da API', () async {
+      // Arrange
+      final exception = Exception('Erro de conexão');
 
+      when(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'skip': 0},
+        ),
+      ).thenThrow(exception);
+
+      // Act & Assert
+      expect(() => productService.getAll(), throwsA(same(exception)));
+    });
+
+    test('deve falhar quando os dados retornados forem inválidos', () async {
+      // Arrange
+      final invalidProduct = <String, dynamic>{'id': 'invalid-id'};
+
+      when(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'skip': 0},
+        ),
+      ).thenAnswer((_) async => createResponse([invalidProduct]));
+
+      // Act & Assert
+      expect(() => productService.getAll(), throwsA(anything));
+    });
+  });
+
+  group('ProductService.searchByName()', () {
+    const endpoint = '/products/search';
+
+    test('deve retornar os produtos encontrados', () async {
+      when(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'name': 'Produto de teste', 'skip': 0},
+        ),
+      ).thenAnswer((_) async => createResponse([productJson]));
+
+      final result = await productService.searchByName(
+        name: 'Produto de teste',
+      );
+
+      expect(result, hasLength(1));
+      expect(result.first.id, 1);
+      expect(result.first.name, 'Produto de teste');
+
+      verify(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'name': 'Produto de teste', 'skip': 0},
+        ),
+      ).called(1);
+    });
+
+    test(
+      'deve retornar uma lista vazia quando não encontrar produtos',
+      () async {
         when(
-          () => productService.update(productId: productId, product: request),
-        ).thenAnswer((_) async => product);
+          () => apiClient.get<List<dynamic>>(
+            endpoint,
+            queryParameters: {'name': 'Produto inexistente', 'skip': 0},
+          ),
+        ).thenAnswer((_) async => createResponse([]));
 
-        final result = await productRepository.update(
-          productId: productId,
-          product: request,
+        final result = await productService.searchByName(
+          name: 'Produto inexistente',
         );
 
-        expect(result, product);
+        expect(result, isEmpty);
+      },
+    );
 
-        verify(
-          () => productService.update(productId: productId, product: request),
-        ).called(1);
-      });
+    test('deve enviar o nome pesquisado corretamente', () async {
+      const name = 'Notebook';
+
+      when(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'name': name, 'skip': 0},
+        ),
+      ).thenAnswer((_) async => createResponse([]));
+
+      await productService.searchByName(name: name);
+
+      verify(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'name': name, 'skip': 0},
+        ),
+      ).called(1);
+    });
+
+    test('deve enviar skip igual a zero por padrão', () async {
+      when(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'name': 'Notebook', 'skip': 0},
+        ),
+      ).thenAnswer((_) async => createResponse([]));
+
+      await productService.searchByName(name: 'Notebook');
+
+      verify(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'name': 'Notebook', 'skip': 0},
+        ),
+      ).called(1);
+    });
+
+    test('deve enviar o skip personalizado', () async {
+      const skip = 10;
+
+      when(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'name': 'Notebook', 'skip': skip},
+        ),
+      ).thenAnswer((_) async => createResponse([]));
+
+      final result = await productService.searchByName(
+        name: 'Notebook',
+        skip: skip,
+      );
+
+      expect(result, isEmpty);
+
+      verify(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'name': 'Notebook', 'skip': skip},
+        ),
+      ).called(1);
+    });
+
+    test('deve propagar exceções da API', () async {
+      final exception = Exception('Erro de conexão');
+
+      when(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'name': 'Notebook', 'skip': 0},
+        ),
+      ).thenThrow(exception);
+
+      expect(
+        () => productService.searchByName(name: 'Notebook'),
+        throwsA(same(exception)),
+      );
+    });
+
+    test('deve falhar quando os dados retornados forem inválidos', () async {
+      final invalidProduct = <String, dynamic>{'id': 'invalid-id'};
+
+      when(
+        () => apiClient.get<List<dynamic>>(
+          endpoint,
+          queryParameters: {'name': 'Notebook', 'skip': 0},
+        ),
+      ).thenAnswer((_) async => createResponse([invalidProduct]));
+
+      expect(
+        () => productService.searchByName(name: 'Notebook'),
+        throwsA(anything),
+      );
+    });
+  });
+
+  group('ProductService.getById()', () {
+    const productId = 1;
+    const endpoint = '/products/id/$productId';
+
+    test('deve retornar o produto correspondente ao ID', () async {
+      // Arrange
+      when(() => apiClient.get<Map<String, dynamic>>(endpoint)).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          data: productJson,
+          statusCode: 200,
+        ),
+      );
+
+      // Act
+      final result = await productService.getById(productId);
+
+      // Assert
+      expect(result, isA<ProductResponse>());
+      expect(result.id, productId);
+      expect(result.sku, 'PROD-001');
+      expect(result.name, 'Produto de teste');
+      expect(result.description, 'Descrição do produto');
+      expect(result.quantity, Decimal.parse('10'));
+      expect(result.price, Decimal.parse('25.90'));
+
+      verify(() => apiClient.get<Map<String, dynamic>>(endpoint)).called(1);
+    });
+
+    test('deve propagar exceções da API', () async {
+      // Arrange
+      final exception = Exception('Erro de conexão');
+
+      when(() => apiClient.get<Map<String, dynamic>>(endpoint))
+          .thenThrow(exception);
+
+      // Act & Assert
+      expect(() => productService.getById(productId), throwsA(same(exception)));
+    });
+
+    test('deve falhar quando os dados retornados forem inválidos', () async {
+      // Arrange
+      final invalidProduct = <String, dynamic>{'id': 'invalid-id'};
+
+      when(() => apiClient.get<Map<String, dynamic>>(endpoint)).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          data: invalidProduct,
+          statusCode: 200,
+        ),
+      );
+
+      // Act & Assert
+      expect(() => productService.getById(productId), throwsA(anything));
+    });
+
+    test('deve propagar erro 404 quando o produto não existir', () async {
+      // Arrange
+      final exception = DioException(
+        requestOptions: RequestOptions(path: endpoint),
+        response: Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          statusCode: 404,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+
+      when(() => apiClient.get<Map<String, dynamic>>(endpoint))
+          .thenThrow(exception);
+
+      // Act & Assert
+      expect(
+        () => productService.getById(productId),
+        throwsA(
+          isA<DioException>().having(
+            (error) => error.response?.statusCode,
+            'statusCode',
+            404,
+          ),
+        ),
+      );
+    });
+  });
+
+  group('ProductService.create()', () {
+    const endpoint = '/admin/products/';
+
+    test('deve criar um produto e retornar sua representação', () async {
+      // Arrange
+      when(
+        () => apiClient.post<Map<String, dynamic>>(
+          endpoint,
+          data: productCreate.toMap(),
+        ),
+      ).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          data: productJson,
+          statusCode: 201,
+        ),
+      );
+
+      // Act
+      final result = await productService.create(productCreate);
+
+      // Assert
+      expect(result, isA<ProductResponse>());
+      expect(result.id, 1);
+      expect(result.name, productCreate.name);
+      expect(result.description, productCreate.description);
+      expect(result.categoryId, productCreate.categoryId);
+      expect(result.unitOfMeasure, productCreate.unitOfMeasure);
+      expect(result.minimumQuantity, productCreate.minimumQuantity);
+      expect(result.costPrice, productCreate.costPrice);
+      expect(result.price, productCreate.price);
+
+      verify(
+        () => apiClient.post<Map<String, dynamic>>(
+          endpoint,
+          data: productCreate.toMap(),
+        ),
+      ).called(1);
+    });
+
+    test('deve enviar os dados corretamente para a API', () async {
+      // Arrange
+      when(
+        () => apiClient.post<Map<String, dynamic>>(
+          endpoint,
+          data: productCreateJson,
+        ),
+      ).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          data: productJson,
+          statusCode: 201,
+        ),
+      );
+
+      // Act
+      await productService.create(productCreate);
+
+      // Assert
+      verify(
+        () => apiClient.post<Map<String, dynamic>>(
+          endpoint,
+          data: productCreateJson,
+        ),
+      ).called(1);
+    });
+
+    test('deve permitir criar produto sem descrição', () async {
+      // Arrange
+      final productWithoutDescription = ProductCreate(
+        name: 'Produto sem descrição',
+        minimumQuantity: Decimal.parse('1'),
+        costPrice: Decimal.parse('10'),
+        price: Decimal.parse('15'),
+        categoryId: 1,
+        unitOfMeasure: UnitOfMeasure.kg,
+      );
+
+      final responseJson = Map<String, dynamic>.from(productJson)
+        ..['name'] = 'Produto sem descrição'
+        ..['description'] = null
+        ..['minimum_quantity'] = '1'
+        ..['cost_price'] = '10'
+        ..['price'] = '15'
+        ..['unit_of_measure'] = 'kg';
+
+      when(
+        () => apiClient.post<Map<String, dynamic>>(
+          endpoint,
+          data: productWithoutDescription.toMap(),
+        ),
+      ).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          data: responseJson,
+          statusCode: 201,
+        ),
+      );
+
+      // Act
+      final result = await productService.create(productWithoutDescription);
+
+      // Assert
+      expect(result.description, isNull);
+
+      verify(
+        () => apiClient.post<Map<String, dynamic>>(
+          endpoint,
+          data: productWithoutDescription.toMap(),
+        ),
+      ).called(1);
+    });
+
+    test('deve propagar erro 400 retornado pela API', () async {
+      // Arrange
+      final exception = DioException(
+        requestOptions: RequestOptions(path: endpoint),
+        response: Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          statusCode: 400,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+
+      when(
+        () => apiClient.post<Map<String, dynamic>>(
+          endpoint,
+          data: productCreate.toMap(),
+        ),
+      ).thenThrow(exception);
+
+      // Act & Assert
+      expect(
+        () => productService.create(productCreate),
+        throwsA(
+          isA<DioException>().having(
+            (error) => error.response?.statusCode,
+            'statusCode',
+            400,
+          ),
+        ),
+      );
+    });
+
+    test('deve propagar erro 403 retornado pela API', () async {
+      // Arrange
+      final exception = DioException(
+        requestOptions: RequestOptions(path: endpoint),
+        response: Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          statusCode: 403,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+
+      when(
+        () => apiClient.post<Map<String, dynamic>>(
+          endpoint,
+          data: productCreate.toMap(),
+        ),
+      ).thenThrow(exception);
+
+      // Act & Assert
+      expect(
+        () => productService.create(productCreate),
+        throwsA(
+          isA<DioException>().having(
+            (error) => error.response?.statusCode,
+            'statusCode',
+            403,
+          ),
+        ),
+      );
+    });
+
+    test('deve propagar exceções de conexão', () async {
+      // Arrange
+      final exception = Exception('Erro de conexão');
+
+      when(
+        () => apiClient.post<Map<String, dynamic>>(
+          endpoint,
+          data: productCreate.toMap(),
+        ),
+      ).thenThrow(exception);
+
+      // Act & Assert
+      expect(
+        () => productService.create(productCreate),
+        throwsA(same(exception)),
+      );
+    });
+
+    test('deve falhar quando a resposta da API for inválida', () async {
+      // Arrange
+      final invalidProduct = <String, dynamic>{'id': 'invalid-id'};
+
+      when(
+        () => apiClient.post<Map<String, dynamic>>(
+          endpoint,
+          data: productCreate.toMap(),
+        ),
+      ).thenAnswer(
+        (_) async => Response<Map<String, dynamic>>(
+          requestOptions: RequestOptions(path: endpoint),
+          data: invalidProduct,
+          statusCode: 201,
+        ),
+      );
+
+      // Act & Assert
+      expect(() => productService.create(productCreate), throwsA(anything));
     });
   });
 }

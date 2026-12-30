@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fribe_app/core/config/app_settings.dart';
 import 'package:fribe_app/core/errs/api_exceptions.dart';
+import 'package:fribe_app/core/errs/serialization_exception.dart';
 import 'package:fribe_app/core/localization/generated/app_localizations.dart';
 import 'package:fribe_app/core/localization/localization_service.dart';
 import 'package:fribe_app/core/network/api_client.dart';
@@ -346,6 +347,170 @@ void main() {
       await client.clearSession();
 
       verify(() => secureStorage.delete(key: 'csrf_token')).called(1);
+    });
+  });
+
+  group('Response processing errors', () {
+    test(
+      'maps JSON list type mismatch to serialization ApiException',
+      () async {
+        await createClient(
+          handler: (_) async => response(
+            200,
+            data: [
+              {'id': 1, 'name': 'Aves'},
+            ],
+          ),
+        );
+
+        await expectLater(
+          client.get<List<Map<String, dynamic>>>('/categories'),
+          throwsA(
+            isA<SerializationException>()
+                .having((error) => error.cause, 'cause', isA<TypeError>())
+                .having((error) => error.stackTrace, 'stackTrace', isNotNull),
+          ),
+        );
+      },
+    );
+
+    test('preserves original Dio exception and stack trace', () async {
+      await createClient(handler: (_) async => response(500));
+
+      try {
+        await client.get<Map<String, dynamic>>('/test');
+        fail('Expected ApiException');
+      } on ApiException catch (error) {
+        expect(error.cause, isA<DioException>());
+        expect(error.stackTrace, isNotNull);
+
+        final dioError = error.cause! as DioException;
+
+        expect(dioError.response?.statusCode, 500);
+      }
+    });
+  });
+
+  group('Request headers', () {
+    test('sends default Accept and Origin headers', () async {
+      RequestOptions? capturedRequest;
+
+      await createClient(
+        handler: (options) async {
+          capturedRequest = options;
+          return response(200, data: {'success': true});
+        },
+      );
+
+      await client.get<Map<String, dynamic>>('/users');
+
+      expect(capturedRequest?.headers['Accept'], 'application/json');
+
+      if (!kIsWeb) {
+        expect(capturedRequest?.headers['Origin'], 'https://test.com');
+      }
+    });
+  });
+
+  group('CSRF handling', () {
+    test('sends CSRF token on unsafe requests', () async {
+      RequestOptions? capturedRequest;
+
+      await createClient(
+        handler: (options) async {
+          capturedRequest = options;
+          return response(200, data: {'success': true});
+        },
+      );
+
+      when(() => secureStorage.read(key: 'csrf_token'))
+          .thenAnswer((_) async => 'test-csrf-token');
+
+      await client.post<Map<String, dynamic>>('/users', data: {'name': 'Test'});
+
+      expect(capturedRequest?.headers['X-CSRF-Token'], 'test-csrf-token');
+    });
+
+    test('does not send CSRF token when skipCsrf is enabled', () async {
+      RequestOptions? capturedRequest;
+
+      await createClient(
+        handler: (options) async {
+          capturedRequest = options;
+          return response(200, data: {'success': true});
+        },
+      );
+
+      when(() => secureStorage.read(key: 'csrf_token'))
+          .thenAnswer((_) async => 'test-csrf-token');
+
+      await client.post<Map<String, dynamic>>(
+        '/users',
+        data: {'name': 'Test'},
+        options: Options(extra: {'skipCsrf': true}),
+      );
+
+      expect(capturedRequest?.headers['X-CSRF-Token'], isNull);
+    });
+
+    test('does not send CSRF token on safe requests', () async {
+      RequestOptions? capturedRequest;
+
+      await createClient(
+        handler: (options) async {
+          capturedRequest = options;
+          return response(200, data: {'success': true});
+        },
+      );
+
+      when(() => secureStorage.read(key: 'csrf_token'))
+          .thenAnswer((_) async => 'test-csrf-token');
+
+      await client.get<Map<String, dynamic>>('/users');
+
+      expect(capturedRequest?.headers['X-CSRF-Token'], isNull);
+    });
+  });
+
+  group('Unauthorized error resilience', () {
+    test('preserves original API error when callback fails', () async {
+      await createClient(handler: (_) async => response(401));
+
+      client.onUnauthorized = () async {
+        throw StateError('Session callback failed');
+      };
+
+      await expectLater(
+        client.get<Map<String, dynamic>>('/protected'),
+        throwsA(
+          isA<ApiException>().having(
+            (error) => error.statusCode,
+            'statusCode',
+            401,
+          ),
+        ),
+      );
+    });
+
+    test('calls unauthorized callback when session cleanup fails', () async {
+      await createClient(handler: (_) async => response(401));
+
+      when(() => secureStorage.delete(key: 'csrf_token')).thenAnswer((_) async {
+        throw StateError('Storage cleanup failed');
+      });
+
+      var unauthorizedCalls = 0;
+
+      client.onUnauthorized = () async {
+        unauthorizedCalls++;
+      };
+
+      await expectLater(
+        client.get<Map<String, dynamic>>('/protected'),
+        throwsA(isA<ApiException>()),
+      );
+
+      expect(unauthorizedCalls, 1);
     });
   });
 }

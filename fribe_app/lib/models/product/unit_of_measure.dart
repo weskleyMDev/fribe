@@ -10,7 +10,15 @@ enum UnitOfMeasure {
 
   /// Creates a unit of measure from its serialized value.
   factory fromMap(String value) {
-    return UnitOfMeasure.values.firstWhere((unit) => unit.value == value);
+    return UnitOfMeasure.values.firstWhere(
+      (unit) => unit.value == value,
+      orElse: () => throw FormatException(
+        'Invalid unit of measure: "$value". '
+        'Expected one of: ${UnitOfMeasure.values.map((unit) {
+          return unit.value;
+        }).join(', ')}.',
+      ),
+    );
   }
 
   /// The serialized value of the unit.
