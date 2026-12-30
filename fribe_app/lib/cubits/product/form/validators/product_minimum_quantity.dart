@@ -64,19 +64,33 @@ final class ProductMinimumQuantity
   ProductMinimumQuantityValidationError? validator(
     ProductMinimumQuantityValue value,
   ) {
-    final normalized = value.quantity.trim().replaceAll(',', '.');
+    final normalized = value.quantity.trim();
 
     if (normalized.isEmpty) {
       return ProductMinimumQuantityValidationError.empty;
     }
 
-    if (RegExp('^[.,]').hasMatch(normalized)) {
+    if (!RegExp(r'^(?:0|[1-9]\d*)(?:[.,]\d{1,3})?$').hasMatch(normalized)) {
       return ProductMinimumQuantityValidationError.invalid;
     }
 
-    final quantity = Decimal.tryParse(normalized);
+    final parts = normalized.replaceAll(',', '.').split('.');
+    final integerPart = parts.first;
+    final decimalPart = parts.length > 1 ? parts[1] : '';
 
-    if (quantity == null || quantity <= Decimal.zero) {
+    final significantIntegerPart = integerPart.replaceFirst(RegExp('^0+'), '');
+
+    final integerDigits = significantIntegerPart.isEmpty
+        ? 1
+        : significantIntegerPart.length;
+
+    if (integerDigits + decimalPart.length > 10) {
+      return ProductMinimumQuantityValidationError.tooManyDigits;
+    }
+
+    final quantity = Decimal.tryParse(normalized.replaceAll(',', '.'));
+
+    if (quantity == null || quantity < Decimal.zero) {
       return ProductMinimumQuantityValidationError.invalid;
     }
 
@@ -84,25 +98,6 @@ final class ProductMinimumQuantity
       if (quantity != quantity.round()) {
         return ProductMinimumQuantityValidationError.fractionalUnits;
       }
-    }
-
-    final integerPart = normalized.split('.').first;
-    final significantIntegerPart = integerPart.replaceFirst(RegExp('^0+'), '');
-
-    if (significantIntegerPart.length > 7) {
-      return ProductMinimumQuantityValidationError.tooManyDigits;
-    }
-
-    if (integerPart.length > 1 && integerPart.startsWith('0')) {
-      return ProductMinimumQuantityValidationError.invalid;
-    }
-
-    if (quantity.scale > 3) {
-      return ProductMinimumQuantityValidationError.tooManyDecimalPlaces;
-    }
-
-    if (quantity.precision > 10) {
-      return ProductMinimumQuantityValidationError.tooManyDigits;
     }
 
     return null;

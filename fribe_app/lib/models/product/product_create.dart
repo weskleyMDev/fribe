@@ -7,15 +7,16 @@ import 'package:fribe_app/models/product/unit_of_measure.dart';
 /// A payload used to create a product through the API.
 final class ProductCreate extends Equatable {
   /// Creates a product payload for the API.
-  const new({
+  new({
     required this.name,
-    required this.minimumQuantity,
-    required this.costPrice,
     required this.price,
     required this.categoryId,
     required this.unitOfMeasure,
+    Decimal? minimumQuantity,
+    Decimal? costPrice,
     this.description,
-  });
+  }) : minimumQuantity = minimumQuantity ?? Decimal.zero,
+       costPrice = costPrice ?? Decimal.zero;
 
   /// The name of the product.
   final String name;

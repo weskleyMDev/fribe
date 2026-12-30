@@ -4,11 +4,14 @@ import re
 from fribe_api.v1.enums.product import UnitOfMeasure
 
 DECIMAL_PATTERN = re.compile(
-    r"^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$"
-    r"|^\d+(?:\.\d+)?$"
+    r"^(?:(?:0|[1-9]\d*)(?:,\d+)?|"
+    r"[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?)$"
+    r"|^(?:0|[1-9]\d*)(?:\.\d+)?$"
 )
 
-QUANTITY_PATTERN = re.compile(r"^\d+(?:[.,]\d{1,3})?$")
+QUANTITY_PATTERN = re.compile(
+    r"^(?:0|[1-9]\d*)(?:[.,]\d{1,3})?$"
+)
 
 
 def normalize_decimal(value: str) -> str:
