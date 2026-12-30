@@ -60,6 +60,8 @@ class ProductMinimumQuantityField extends StatelessWidget {
         'Enter a valid quantity greater than zero.',
       ProductMinimumQuantityValidationError.fractionalUnits =>
         'Products measured in units cannot have fractional quantities.',
+      ProductMinimumQuantityValidationError.tooManyDigits =>
+        'Maximum of 7 digits before the decimal separator.',
       ProductMinimumQuantityValidationError.tooManyDecimalPlaces =>
         'Use at most 3 decimal places.',
       null => null,

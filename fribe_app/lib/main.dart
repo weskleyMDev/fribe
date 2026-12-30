@@ -13,6 +13,7 @@ import 'package:fribe_app/core/errs/error_handler.dart';
 import 'package:fribe_app/core/localization/generated/app_localizations.dart';
 import 'package:fribe_app/core/localization/localization_initializer.dart';
 import 'package:fribe_app/cubits/category/category_cubit.dart';
+import 'package:fribe_app/cubits/product/product_cubit.dart';
 import 'package:fribe_app/repositories/auth_repository.dart';
 import 'package:fribe_app/repositories/interfaces/icategory_repository.dart';
 import 'package:fribe_app/repositories/interfaces/iproduct_repository.dart';
@@ -81,6 +82,11 @@ final class FribeApp extends StatelessWidget {
 
               return cubit;
             },
+          ),
+          BlocProvider(
+            create: (context) => ProductCubit(
+              productRepository: context.read<ProductRepository>(),
+            ),
           ),
         ],
         child: Builder(

@@ -15,6 +15,9 @@ enum ProductMinimumQuantityValidationError {
   tooManyDecimalPlaces,
 
   ///
+  tooManyDigits,
+
+  ///
   fractionalUnits,
 }
 
@@ -61,10 +64,14 @@ final class ProductMinimumQuantity
   ProductMinimumQuantityValidationError? validator(
     ProductMinimumQuantityValue value,
   ) {
-    final normalized = value.quantity.trim();
+    final normalized = value.quantity.trim().replaceAll(',', '.');
 
     if (normalized.isEmpty) {
       return ProductMinimumQuantityValidationError.empty;
+    }
+
+    if (RegExp('^[.,]').hasMatch(normalized)) {
+      return ProductMinimumQuantityValidationError.invalid;
     }
 
     final quantity = Decimal.tryParse(normalized);
@@ -79,8 +86,23 @@ final class ProductMinimumQuantity
       }
     }
 
+    final integerPart = normalized.split('.').first;
+    final significantIntegerPart = integerPart.replaceFirst(RegExp('^0+'), '');
+
+    if (significantIntegerPart.length > 7) {
+      return ProductMinimumQuantityValidationError.tooManyDigits;
+    }
+
+    if (integerPart.length > 1 && integerPart.startsWith('0')) {
+      return ProductMinimumQuantityValidationError.invalid;
+    }
+
     if (quantity.scale > 3) {
       return ProductMinimumQuantityValidationError.tooManyDecimalPlaces;
+    }
+
+    if (quantity.precision > 10) {
+      return ProductMinimumQuantityValidationError.tooManyDigits;
     }
 
     return null;

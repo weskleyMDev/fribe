@@ -3,6 +3,7 @@ import 'package:fribe_app/blocs/auth/auth_bloc.dart';
 import 'package:fribe_app/core/localization/localization_extension.dart';
 import 'package:fribe_app/widgets/auth/auth_listener.dart';
 import 'package:fribe_app/widgets/user/app_bar/user_app_bar.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The home screen for administrators.
@@ -30,6 +31,11 @@ final class AdminHomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(context.l10n.userProfile(user.role.name)),
+                    const SizedBox(height: 8),
+                    ElevatedButton(
+                      onPressed: () => context.goNamed('product-create'),
+                      child: const Text('Product'),
+                    ),
                   ],
                 ),
               ),

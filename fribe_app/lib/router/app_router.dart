@@ -74,11 +74,18 @@ final class AppRouter {
             return isAdmin ? '/admin' : '/login';
           }
 
-          if (location != '/admin' && location != '/user') {
+          final isAdminRoute =
+              location == '/admin' || location.startsWith('/products/');
+
+          if (!isAdminRoute && location != '/user') {
             if (isAdmin) return '/admin';
             if (isUser) return '/user';
 
             return '/login';
+          }
+
+          if (location.startsWith('/products/') && !isAdmin) {
+            return isUser ? '/user' : '/login';
           }
         }
 
