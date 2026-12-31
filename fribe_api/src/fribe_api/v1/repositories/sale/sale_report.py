@@ -7,9 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from fribe_api.v1.core.constants import ZERO
 from fribe_api.v1.enums.sale import SaleStatus
 from fribe_api.v1.enums.sale_payment_status import SalePaymentStatus
-from fribe_api.v1.models.sale import Sale
+from fribe_api.v1.models.sale import Customer, Sale
 from fribe_api.v1.models.sale_payment import SalePayment
 from fribe_api.v1.schemas.sale_report import (
+    CustomerSalesFinancialSummaryResp,
     PaymentMethodSummaryResp,
     SalesFinancialSummary,
 )
@@ -118,11 +119,10 @@ class SaleReportRepository:
 
         return result.scalar_one()
 
-    async def get_customer_financial_summary(
+    async def get_customer_sales_financial_summary(
         self,
         customer_id: int,
-    ) -> dict[str, Decimal | int]:
-
+    ) -> CustomerSalesFinancialSummaryResp | None:
         confirmed_payments = (
             select(
                 SalePayment.sale_id,
@@ -137,34 +137,35 @@ class SaleReportRepository:
 
         result = await self.session.execute(
             select(
-                func.coalesce(
-                    func.sum(Sale.total),
-                    ZERO,
-                ).label("net_total"),
-
+                Sale.customer_id.label("customer_id"),
+                Customer.name.label("customer_name"),
+                func.coalesce(func.sum(Sale.gross_total), ZERO).label(
+                    "gross_total"
+                ),
+                func.coalesce(func.sum(Sale.discount_amount), ZERO).label(
+                    "discount_amount"
+                ),
+                func.coalesce(func.sum(Sale.total), ZERO).label("net_total"),
                 func.coalesce(
                     func.sum(
                         func.coalesce(
-                            confirmed_payments.c.confirmed_total,
-                            ZERO,
+                            confirmed_payments.c.confirmed_total, ZERO
                         )
                     ),
                     ZERO,
-                ).label("paid_total"),
-
+                ).label("received_total"),
                 func.coalesce(
                     func.sum(
                         Sale.total
                         - func.coalesce(
-                            confirmed_payments.c.confirmed_total,
-                            ZERO,
+                            confirmed_payments.c.confirmed_total, ZERO
                         )
                     ),
                     ZERO,
-                ).label("remaining_total"),
-
+                ).label("pending_total"),
                 func.count(Sale.id).label("sales_count"),
             )
+            .join(Customer, Customer.id == Sale.customer_id)
             .outerjoin(
                 confirmed_payments,
                 confirmed_payments.c.sale_id == Sale.id,
@@ -173,13 +174,21 @@ class SaleReportRepository:
                 Sale.customer_id == customer_id,
                 Sale.status == SaleStatus.COMPLETED.value,
             )
+            .group_by(Sale.customer_id, Customer.name)
         )
 
-        row = result.one()
+        row = result.one_or_none()
 
-        return {
-            "net_total": row.net_total,
-            "paid_total": row.paid_total,
-            "remaining_total": row.remaining_total,
-            "sales_count": row.sales_count,
-        }
+        if row is None:
+            return None
+
+        return CustomerSalesFinancialSummaryResp(
+            customer_id=row.customer_id,
+            customer_name=row.customer_name,
+            gross_total=row.gross_total,
+            discount_amount=row.discount_amount,
+            net_total=row.net_total,
+            received_total=row.received_total,
+            pending_total=row.pending_total,
+            sales_count=row.sales_count,
+        )

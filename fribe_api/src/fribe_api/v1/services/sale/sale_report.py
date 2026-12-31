@@ -11,10 +11,13 @@ from fribe_api.v1.core.datetime.periods import (
     weekly_range,
     yearly_range,
 )
+from fribe_api.v1.core.exceptions.customer import CustomerNotFoundError
 from fribe_api.v1.enums.report_period import ReportPeriodType
 from fribe_api.v1.enums.sale_payment import PaymentMethod
+from fribe_api.v1.repositories.customer import CustomerRepository
 from fribe_api.v1.repositories.sale.sale_report import SaleReportRepository
 from fribe_api.v1.schemas.sale_report import (
+    CustomerSalesFinancialSummaryResp,
     PaymentMethodSummaryResp,
     SaleReportQuery,
     SalesFinancialSummaryResp,
@@ -24,6 +27,7 @@ from fribe_api.v1.schemas.sale_report import (
 class SaleReportService:
     def __init__(self, session: AsyncSession) -> None:
         self.repository = SaleReportRepository(session)
+        self.customer_repository = CustomerRepository(session)
 
     @staticmethod
     def _require_reference_date(query: SaleReportQuery) -> date:
@@ -107,3 +111,30 @@ class SaleReportService:
             average_ticket=summary.average_ticket,
             payments_by_method=payments_by_method,
         )
+
+    async def get_customer_financial_summary(
+        self,
+        customer_id: int,
+    ) -> CustomerSalesFinancialSummaryResp:
+        customer = await self.customer_repository.get_by_id(customer_id)
+
+        if customer is None:
+            raise CustomerNotFoundError
+
+        summary = await self.repository.get_customer_sales_financial_summary(
+            customer_id=customer_id,
+        )
+
+        if summary is None:
+            return CustomerSalesFinancialSummaryResp(
+                customer_id=customer.id,
+                customer_name=customer.name,
+                gross_total=ZERO,
+                discount_amount=ZERO,
+                net_total=ZERO,
+                received_total=ZERO,
+                pending_total=ZERO,
+                sales_count=0,
+            )
+
+        return summary

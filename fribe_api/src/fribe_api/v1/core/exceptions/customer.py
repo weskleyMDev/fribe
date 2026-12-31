@@ -8,8 +8,8 @@ class CustomerNotFoundError(BaseError):
 
     def __init__(
         self,
-        message: str,
-        error_type: str | None = None,
+        message: str = "Customer not found",
+        error_type: str = "CUSTOMER_NOT_FOUND",
     ) -> None:
         super().__init__(
             message=message,

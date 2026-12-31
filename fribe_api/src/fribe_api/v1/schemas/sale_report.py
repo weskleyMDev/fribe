@@ -82,6 +82,7 @@ class SalesFinancialSummary:
 
         return money(self.net_total / self.sales_count)
 
+
 @dataclass(frozen=True, slots=True)
 class CustomerSalesSummary:
     net_total: Decimal
@@ -89,10 +90,16 @@ class CustomerSalesSummary:
     remaining_total: Decimal
     sales_count: int
 
-class CustomerSalesSummaryResponse(BaseModel):
+
+class CustomerSalesFinancialSummaryResp(BaseModel):
     customer_id: int
     customer_name: str
+
+    gross_total: Decimal
+    discount_amount: Decimal
     net_total: Decimal
-    paid_total: Decimal
-    remaining_total: Decimal
+
+    received_total: Decimal
+    pending_total: Decimal
+
     sales_count: int
