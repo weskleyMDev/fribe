@@ -61,9 +61,16 @@ class SalePayment(Base):
             "id",
         ),
         Index(
+            "ix_sale_payments_sale_confirmed",
+            "sale_id",
+            postgresql_include=["amount"],
+            postgresql_where=text("status = 'confirmed'"),
+        ),
+        Index(
             "ix_sale_payments_confirmed_at_method",
             "confirmed_at",
             "method",
+            postgresql_include=["sale_id", "amount"],
             postgresql_where=text("status = 'confirmed'"),
         ),
     )

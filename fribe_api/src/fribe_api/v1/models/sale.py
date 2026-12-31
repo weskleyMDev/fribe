@@ -128,6 +128,17 @@ class Sale(Base):
             "id",
             postgresql_where=text("status = 'completed'"),
         ),
+        Index(
+            "ix_sales_completed_at",
+            "completed_at",
+            postgresql_where=text("status = 'completed'"),
+        ),
+        Index(
+            "ix_sales_customer_completed_at",
+            "customer_id",
+            "completed_at",
+            postgresql_where=text("status = 'completed'"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -135,26 +146,26 @@ class Sale(Base):
         String(40), nullable=False, default=lambda: str(uuid4())
     )
     gross_total: Mapped[Decimal] = mapped_column(
-        Numeric(10, 2), nullable=False
+        Numeric(12, 2), nullable=False
     )
     discount_type: Mapped[str] = mapped_column(
         String(15), default=DiscountType.NONE, nullable=False
     )
     discount_value: Mapped[Decimal] = mapped_column(
-        Numeric(10, 2),
+        Numeric(12, 2),
         nullable=False,
         default=Decimal("0.00"),
         server_default="0.00",
     )
     discount_amount: Mapped[Decimal] = mapped_column(
-        Numeric(10, 2),
+        Numeric(12, 2),
         nullable=False,
         default=Decimal("0.00"),
         server_default="0.00",
     )
-    total: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    total: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     paid_amount: Mapped[Decimal] = mapped_column(
-        Numeric(10, 2),
+        Numeric(12, 2),
         nullable=False,
         default=Decimal("0.00"),
         server_default="0.00",

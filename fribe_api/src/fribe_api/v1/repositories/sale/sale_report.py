@@ -82,36 +82,13 @@ class SaleReportRepository:
         start: datetime,
         end: datetime,
     ) -> Decimal:
-        confirmed_payments = (
-            select(
-                SalePayment.sale_id,
-                func.sum(SalePayment.amount).label("confirmed_total"),
-            )
-            .where(
-                SalePayment.status == SalePaymentStatus.CONFIRMED.value,
-            )
-            .group_by(SalePayment.sale_id)
-            .subquery()
-        )
-
         result = await self.session.execute(
             select(
                 func.coalesce(
-                    func.sum(
-                        Sale.total
-                        - func.coalesce(
-                            confirmed_payments.c.confirmed_total,
-                            ZERO,
-                        )
-                    ),
+                    func.sum(Sale.total - Sale.paid_amount),
                     ZERO,
                 )
-            )
-            .outerjoin(
-                confirmed_payments,
-                confirmed_payments.c.sale_id == Sale.id,
-            )
-            .where(
+            ).where(
                 Sale.status == SaleStatus.COMPLETED.value,
                 Sale.completed_at >= start,
                 Sale.completed_at < end,
@@ -124,58 +101,75 @@ class SaleReportRepository:
         self,
         customer_id: int,
     ) -> CustomerSalesFinancialSummary | None:
-        confirmed_payments = (
-            select(
-                SalePayment.sale_id,
-                func.sum(SalePayment.amount).label("confirmed_total"),
-            )
-            .where(
-                SalePayment.status == SalePaymentStatus.CONFIRMED.value,
-            )
-            .group_by(SalePayment.sale_id)
-            .subquery()
-        )
 
-        result = await self.session.execute(
+        sales = (
             select(
-                Sale.customer_id.label("customer_id"),
-                Customer.name.label("customer_name"),
-                func.coalesce(func.sum(Sale.gross_total), ZERO).label(
-                    "gross_total"
-                ),
-                func.coalesce(func.sum(Sale.discount_amount), ZERO).label(
-                    "discount_amount"
-                ),
-                func.coalesce(func.sum(Sale.total), ZERO).label("net_total"),
-                func.coalesce(
-                    func.sum(
-                        func.coalesce(
-                            confirmed_payments.c.confirmed_total, ZERO
-                        )
-                    ),
-                    ZERO,
-                ).label("received_total"),
-                func.coalesce(
-                    func.sum(
-                        Sale.total
-                        - func.coalesce(
-                            confirmed_payments.c.confirmed_total, ZERO
-                        )
-                    ),
-                    ZERO,
-                ).label("pending_total"),
-                func.count(Sale.id).label("sales_count"),
-            )
-            .join(Customer, Customer.id == Sale.customer_id)
-            .outerjoin(
-                confirmed_payments,
-                confirmed_payments.c.sale_id == Sale.id,
+                Sale.id,
+                Sale.customer_id,
+                Sale.gross_total,
+                Sale.discount_amount,
+                Sale.total,
             )
             .where(
                 Sale.customer_id == customer_id,
                 Sale.status == SaleStatus.COMPLETED.value,
             )
-            .group_by(Sale.customer_id, Customer.name)
+            .cte("customer_sales")
+        )
+
+        confirmed_payments = (
+            select(
+                SalePayment.sale_id,
+                func.sum(SalePayment.amount).label("confirmed_total"),
+            )
+            .join(
+                sales,
+                sales.c.id == SalePayment.sale_id,
+            )
+            .where(
+                SalePayment.status == SalePaymentStatus.CONFIRMED.value,
+            )
+            .group_by(SalePayment.sale_id)
+            .cte("confirmed_payments")
+        )
+
+        result = await self.session.execute(
+            select(
+                sales.c.customer_id.label("customer_id"),
+                Customer.name.label("customer_name"),
+
+                func.coalesce(
+                    func.sum(sales.c.gross_total), ZERO
+                ).label("gross_total"),
+
+                func.coalesce(
+                    func.sum(sales.c.discount_amount), ZERO
+                ).label("discount_amount"),
+
+                func.coalesce(
+                    func.sum(sales.c.total), ZERO
+                ).label("net_total"),
+
+                func.sum(Sale.paid_amount).label("received_total"),
+
+                func.sum(
+                    Sale.total - Sale.paid_amount
+                ).label("pending_total"),
+
+                func.count(sales.c.id).label("sales_count"),
+            )
+            .join(
+                Customer,
+                Customer.id == sales.c.customer_id,
+            )
+            .outerjoin(
+                confirmed_payments,
+                confirmed_payments.c.sale_id == sales.c.id,
+            )
+            .group_by(
+                sales.c.customer_id,
+                Customer.name,
+            )
         )
 
         row = result.one_or_none()
