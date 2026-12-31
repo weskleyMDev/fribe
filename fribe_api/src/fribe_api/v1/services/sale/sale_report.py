@@ -36,21 +36,34 @@ class SaleReportService:
 
         return query.reference_date
 
-    async def get_summary_by_period(
-        self,
-        query: SaleReportQuery,
-    ) -> SalesFinancialSummaryResp:
-        period = self._resolve_period(query)
+    @staticmethod
+    def _build_payments_by_method(
+        payments: list[PaymentMethodSummaryResp],
+    ) -> list[PaymentMethodSummaryResp]:
+        payment_totals = {
+            PaymentMethod(payment.method): payment.total
+            for payment in payments
+        }
 
-        return await self.get_financial_summary(
-            start=period.start,
-            end=period.end,
-        )
+        return [
+            PaymentMethodSummaryResp(
+                method=method,
+                total=payment_totals.get(method, ZERO),
+            )
+            for method in PaymentMethod
+        ]
 
     def _resolve_period(self, query: SaleReportQuery) -> DateRange:
         if query.period == ReportPeriodType.CUSTOM:
             if query.start_date is None or query.end_date is None:
-                raise ValueError
+                raise ValueError(
+                    "Start date and end date are required for custom reports"
+                )
+
+            if query.start_date >= query.end_date:
+                raise ValueError(
+                    "Start date must be earlier than end date"
+                )
 
             return custom_range(query.start_date, query.end_date)
 
@@ -63,14 +76,31 @@ class SaleReportService:
             ReportPeriodType.YEARLY: yearly_range,
         }
 
-        return resolvers[query.period](reference_date)
+        resolver = resolvers.get(query.period)
+
+        if resolver is None:
+            raise ValueError(
+                f"Unsupported report period: {query.period}"
+            )
+
+        return resolver(reference_date)
+
+    async def get_summary_by_period(
+        self,
+        query: SaleReportQuery,
+    ) -> SalesFinancialSummaryResp:
+        period = self._resolve_period(query)
+
+        return await self.get_financial_summary(
+            start=period.start,
+            end=period.end,
+        )
 
     async def get_financial_summary(
         self,
         start: datetime,
         end: datetime,
     ) -> SalesFinancialSummaryResp:
-
         summary = await self.repository.get_sale_financial_summary(
             start=start,
             end=end,
@@ -86,20 +116,12 @@ class SaleReportService:
             end=end,
         )
 
-        payment_totals = {
-            PaymentMethod(payment.method): payment.total
-            for payment in payments
-        }
+        payments_by_method = self._build_payments_by_method(payments)
 
-        payments_by_method = [
-            PaymentMethodSummaryResp(
-                method=method,
-                total=payment_totals.get(method, ZERO),
-            )
-            for method in PaymentMethod
-        ]
-
-        received_total = sum(payment_totals.values(), ZERO)
+        received_total = sum(
+            (payment.total for payment in payments),
+            ZERO,
+        )
 
         return SalesFinancialSummaryResp(
             gross_total=summary.gross_total,
@@ -125,23 +147,6 @@ class SaleReportService:
             customer_id=customer_id,
         )
 
-        payments = await self.repository.get_customer_payments_by_method(
-            customer_id=customer_id,
-        )
-
-        payment_totals = {
-            PaymentMethod(payment.method): payment.total
-            for payment in payments
-        }
-
-        payments_by_method = [
-            PaymentMethodSummaryResp(
-                method=method,
-                total=payment_totals.get(method, ZERO),
-            )
-            for method in PaymentMethod
-        ]
-
         if summary is None:
             return CustomerSalesFinancialSummaryResp(
                 customer_id=customer.id,
@@ -152,8 +157,14 @@ class SaleReportService:
                 received_total=ZERO,
                 pending_total=ZERO,
                 sales_count=0,
-                payments_by_method=payments_by_method,
+                payments_by_method=self._build_payments_by_method([]),
             )
+
+        payments = await self.repository.get_customer_payments_by_method(
+            customer_id=customer_id,
+        )
+
+        payments_by_method = self._build_payments_by_method(payments)
 
         return CustomerSalesFinancialSummaryResp(
             customer_id=summary.customer_id,
