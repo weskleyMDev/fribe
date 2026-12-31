@@ -17,15 +17,20 @@ final class Email extends FormzInput<String, EmailValidationError> {
   ///
   const new dirty([super.value = '']) : super.dirty();
 
-  static final _emailRegex = RegExp(r'^[\w.\-]+@([\w\-]+\.)+[a-zA-Z]{2,}$');
+  // static final _emailRegex = RegExp(r'^[\w.\-]+@([\w\-]+\.)+[a-zA-Z]{2,}$');
+  static final _usernameRegex = RegExp(r'^[\w.\-]+$');
 
   @override
   EmailValidationError? validator(String value) {
-    if (value.isEmpty) {
+    final username = value.trim();
+
+    // if (value.isEmpty) {
+    if (username.isEmpty) {
       return EmailValidationError.empty;
     }
 
-    if (!_emailRegex.hasMatch(value.trim())) {
+    // if (!_emailRegex.hasMatch(value.trim())) {
+    if (!_usernameRegex.hasMatch(username)) {
       return EmailValidationError.invalid;
     }
 

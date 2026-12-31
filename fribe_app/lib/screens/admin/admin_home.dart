@@ -33,7 +33,7 @@ final class AdminHomeScreen extends StatelessWidget {
                     Text(context.l10n.userProfile(user.role.name)),
                     const SizedBox(height: 8),
                     ElevatedButton(
-                      onPressed: () => context.goNamed('product-create'),
+                      onPressed: () => context.pushNamed('product-create'),
                       child: const Text('Product'),
                     ),
                   ],

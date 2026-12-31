@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fribe_app/cubits/category/category_cubit.dart';
+import 'package:fribe_app/cubits/product/form/cubit/product_form_cubit.dart';
 import 'package:fribe_app/models/category/category_response.dart';
 import 'package:fribe_app/widgets/category/category_create_dialog.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,12 +37,16 @@ class CategoryDropdown extends StatelessWidget {
         };
 
         final isLoading = state is CategoryLoading || state is CategoryCreating;
+        final resetKey = context.select<ProductFormCubit, int>(
+          (cubit) => cubit.state.resetKey,
+        );
 
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: DropdownButtonFormField<int>(
+                key: ValueKey(resetKey),
                 initialValue: selectedCategoryId,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Category'),

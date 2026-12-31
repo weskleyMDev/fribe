@@ -25,6 +25,7 @@ class ProductPriceFields extends StatelessWidget {
           children: [
             Expanded(
               child: TextFormField(
+                key: ValueKey(state.resetKey),
                 initialValue: state.price.value,
                 enabled: !state.isSubmitting,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -48,6 +49,7 @@ class ProductPriceFields extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: TextFormField(
+                key: ValueKey(state.resetKey),
                 initialValue: state.costPrice.value,
                 enabled: !state.isSubmitting,
                 keyboardType: const TextInputType.numberWithOptions(

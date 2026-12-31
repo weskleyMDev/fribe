@@ -16,6 +16,7 @@ class ProductDescriptionField extends StatelessWidget {
           previous.isSubmitting != current.isSubmitting,
       builder: (context, state) {
         return TextFormField(
+          key: ValueKey(state.resetKey),
           initialValue: state.description.value,
           enabled: !state.isSubmitting,
           textCapitalization: TextCapitalization.sentences,

@@ -11,6 +11,7 @@ import 'package:fribe_app/screens/product/form/widgets/product_description_field
 import 'package:fribe_app/screens/product/form/widgets/product_minimum_quantity_field.dart';
 import 'package:fribe_app/screens/product/form/widgets/product_name_field.dart';
 import 'package:fribe_app/screens/product/form/widgets/product_price_fields.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Screen for creating or editing a product.
@@ -119,9 +120,9 @@ class ProductFormView extends StatelessWidget {
         form.minimumQuantity.value.quantity.trim().replaceAll(',', '.'),
       );
 
-      final costPrice = Decimal.parse(
-        form.costPrice.value.trim().replaceAll(',', '.'),
-      );
+      final costPrice = form.costPrice.value.trim().isEmpty
+          ? Decimal.zero
+          : Decimal.parse(form.costPrice.value.trim().replaceAll(',', '.'));
 
       final price = Decimal.parse(form.price.value.trim().replaceAll(',', '.'));
 
@@ -173,15 +174,26 @@ class ProductFormView extends StatelessWidget {
 
   void _onProductStateChanged(BuildContext context, ProductState state) {
     if (state is ProductCreated) {
-      Navigator.of(context).pop(state.product);
+      context.read<ProductFormCubit>().reset();
+
+      _showSuccess(context, 'Product created successfully!');
+
+      return;
     }
 
     if (state is ProductUpdated) {
-      Navigator.of(context).pop(state.product);
+      _showSuccess(context, 'Product updated successfully!');
+
+      if (context.canPop()) {
+        context.pop(state.product);
+      }
+
+      return;
     }
 
     if (state is ProductCreateFailure) {
       _showError(context, state.message);
+      return;
     }
 
     if (state is ProductUpdateFailure) {
@@ -190,6 +202,12 @@ class ProductFormView extends StatelessWidget {
   }
 
   void _showError(BuildContext context, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _showSuccess(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -208,6 +226,7 @@ class _UnitOfMeasureField extends StatelessWidget {
           previous.minimumQuantity != current.minimumQuantity,
       builder: (context, state) {
         return DropdownButtonFormField<UnitOfMeasure>(
+          key: ValueKey(state.resetKey),
           initialValue: state.minimumQuantity.value.unitOfMeasure,
           decoration: const InputDecoration(labelText: 'Unit'),
           items: UnitOfMeasure.values.map((unit) {

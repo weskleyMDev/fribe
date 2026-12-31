@@ -14,7 +14,11 @@ final class ProductFormState extends Equatable {
     this.isSubmitting = false,
     this.errorMessage,
     this.savedProduct,
+    this.resetKey = 0,
   });
+
+  /// Identifies reset cycles so form widgets can be recreated.
+  final int resetKey;
 
   ///
   final ProductName name;
@@ -58,6 +62,7 @@ final class ProductFormState extends Equatable {
 
   @override
   List<Object?> get props => [
+    resetKey,
     name,
     description,
     price,
@@ -72,6 +77,7 @@ final class ProductFormState extends Equatable {
 
   ///
   ProductFormState copyWith({
+    int? resetKey,
     ProductName? name,
     ProductDescription? description,
     ProductPrice? price,
@@ -86,6 +92,7 @@ final class ProductFormState extends Equatable {
     bool clearSavedProduct = false,
   }) {
     return ProductFormState(
+      resetKey: resetKey ?? this.resetKey,
       name: name ?? this.name,
       description: description ?? this.description,
       price: price ?? this.price,

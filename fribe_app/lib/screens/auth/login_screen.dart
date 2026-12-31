@@ -18,7 +18,7 @@ final class LoginScreen extends StatelessWidget {
 
     context.read<AuthBloc>().add(
       AuthLoginRequested(
-        email: formState.email.value.toLowerCase().trim(),
+        email: '${formState.email.value.toLowerCase().trim()}@fribe.com',
         password: formState.password.value,
       ),
     );
@@ -66,6 +66,7 @@ final class LoginScreen extends StatelessWidget {
                           autocorrect: false,
                           decoration: const InputDecoration(
                             labelText: 'E-mail',
+                            suffixText: '@fribe.com',
                             border: OutlineInputBorder(),
                           ),
                           onChanged: formCubit.emailChanged,

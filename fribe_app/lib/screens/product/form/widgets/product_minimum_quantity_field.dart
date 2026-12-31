@@ -25,6 +25,7 @@ class ProductMinimumQuantityField extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             TextFormField(
+              key: ValueKey(state.resetKey),
               initialValue: state.minimumQuantity.value.quantity,
               enabled: !state.isSubmitting,
               keyboardType: const TextInputType.numberWithOptions(

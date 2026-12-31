@@ -138,4 +138,11 @@ final class ProductFormCubit extends Cubit<ProductFormState> {
 
     emit(newState.copyWith(clearErrorMessage: true, clearSavedProduct: true));
   }
+
+  /// Resets the form after successfully creating a product.
+  void reset() {
+    if (state.isEditing) return;
+
+    emit(ProductFormState(resetKey: state.resetKey + 1));
+  }
 }
