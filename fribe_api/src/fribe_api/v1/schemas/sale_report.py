@@ -91,6 +91,18 @@ class CustomerSalesSummary:
     sales_count: int
 
 
+@dataclass(frozen=True, slots=True)
+class CustomerSalesFinancialSummary:
+    customer_id: int
+    customer_name: str
+    gross_total: Decimal
+    discount_amount: Decimal
+    net_total: Decimal
+    received_total: Decimal
+    pending_total: Decimal
+    sales_count: int
+
+
 class CustomerSalesFinancialSummaryResp(BaseModel):
     customer_id: int
     customer_name: str
@@ -103,3 +115,4 @@ class CustomerSalesFinancialSummaryResp(BaseModel):
     pending_total: Decimal
 
     sales_count: int
+    payments_by_method: list[PaymentMethodSummaryResp]

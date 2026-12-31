@@ -7,10 +7,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from fribe_api.v1.core.constants import ZERO
 from fribe_api.v1.enums.sale import SaleStatus
 from fribe_api.v1.enums.sale_payment_status import SalePaymentStatus
-from fribe_api.v1.models.sale import Customer, Sale
+from fribe_api.v1.models.customer import Customer
+from fribe_api.v1.models.sale import Sale
 from fribe_api.v1.models.sale_payment import SalePayment
 from fribe_api.v1.schemas.sale_report import (
-    CustomerSalesFinancialSummaryResp,
+    CustomerSalesFinancialSummary,
     PaymentMethodSummaryResp,
     SalesFinancialSummary,
 )
@@ -122,7 +123,7 @@ class SaleReportRepository:
     async def get_customer_sales_financial_summary(
         self,
         customer_id: int,
-    ) -> CustomerSalesFinancialSummaryResp | None:
+    ) -> CustomerSalesFinancialSummary | None:
         confirmed_payments = (
             select(
                 SalePayment.sale_id,
@@ -182,7 +183,7 @@ class SaleReportRepository:
         if row is None:
             return None
 
-        return CustomerSalesFinancialSummaryResp(
+        return CustomerSalesFinancialSummary(
             customer_id=row.customer_id,
             customer_name=row.customer_name,
             gross_total=row.gross_total,
@@ -192,3 +193,30 @@ class SaleReportRepository:
             pending_total=row.pending_total,
             sales_count=row.sales_count,
         )
+
+    async def get_customer_payments_by_method(
+        self,
+        customer_id: int,
+    ) -> list[PaymentMethodSummaryResp]:
+        result = await self.session.execute(
+            select(
+                SalePayment.method,
+                func.sum(SalePayment.amount).label("total"),
+            )
+            .join(Sale, Sale.id == SalePayment.sale_id)
+            .where(
+                Sale.customer_id == customer_id,
+                Sale.status == SaleStatus.COMPLETED.value,
+                SalePayment.status == SalePaymentStatus.CONFIRMED.value,
+            )
+            .group_by(SalePayment.method)
+            .order_by(SalePayment.method)
+        )
+
+        return [
+            PaymentMethodSummaryResp(
+                method=row.method,
+                total=row.total,
+            )
+            for row in result
+        ]

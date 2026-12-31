@@ -125,6 +125,23 @@ class SaleReportService:
             customer_id=customer_id,
         )
 
+        payments = await self.repository.get_customer_payments_by_method(
+            customer_id=customer_id,
+        )
+
+        payment_totals = {
+            PaymentMethod(payment.method): payment.total
+            for payment in payments
+        }
+
+        payments_by_method = [
+            PaymentMethodSummaryResp(
+                method=method,
+                total=payment_totals.get(method, ZERO),
+            )
+            for method in PaymentMethod
+        ]
+
         if summary is None:
             return CustomerSalesFinancialSummaryResp(
                 customer_id=customer.id,
@@ -135,6 +152,17 @@ class SaleReportService:
                 received_total=ZERO,
                 pending_total=ZERO,
                 sales_count=0,
+                payments_by_method=payments_by_method,
             )
 
-        return summary
+        return CustomerSalesFinancialSummaryResp(
+            customer_id=summary.customer_id,
+            customer_name=summary.customer_name,
+            gross_total=summary.gross_total,
+            discount_amount=summary.discount_amount,
+            net_total=summary.net_total,
+            received_total=summary.received_total,
+            pending_total=summary.pending_total,
+            sales_count=summary.sales_count,
+            payments_by_method=payments_by_method,
+        )
