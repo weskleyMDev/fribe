@@ -57,7 +57,12 @@ app = FastAPI(
             allow_origins=[settings.FRONTEND_ORIGIN],
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-            allow_headers=["Accept", "Authorization", "Content-Type", "X-CSRF-Token"],
+            allow_headers=[
+                "Accept",
+                "Authorization",
+                "Content-Type",
+                "X-CSRF-Token",
+            ],
         )
     ],
 )

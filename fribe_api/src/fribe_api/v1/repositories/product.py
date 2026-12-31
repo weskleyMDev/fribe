@@ -6,12 +6,9 @@ from sqlalchemy.orm import joinedload
 from fribe_api.v1.core.constants import DEFAULT_RESULT_LIMIT
 from fribe_api.v1.core.exceptions.product import (
     ProductCategoryNotFoundError,
-    ProductInUseError,
 )
 from fribe_api.v1.models.category import Category
 from fribe_api.v1.models.product import Product
-from fribe_api.v1.models.sale_item import SaleItem
-from fribe_api.v1.models.stock_movement import StockMovement
 from fribe_api.v1.repositories.integrity_error_details import (
     get_integrity_error_details,
 )
@@ -29,20 +26,21 @@ class ProductRepository:
             sqlstate == "23503" and constraint == "products_category_id_fkey"
         )
 
-    @classmethod
-    def _is_product_in_use_error(cls, exc: IntegrityError) -> bool:
-        sqlstate, constraint = get_integrity_error_details(exc)
-
-        return sqlstate == "23503" and constraint in {
-            "stock_movements_product_id_fkey",
-            "sale_items_product_id_fkey",
-        }
-
     async def get_by_id(self, product_id: int) -> Product | None:
         result = await self.session.execute(
             select(Product)
             .where(Product.id == product_id)
             .options(joinedload(Product.category))
+        )
+
+        return result.scalar_one_or_none()
+
+    async def get_by_id_for_update(
+        self,
+        product_id: int,
+    ) -> Product | None:
+        result = await self.session.execute(
+            select(Product).where(Product.id == product_id).with_for_update()
         )
 
         return result.scalar_one_or_none()
@@ -116,33 +114,6 @@ class ProductRepository:
 
         return product
 
-    async def has_references(self, product_id: int) -> bool:
-        movement_exists = await self.session.scalar(
-            select(StockMovement.id)
-            .where(StockMovement.product_id == product_id)
-            .limit(1)
-        )
-
-        if movement_exists is not None:
-            return True
-
-        sale_item_exists = await self.session.scalar(
-            select(SaleItem.id)
-            .where(SaleItem.product_id == product_id)
-            .limit(1)
-        )
-
-        return sale_item_exists is not None
-
     async def delete(self, product: Product) -> None:
-        if await self.has_references(product.id):
-            raise ProductInUseError
-
         await self.session.delete(product)
-
-        try:
-            await self.session.flush()
-        except IntegrityError as exc:
-            if self._is_product_in_use_error(exc):
-                raise ProductInUseError from exc
-            raise
+        await self.session.flush()

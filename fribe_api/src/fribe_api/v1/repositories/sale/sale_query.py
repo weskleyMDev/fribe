@@ -129,7 +129,7 @@ class SaleQueryRepository:
             .join(Sale, Sale.id == SaleItem.sale_id)
             .where(SaleItem.sale_id == sale_id, Sale.user_id == user_id)
             .options(joinedload(SaleItem.product))
-            .order_by(SaleItem.product_id, SaleItem.id)
+            .order_by(SaleItem.id)
         )
 
         return list(result.scalars().all())

@@ -51,6 +51,7 @@ class StockMovementService:
 
         movement = StockMovement(
             product_id=data.product_id,
+            product_name=product.name,
             user_id=self.user_id,
             movement_type=data.movement_type.value,
             quantity=data.quantity,

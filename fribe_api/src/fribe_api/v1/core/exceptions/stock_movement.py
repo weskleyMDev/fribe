@@ -32,7 +32,7 @@ class InsufficientStockError(BaseError):
         super().__init__(
             message="Insufficient stock for this movement",
             status_code=status.HTTP_409_CONFLICT,
-            error_type="",
+            error_type="INSUFFICIENT_STOCK",
         )
 
 

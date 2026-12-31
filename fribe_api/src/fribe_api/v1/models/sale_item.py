@@ -52,9 +52,10 @@ class SaleItem(Base):
     sale_id: Mapped[int] = mapped_column(
         ForeignKey("sales.id", ondelete="RESTRICT"), nullable=False
     )
-    product_id: Mapped[int] = mapped_column(
-        ForeignKey("products.id", ondelete="RESTRICT"), nullable=False
+    product_id: Mapped[int | None] = mapped_column(
+        ForeignKey("products.id", ondelete="SET NULL"),
+        nullable=True,
     )
 
     sale: Mapped[Sale] = relationship(back_populates="items")
-    product: Mapped[Product] = relationship(back_populates="sale_items")
+    product: Mapped[Product | None] = relationship(back_populates="sale_items")

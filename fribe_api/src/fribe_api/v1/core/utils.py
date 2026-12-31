@@ -9,9 +9,7 @@ DECIMAL_PATTERN = re.compile(
     r"|^(?:0|[1-9]\d*)(?:\.\d+)?$"
 )
 
-QUANTITY_PATTERN = re.compile(
-    r"^(?:0|[1-9]\d*)(?:[.,]\d{1,3})?$"
-)
+QUANTITY_PATTERN = re.compile(r"^(?:0|[1-9]\d*)(?:[.,]\d{1,3})?$")
 
 
 def normalize_decimal(value: str) -> str:

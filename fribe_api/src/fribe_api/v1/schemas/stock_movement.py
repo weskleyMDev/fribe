@@ -40,7 +40,7 @@ class StockMovementResponse(BaseModel):
     reason: MovementReason
     created_at: datetime
 
-    product_name: str = Field(validation_alias=AliasPath("product", "name"))
+    product_name: str
     user_name: str = Field(validation_alias=AliasPath("user", "name"))
     sale_id: int | None
 

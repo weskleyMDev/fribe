@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -63,14 +65,19 @@ class StockMovement(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     movement_type: Mapped[str] = mapped_column(String(8), nullable=False)
+    product_name: Mapped[str] = mapped_column(
+        String(150),
+        nullable=False,
+    )
     quantity: Mapped[Decimal] = mapped_column(Numeric(10, 3), nullable=False)
     reason: Mapped[str] = mapped_column(String(50), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
-    product_id: Mapped[int] = mapped_column(
-        ForeignKey("products.id", ondelete="RESTRICT"), nullable=False
+    product_id: Mapped[int | None] = mapped_column(
+        ForeignKey("products.id", ondelete="SET NULL"),
+        nullable=True,
     )
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
@@ -80,8 +87,8 @@ class StockMovement(Base):
         nullable=True,
     )
 
-    user: Mapped["User"] = relationship(back_populates="stock_movements")
-    product: Mapped["Product"] = relationship(back_populates="stock_movements")
-    sale: Mapped["Sale | None"] = relationship(
+    user: Mapped[User] = relationship(back_populates="stock_movements")
+    product: Mapped[Product | None] = relationship(
         back_populates="stock_movements"
     )
+    sale: Mapped[Sale | None] = relationship(back_populates="stock_movements")

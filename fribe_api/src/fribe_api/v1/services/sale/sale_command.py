@@ -276,6 +276,7 @@ class SaleCommandService:
                 quantity=item.quantity,
                 reason=MovementReason.SALE.value,
                 product_id=product.id,
+                product_name=product.name,
                 user_id=self.user_id,
                 sale_id=sale_id,
             )
@@ -314,21 +315,18 @@ class SaleCommandService:
         return await self.command_repository.get_sale_items(sale_id)
 
     async def _get_products_for_cancellation(
-        self, sale_items: list[SaleItem]
+        self,
+        sale_items: list[SaleItem],
     ) -> list[Product]:
-        product_ids = [item.product_id for item in sale_items]
+        product_ids = [
+            item.product_id
+            for item in sale_items
+            if item.product_id is not None
+        ]
 
-        products = await self.command_repository.get_products_for_update(
+        return await self.command_repository.get_products_for_update(
             product_ids
         )
-
-        product_ids_set = {product.id for product in products}
-
-        for item in sale_items:
-            if item.product_id not in product_ids_set:
-                raise SaleProductNotFoundError(item.product_id)
-
-        return products
 
     def _restore_stock(
         self,
@@ -339,12 +337,19 @@ class SaleCommandService:
         products_by_id = {product.id: product for product in products}
 
         for item in sale_items:
-            product = products_by_id[item.product_id]
+            if item.product_id is None:
+                continue
+
+            product = products_by_id.get(item.product_id)
+
+            if product is None:
+                continue
 
             product.quantity += item.quantity
 
             movement = StockMovement(
                 movement_type=MovementType.ENTRY.value,
+                product_name=item.product_name,
                 quantity=item.quantity,
                 reason=MovementReason.SALE_CANCELLATION.value,
                 product_id=product.id,

@@ -1,11 +1,13 @@
 # cSpell: disable
 from decimal import Decimal
 
+from pydantic import ValidationError
+import pytest
+
 from fribe_api.v1.core.utils import normalize_name
 from fribe_api.v1.enums.product import UnitOfMeasure
 from fribe_api.v1.schemas.product import ProductCreate, ProductUpdate
-import pytest
-from pydantic import ValidationError
+
 
 class TestNameField:
     @pytest.mark.parametrize(
@@ -39,6 +41,7 @@ class TestNameField:
                 category_id=1,
             )
 
+
 class TestDescriptionField:
     def test_product_description_can_be_none(self):
         product = ProductCreate(
@@ -51,7 +54,6 @@ class TestDescriptionField:
 
         assert product.description is None
 
-
     def test_product_description_can_be_empty(self):
         product = ProductCreate(
             name="Notebook",
@@ -62,7 +64,6 @@ class TestDescriptionField:
         )
 
         assert product.description == ""
-
 
     def test_product_description_accepts_255_characters(self):
         description = "a" * 255
@@ -76,7 +77,6 @@ class TestDescriptionField:
         )
 
         assert product.description == description
-
 
     def test_product_description_rejects_more_than_255_characters(self):
         with pytest.raises(ValidationError):
@@ -110,9 +110,7 @@ class TestPriceField:
             category_id=1,
         )
 
-        assert product.price == Decimal(
-            price.replace(",", ".")
-        )
+        assert product.price == Decimal(price.replace(",", "."))
 
     @pytest.mark.parametrize(
         "price",
@@ -178,9 +176,7 @@ class TestCostPriceField:
             category_id=1,
         )
 
-        assert product.cost_price == Decimal(
-            cost_price.replace(",", ".")
-        )
+        assert product.cost_price == Decimal(cost_price.replace(",", "."))
 
     @pytest.mark.parametrize(
         "cost_price",
@@ -243,9 +239,7 @@ class TestMinimumQuantityField:
             category_id=1,
         )
 
-        assert product.minimum_quantity == Decimal(
-            quantity.replace(",", ".")
-        )
+        assert product.minimum_quantity == Decimal(quantity.replace(",", "."))
 
     @pytest.mark.parametrize(
         "quantity",
@@ -398,7 +392,6 @@ class TestProductUpdate:
         assert product.minimum_quantity == Decimal("0")
 
 
-
 class TestCategoryIdField:
     def test_accepts_positive_category_id(self):
         product = ProductCreate(
@@ -418,7 +411,8 @@ class TestCategoryIdField:
             unit_of_measure="un",
         )
 
-        assert product.category_id == 999999
+        fake_id = 999999
+        assert product.category_id == fake_id
 
     @pytest.mark.parametrize("category_id", [0, -1, -100])
     def test_rejects_non_positive_category_id(self, category_id):
@@ -450,4 +444,3 @@ class TestCategoryIdField:
                 category_id=category_id,
                 unit_of_measure="un",
             )
-

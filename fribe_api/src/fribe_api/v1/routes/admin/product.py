@@ -33,3 +33,8 @@ async def update_product(
     product_id: int = Path(..., gt=0),
 ) -> ProductResponse:
     return await service.update(product_id, data)
+
+@router.delete('/{product_id}', status_code=status.HTTP_204_NO_CONTENT)
+async def remove(service: ProductServiceDep, product_id: int = Path(..., gt=0)) -> None:
+    await service.delete(product_id)
+    return None

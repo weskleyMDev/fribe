@@ -25,7 +25,9 @@ class StockMovementRepository:
         movement_id: int,
     ) -> StockMovement | None:
         result = await self.session.execute(
-            select(StockMovement).where(StockMovement.id == movement_id)
+            select(StockMovement)
+            .where(StockMovement.id == movement_id)
+            .options(joinedload(StockMovement.user))
         )
 
         return result.scalar_one_or_none()
@@ -35,7 +37,6 @@ class StockMovementRepository:
             select(StockMovement)
             .options(
                 joinedload(StockMovement.user),
-                joinedload(StockMovement.product),
             )
             .order_by(
                 desc(StockMovement.created_at),
@@ -59,6 +60,7 @@ class StockMovementRepository:
         result = await self.session.execute(
             select(StockMovement)
             .where(StockMovement.product_id == product_id)
+            .options(joinedload(StockMovement.user))
             .order_by(
                 desc(StockMovement.created_at),
                 desc(StockMovement.id),
@@ -75,7 +77,7 @@ class StockMovementRepository:
         await self.session.flush()
         await self.session.refresh(
             movement,
-            attribute_names=["product", "user"],
+            attribute_names=["user"],
         )
 
         return movement

@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from fribe_api.v1.core.exceptions.product import (
     ProductCategoryNotFoundError,
+    ProductHasStockError,
     ProductNotFoundError,
 )
 from fribe_api.v1.enums.audit_log import AuditAction, AuditEntity
@@ -128,10 +129,30 @@ class ProductService:
 
         return self._to_response(product)
 
-    async def delete(self, product_id: int):
-        product = await self.repository.get_by_id(product_id)
+    async def delete(self, product_id: int) -> None:
+        product = await self.repository.get_by_id_for_update(product_id)
 
         if product is None:
             raise ProductNotFoundError
 
+        if product.quantity > 0:
+            raise ProductHasStockError
+
+        changes: dict[str, object] = {
+            "sku": product.sku,
+            "name": product.name,
+            "quantity": product.quantity,
+            "unit_of_measure": product.unit_of_measure,
+        }
+
         await self.repository.delete(product)
+
+        await self.audit_service.create_log(
+            data=AuditLogCreate(
+                entity_type=AuditEntity.PRODUCT,
+                entity_id=product.id,
+                action=AuditAction.DELETE,
+                changes=changes,
+            ),
+            user_id=self.user_id,
+        )

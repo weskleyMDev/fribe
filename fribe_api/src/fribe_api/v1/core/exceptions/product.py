@@ -36,12 +36,12 @@ class ProductCategoryNotFoundError(BaseError):
         )
 
 
-class ProductInUseError(BaseError):
-    """Raised when a product has associated records"""
+class ProductHasStockError(BaseError):
+    """Raised when a product has positive stock"""
 
     def __init__(self) -> None:
         super().__init__(
-            message="It is not possible to delete a product that has inventory transactions",
-            status_code=status.HTTP_400_BAD_REQUEST,
-            error_type="PRODUCT_IN_USE",
+            message="It is not possible to delete a product with available stock",
+            status_code=status.HTTP_409_CONFLICT,
+            error_type="PRODUCT_HAS_STOCK",
         )
