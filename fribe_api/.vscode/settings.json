@@ -14,6 +14,7 @@
         "fribe",
         "joinedload",
         "sqlstate",
-        "ilike"
+        "ilike",
+        "outerjoin"
     ]
 }

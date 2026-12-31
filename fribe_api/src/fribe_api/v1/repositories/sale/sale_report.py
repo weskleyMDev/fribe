@@ -117,3 +117,69 @@ class SaleReportRepository:
         )
 
         return result.scalar_one()
+
+    async def get_customer_financial_summary(
+        self,
+        customer_id: int,
+    ) -> dict[str, Decimal | int]:
+
+        confirmed_payments = (
+            select(
+                SalePayment.sale_id,
+                func.sum(SalePayment.amount).label("confirmed_total"),
+            )
+            .where(
+                SalePayment.status == SalePaymentStatus.CONFIRMED.value,
+            )
+            .group_by(SalePayment.sale_id)
+            .subquery()
+        )
+
+        result = await self.session.execute(
+            select(
+                func.coalesce(
+                    func.sum(Sale.total),
+                    ZERO,
+                ).label("net_total"),
+
+                func.coalesce(
+                    func.sum(
+                        func.coalesce(
+                            confirmed_payments.c.confirmed_total,
+                            ZERO,
+                        )
+                    ),
+                    ZERO,
+                ).label("paid_total"),
+
+                func.coalesce(
+                    func.sum(
+                        Sale.total
+                        - func.coalesce(
+                            confirmed_payments.c.confirmed_total,
+                            ZERO,
+                        )
+                    ),
+                    ZERO,
+                ).label("remaining_total"),
+
+                func.count(Sale.id).label("sales_count"),
+            )
+            .outerjoin(
+                confirmed_payments,
+                confirmed_payments.c.sale_id == Sale.id,
+            )
+            .where(
+                Sale.customer_id == customer_id,
+                Sale.status == SaleStatus.COMPLETED.value,
+            )
+        )
+
+        row = result.one()
+
+        return {
+            "net_total": row.net_total,
+            "paid_total": row.paid_total,
+            "remaining_total": row.remaining_total,
+            "sales_count": row.sales_count,
+        }
