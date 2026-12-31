@@ -34,15 +34,15 @@ class ProductMinimumQuantityField extends StatelessWidget {
               textInputAction: TextInputAction.next,
               inputFormatters: [
                 FilteringTextInputFormatter.allow(
-                  RegExp(
-                    unit == UnitOfMeasure.un ? r'^\d*' : r'^\d*[,.]?\d{0,3}',
-                  ),
+                  unit == UnitOfMeasure.un
+                      ? RegExp(r'^\d*')
+                      : RegExp(r'^\d*[,.]?\d{0,3}'),
                 ),
               ],
               decoration: InputDecoration(
                 labelText: 'Minimum quantity',
                 hintText: unit == UnitOfMeasure.un ? '0' : '0.000',
-                suffixText: unit.value,
+                suffixText: unit?.value,
                 errorText: _errorText(state.minimumQuantity.displayError),
               ),
               onChanged: cubit.onMinimumQuantityChanged,
@@ -65,6 +65,7 @@ class ProductMinimumQuantityField extends StatelessWidget {
         'Maximum of 7 digits before the decimal separator.',
       ProductMinimumQuantityValidationError.tooManyDecimalPlaces =>
         'Use at most 3 decimal places.',
+      ProductMinimumQuantityValidationError.unitRequired => null,
       null => null,
     };
   }

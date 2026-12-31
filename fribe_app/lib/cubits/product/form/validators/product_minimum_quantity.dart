@@ -19,18 +19,21 @@ enum ProductMinimumQuantityValidationError {
 
   ///
   fractionalUnits,
+
+  ///
+  unitRequired,
 }
 
 /// Represents a minimum quantity and its unit of measure.
 final class ProductMinimumQuantityValue extends Equatable {
   ///
-  const new({required this.quantity, required this.unitOfMeasure});
+  const new({required this.quantity, this.unitOfMeasure});
 
   ///
   final String quantity;
 
   ///
-  final UnitOfMeasure unitOfMeasure;
+  final UnitOfMeasure? unitOfMeasure;
 
   @override
   List<Object?> get props => [quantity, unitOfMeasure];
@@ -45,29 +48,25 @@ final class ProductMinimumQuantity
         > {
   ///
   const new pure()
-    : super.pure(
-        const ProductMinimumQuantityValue(
-          quantity: '',
-          unitOfMeasure: UnitOfMeasure.un,
-        ),
-      );
+    : super.pure(const ProductMinimumQuantityValue(quantity: ''));
 
   ///
   const new dirty([
-    super.value = const ProductMinimumQuantityValue(
-      quantity: '',
-      unitOfMeasure: UnitOfMeasure.un,
-    ),
+    super.value = const ProductMinimumQuantityValue(quantity: ''),
   ]) : super.dirty();
 
   @override
   ProductMinimumQuantityValidationError? validator(
     ProductMinimumQuantityValue value,
   ) {
+    if (value.unitOfMeasure == null) {
+      return ProductMinimumQuantityValidationError.unitRequired;
+    }
+
     final normalized = value.quantity.trim();
 
     if (normalized.isEmpty) {
-      return ProductMinimumQuantityValidationError.empty;
+      return null;
     }
 
     if (!RegExp(r'^(?:0|[1-9]\d*)(?:[.,]\d{1,3})?$').hasMatch(normalized)) {

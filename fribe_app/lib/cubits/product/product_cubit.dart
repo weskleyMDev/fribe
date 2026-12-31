@@ -30,7 +30,7 @@ final class ProductCubit extends Cubit<ProductState> {
 
   int _searchRequestId = 0;
 
-  static const Duration _searchDebounceDuration = Duration(milliseconds: 400);
+  static const Duration _searchDebounceDuration = Duration(milliseconds: 800);
 
   Timer? _searchDebounce;
 
@@ -80,7 +80,13 @@ final class ProductCubit extends Cubit<ProductState> {
     final query = name.trim();
 
     if (query.isEmpty) {
-      await getAll();
+      _currentQuery = null;
+      _currentSkip = 0;
+      _products = [];
+      _hasMore = false;
+      _isLoadingMore = false;
+
+      emit(const ProductInitial());
       return;
     }
 
@@ -93,7 +99,7 @@ final class ProductCubit extends Cubit<ProductState> {
     _isLoadingMore = false;
 
     if (query.length < 2) {
-      emit(const ProductSuccess(products: []));
+      emit(const ProductInitial());
       return;
     }
 
@@ -281,7 +287,7 @@ final class ProductCubit extends Cubit<ProductState> {
     final query = _currentQuery;
 
     if (query == null) {
-      await getAll();
+      emit(const ProductInitial());
       return;
     }
 

@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fribe_app/cubits/product/form/cubit/product_form_cubit.dart';
+import 'package:fribe_app/cubits/product/form/validators/product_minimum_quantity.dart';
 import 'package:fribe_app/cubits/product/product_cubit.dart';
 import 'package:fribe_app/models/product/product_create.dart';
 import 'package:fribe_app/models/product/product_response.dart';
@@ -34,14 +35,22 @@ class ProductFormScreen extends StatelessWidget {
 }
 
 /// Screen for creating or editing a product.
-class ProductFormView extends StatelessWidget {
+class ProductFormView extends StatefulWidget {
   /// Creates the view for creating or editing a product.
   const new({super.key, this.product});
 
   /// The product being edited, or null when creating a product.
   final ProductResponse? product;
 
+  @override
+  State<ProductFormView> createState() => _ProductFormViewState();
+}
+
+class _ProductFormViewState extends State<ProductFormView> {
   bool get _isEditing => product != null;
+  bool _isSubmitting = false;
+
+  ProductResponse? get product => widget.product;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +59,7 @@ class ProductFormView extends StatelessWidget {
       child: BlocBuilder<ProductFormCubit, ProductFormState>(
         builder: (context, formState) {
           final isSubmitting = formState.isSubmitting;
+          final isValid = formState.isValid;
 
           return Scaffold(
             appBar: AppBar(
@@ -62,7 +72,9 @@ class ProductFormView extends StatelessWidget {
             bottomNavigationBar: SafeArea(
               minimum: const EdgeInsets.all(16),
               child: FilledButton(
-                onPressed: isSubmitting ? null : () => _submit(context),
+                onPressed: !isValid || isSubmitting
+                    ? null
+                    : () => _submit(context),
                 child: isSubmitting
                     ? const SizedBox(
                         width: 20,
@@ -106,6 +118,10 @@ class ProductFormView extends StatelessWidget {
   }
 
   Future<void> _submit(BuildContext context) async {
+    if (_isSubmitting) return;
+
+    _isSubmitting = true;
+
     final formCubit = context.read<ProductFormCubit>();
 
     if (!formCubit.validateForm()) return;
@@ -116,9 +132,11 @@ class ProductFormView extends StatelessWidget {
       final form = formCubit.state;
       final productCubit = context.read<ProductCubit>();
 
-      final minimumQuantity = Decimal.parse(
-        form.minimumQuantity.value.quantity.trim().replaceAll(',', '.'),
-      );
+      final minimumQuantityText = form.minimumQuantity.value.quantity.trim();
+
+      final minimumQuantity = minimumQuantityText.isEmpty
+          ? Decimal.zero
+          : Decimal.parse(minimumQuantityText.replaceAll(',', '.'));
 
       final costPrice = form.costPrice.value.trim().isEmpty
           ? Decimal.zero
@@ -153,6 +171,11 @@ class ProductFormView extends StatelessWidget {
           product: request,
         );
       } else {
+        final unitOfMeasure = form.minimumQuantity.value.unitOfMeasure;
+
+        if (unitOfMeasure == null) {
+          throw StateError('Unit of measure must be selected.');
+        }
         final request = ProductCreate(
           name: form.name.value.trim(),
           description: description.isEmpty ? null : description,
@@ -160,7 +183,7 @@ class ProductFormView extends StatelessWidget {
           costPrice: costPrice,
           price: price,
           categoryId: form.category.value!,
-          unitOfMeasure: form.minimumQuantity.value.unitOfMeasure,
+          unitOfMeasure: unitOfMeasure,
         );
 
         await productCubit.createProduct(request);
@@ -223,12 +246,21 @@ class _UnitOfMeasureField extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<ProductFormCubit, ProductFormState>(
       buildWhen: (previous, current) =>
-          previous.minimumQuantity != current.minimumQuantity,
+          previous.minimumQuantity != current.minimumQuantity ||
+          previous.isSubmitting != current.isSubmitting,
       builder: (context, state) {
         return DropdownButtonFormField<UnitOfMeasure>(
           key: ValueKey(state.resetKey),
           initialValue: state.minimumQuantity.value.unitOfMeasure,
-          decoration: const InputDecoration(labelText: 'Unit'),
+          decoration: InputDecoration(
+            labelText: 'Unit',
+            errorText:
+                state.minimumQuantity.displayError ==
+                    ProductMinimumQuantityValidationError.unitRequired
+                ? 'Select a unit of measure.'
+                : null,
+          ),
+          hint: const Text('Select a unit'),
           items: UnitOfMeasure.values.map((unit) {
             return DropdownMenuItem(value: unit, child: Text(unit.value));
           }).toList(),

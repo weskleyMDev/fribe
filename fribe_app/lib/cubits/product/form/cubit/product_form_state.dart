@@ -120,6 +120,12 @@ final class ProductFormState extends Equatable {
       throw StateError('Cannot create a product with an invalid form.');
     }
 
+    final unitOfMeasure = minimumQuantity.value.unitOfMeasure;
+
+    if (unitOfMeasure == null) {
+      throw StateError('Unit of measure must be selected.');
+    }
+
     return ProductCreate(
       name: name.value.trim(),
       description: description.value.trim().isEmpty
@@ -129,7 +135,7 @@ final class ProductFormState extends Equatable {
       costPrice: Decimal.parse(costPrice.value.trim()),
       price: Decimal.parse(price.value.trim()),
       categoryId: category.value!,
-      unitOfMeasure: minimumQuantity.value.unitOfMeasure,
+      unitOfMeasure: unitOfMeasure,
     );
   }
 

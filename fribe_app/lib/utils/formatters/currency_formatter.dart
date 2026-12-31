@@ -10,7 +10,10 @@ abstract final class CurrencyFormatter {
     required String locale,
     required String currencyCode,
   }) {
-    final formatter = NumberFormat.currency(locale: locale, name: currencyCode);
+    final formatter = NumberFormat.simpleCurrency(
+      locale: locale,
+      name: currencyCode,
+    );
 
     return formatter.format(value.toDouble());
   }
