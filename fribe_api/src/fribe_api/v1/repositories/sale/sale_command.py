@@ -125,10 +125,12 @@ class SaleCommandRepository:
         sale_id: int,
     ) -> SalePayment | None:
         result = await self.session.execute(
-            select(SalePayment).where(
+            select(SalePayment)
+            .where(
                 SalePayment.id == payment_id,
                 SalePayment.sale_id == sale_id,
             )
+            .execution_options(populate_existing=True)
         )
 
         return result.scalar_one_or_none()

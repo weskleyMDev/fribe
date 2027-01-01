@@ -105,16 +105,11 @@ class SaleReportRepository:
             select(
                 Sale.customer_id.label("customer_id"),
                 Customer.name.label("customer_name"),
-
                 func.sum(Sale.gross_total).label("gross_total"),
                 func.sum(Sale.discount_amount).label("discount_amount"),
                 func.sum(Sale.total).label("net_total"),
                 func.sum(Sale.paid_amount).label("received_total"),
-
-                func.sum(
-                    Sale.total - Sale.paid_amount
-                ).label("pending_total"),
-
+                func.sum(Sale.total - Sale.paid_amount).label("pending_total"),
                 func.count(Sale.id).label("sales_count"),
             )
             .join(Customer, Customer.id == Sale.customer_id)

@@ -8,6 +8,9 @@
     ],
     "python.testing.unittestEnabled": false,
     "python.testing.pytestEnabled": true,
+    "cSpell.ignorePaths": [
+        "tests/**",
+    ],
     "cSpell.ignoreWords": [
         "onupdate",
         "ondelete",

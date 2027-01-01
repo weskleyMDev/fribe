@@ -61,9 +61,7 @@ class SaleReportService:
                 )
 
             if query.start_date >= query.end_date:
-                raise ValueError(
-                    "Start date must be earlier than end date"
-                )
+                raise ValueError("Start date must be earlier than end date")
 
             return custom_range(query.start_date, query.end_date)
 
@@ -79,9 +77,7 @@ class SaleReportService:
         resolver = resolvers.get(query.period)
 
         if resolver is None:
-            raise ValueError(
-                f"Unsupported report period: {query.period}"
-            )
+            raise ValueError(f"Unsupported report period: {query.period}")
 
         return resolver(reference_date)
 
