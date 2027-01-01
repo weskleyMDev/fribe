@@ -5,9 +5,24 @@ import 'package:fribe_app/cubits/login/login_cubit.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Login screen for authenticating existing users.
-final class LoginScreen extends StatelessWidget {
+final class LoginScreen extends StatefulWidget {
   ///
   const new({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
+    super.dispose();
+  }
 
   void _onLoginPressed(BuildContext context) {
     final formCubit = context.read<LoginFormCubit>()..validate();
@@ -61,6 +76,7 @@ final class LoginScreen extends StatelessWidget {
 
                         TextFormField(
                           enabled: !isLoading,
+                          focusNode: _emailFocus,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
                           autocorrect: false,
@@ -71,7 +87,7 @@ final class LoginScreen extends StatelessWidget {
                           ),
                           onChanged: formCubit.emailChanged,
                           onFieldSubmitted: (_) =>
-                              FocusScope.of(context).nextFocus(),
+                              _passwordFocus.requestFocus(),
                         ),
 
                         if (formState.email.displayError != null)
@@ -84,6 +100,7 @@ final class LoginScreen extends StatelessWidget {
 
                         TextFormField(
                           enabled: !isLoading,
+                          focusNode: _passwordFocus,
                           obscureText: formState.isPasswordObscured,
                           textInputAction: TextInputAction.done,
                           decoration: InputDecoration(

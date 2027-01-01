@@ -37,7 +37,8 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
 
       emit(AuthenticatedState(user: user));
-    } on AppException catch (error) {
+    } on AppException catch (error, stackTrace) {
+      ErrorHandler.handle(error, stackTrace);
       emit(AuthLoginError(message: error.message));
     } on Object catch (error, stackTrace) {
       ErrorHandler.handle(error, stackTrace);
@@ -61,14 +62,16 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _authRepository.logout();
 
       emit(const UnauthorizedState());
-    } on ApiException catch (error) {
+    } on ApiException catch (error, stackTrace) {
+      ErrorHandler.handle(error, stackTrace);
       if (error.statusCode == 401) {
         emit(const UnauthorizedState());
         return;
       }
 
       emit(AuthLogoutError(user: user, message: error.message));
-    } on AppException catch (error) {
+    } on AppException catch (error, stackTrace) {
+      ErrorHandler.handle(error, stackTrace);
       emit(AuthLogoutError(user: user, message: error.message));
     } on Object catch (error, stackTrace) {
       ErrorHandler.handle(error, stackTrace);
@@ -91,13 +94,15 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final user = await _authRepository.restoreSession();
 
       emit(AuthenticatedState(user: user));
-    } on ApiException catch (error) {
+    } on ApiException catch (error, stackTrace) {
+      ErrorHandler.handle(error, stackTrace);
       if (error.statusCode == 401) {
         emit(const UnauthorizedState());
         return;
       }
       emit(AuthSessionError(message: error.message));
-    } on AppException catch (error) {
+    } on AppException catch (error, stackTrace) {
+      ErrorHandler.handle(error, stackTrace);
       emit(AuthSessionError(message: error.message));
     } on Object catch (error, stackTrace) {
       ErrorHandler.handle(error, stackTrace);
@@ -128,14 +133,16 @@ final class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _authRepository.revokeAllSessions();
 
       emit(const UnauthorizedState());
-    } on ApiException catch (error) {
+    } on ApiException catch (error, stackTrace) {
+      ErrorHandler.handle(error, stackTrace);
       if (error.statusCode == 401) {
         emit(const UnauthorizedState());
         return;
       }
 
       emit(AuthRevokeAllSessionsError(user: user, message: error.message));
-    } on AppException catch (error) {
+    } on AppException catch (error, stackTrace) {
+      ErrorHandler.handle(error, stackTrace);
       emit(AuthRevokeAllSessionsError(user: user, message: error.message));
     } on Object catch (error, stackTrace) {
       ErrorHandler.handle(error, stackTrace);

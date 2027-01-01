@@ -16,21 +16,16 @@ class ProductService {
 
   /// Retrieves all products.
   Future<List<ProductResponse>> getAll({int skip = 0}) async {
-    final response = await _apiClient.get<List<dynamic>>(
+    final response = await _apiClient.get<List<Map<String, dynamic>>>(
       '$_prefix/',
       queryParameters: {'skip': skip},
     );
 
     final data = validateResponseData(response);
 
-    return await parseResponseData(
+    return parseResponseData<List<Map<String, dynamic>>, List<ProductResponse>>(
       data,
-      (items) => items
-          .map(
-            (json) =>
-                ProductResponse.fromMap(Map<String, dynamic>.from(json as Map)),
-          )
-          .toList(),
+      (items) => items.map(ProductResponse.fromMap).toList(),
     );
   }
 
@@ -39,21 +34,16 @@ class ProductService {
     required String name,
     int skip = 0,
   }) async {
-    final response = await _apiClient.get<List<dynamic>>(
+    final response = await _apiClient.get<List<Map<String, dynamic>>>(
       '$_prefix/search',
       queryParameters: {'name': name, 'skip': skip},
     );
 
     final data = validateResponseData(response);
 
-    return await parseResponseData(
+    return parseResponseData<List<Map<String, dynamic>>, List<ProductResponse>>(
       data,
-      (items) => items
-          .map(
-            (json) =>
-                ProductResponse.fromMap(Map<String, dynamic>.from(json as Map)),
-          )
-          .toList(),
+      (items) => items.map(ProductResponse.fromMap).toList(),
     );
   }
 
@@ -65,7 +55,10 @@ class ProductService {
 
     final data = validateResponseData(response);
 
-    return await parseResponseData(data, ProductResponse.fromMap);
+    return parseResponseData<Map<String, dynamic>, ProductResponse>(
+      data,
+      ProductResponse.fromMap,
+    );
   }
 
   /// Creates a new product.
@@ -77,7 +70,10 @@ class ProductService {
 
     final data = validateResponseData(response);
 
-    return await parseResponseData(data, ProductResponse.fromMap);
+    return parseResponseData<Map<String, dynamic>, ProductResponse>(
+      data,
+      ProductResponse.fromMap,
+    );
   }
 
   /// Updates an existing product.
@@ -92,6 +88,9 @@ class ProductService {
 
     final data = validateResponseData(response);
 
-    return await parseResponseData(data, ProductResponse.fromMap);
+    return parseResponseData<Map<String, dynamic>, ProductResponse>(
+      data,
+      ProductResponse.fromMap,
+    );
   }
 }
