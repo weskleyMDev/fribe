@@ -12,6 +12,7 @@
         "iproduct",
         "cupertino",
         "dotenv",
-        "formz"
+        "formz",
+        "istock"
     ]
 }
