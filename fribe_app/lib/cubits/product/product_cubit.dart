@@ -279,6 +279,48 @@ final class ProductCubit extends Cubit<ProductState> {
     }
   }
 
+  /// Deletes an existing product.
+  Future<void> deleteProduct(int productId) async {
+    _searchDebounce?.cancel();
+
+    final requestId = ++_searchRequestId;
+
+    _isLoadingMore = false;
+
+    emit(ProductDeleting(products: _products));
+
+    try {
+      await _productRepository.delete(productId: productId);
+
+      if (requestId != _searchRequestId || isClosed) return;
+
+      _products.removeWhere((product) => product.id == productId);
+
+      if (_currentSkip > 0) {
+        _currentSkip--;
+      }
+
+      emit(ProductSuccess(products: _products, hasMore: _hasMore));
+    } on AppException catch (error, stackTrace) {
+      if (requestId != _searchRequestId || isClosed) return;
+
+      ErrorHandler.handle(error, stackTrace);
+
+      emit(ProductDeleteFailure(products: _products, message: error.message));
+    } on Object catch (error, stackTrace) {
+      if (requestId != _searchRequestId || isClosed) return;
+
+      ErrorHandler.handle(error, stackTrace);
+
+      emit(
+        ProductDeleteFailure(
+          products: _products,
+          message: 'An unexpected error occurred.',
+        ),
+      );
+    }
+  }
+
   /// Refreshes the current product listing.
   Future<void> refresh() async {
     _searchDebounce?.cancel();
@@ -306,6 +348,23 @@ final class ProductCubit extends Cubit<ProductState> {
     emit(const ProductLoading());
 
     await _executeSearch(query, requestId);
+  }
+
+  ///
+  void resetSearch() {
+    _searchDebounce?.cancel();
+    _searchDebounce = null;
+
+    _searchRequestId++;
+
+    _currentQuery = null;
+    _currentSkip = 0;
+    _products = [];
+
+    _hasMore = false;
+    _isLoadingMore = false;
+
+    emit(const ProductInitial());
   }
 
   Future<void> _executeSearch(String query, int requestId) async {

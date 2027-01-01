@@ -21,8 +21,7 @@ class ProductDescriptionField extends StatelessWidget {
           enabled: !state.isSubmitting,
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.next,
-          minLines: 2,
-          maxLines: 3,
+          minLines: 1,
           maxLength: 255,
           decoration: InputDecoration(
             labelText: 'Description',

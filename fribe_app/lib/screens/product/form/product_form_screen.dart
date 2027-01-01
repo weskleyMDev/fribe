@@ -48,7 +48,6 @@ class ProductFormView extends StatefulWidget {
 
 class _ProductFormViewState extends State<ProductFormView> {
   bool get _isEditing => product != null;
-  bool _isSubmitting = false;
 
   ProductResponse? get product => widget.product;
 
@@ -118,17 +117,13 @@ class _ProductFormViewState extends State<ProductFormView> {
   }
 
   Future<void> _submit(BuildContext context) async {
-    if (_isSubmitting) return;
-
-    _isSubmitting = true;
-
     final formCubit = context.read<ProductFormCubit>();
 
-    if (!formCubit.validateForm()) return;
-
-    formCubit.startSubmitting();
-
     try {
+      if (!formCubit.validateForm()) return;
+
+      formCubit.startSubmitting();
+
       final form = formCubit.state;
       final productCubit = context.read<ProductCubit>();
 

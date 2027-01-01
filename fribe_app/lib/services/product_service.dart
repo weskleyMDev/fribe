@@ -16,16 +16,21 @@ class ProductService {
 
   /// Retrieves all products.
   Future<List<ProductResponse>> getAll({int skip = 0}) async {
-    final response = await _apiClient.get<List<Map<String, dynamic>>>(
+    final response = await _apiClient.get<List<dynamic>>(
       '$_prefix/',
       queryParameters: {'skip': skip},
     );
 
     final data = validateResponseData(response);
 
-    return parseResponseData<List<Map<String, dynamic>>, List<ProductResponse>>(
+    return parseResponseData<List<dynamic>, List<ProductResponse>>(
       data,
-      (items) => items.map(ProductResponse.fromMap).toList(),
+      (items) => items
+          .map(
+            (json) =>
+                ProductResponse.fromMap(Map<String, dynamic>.from(json as Map)),
+          )
+          .toList(),
     );
   }
 
@@ -34,16 +39,21 @@ class ProductService {
     required String name,
     int skip = 0,
   }) async {
-    final response = await _apiClient.get<List<Map<String, dynamic>>>(
+    final response = await _apiClient.get<List<dynamic>>(
       '$_prefix/search',
       queryParameters: {'name': name, 'skip': skip},
     );
 
     final data = validateResponseData(response);
 
-    return parseResponseData<List<Map<String, dynamic>>, List<ProductResponse>>(
+    return parseResponseData<List<dynamic>, List<ProductResponse>>(
       data,
-      (items) => items.map(ProductResponse.fromMap).toList(),
+      (items) => items
+          .map(
+            (json) =>
+                ProductResponse.fromMap(Map<String, dynamic>.from(json as Map)),
+          )
+          .toList(),
     );
   }
 
@@ -92,5 +102,10 @@ class ProductService {
       data,
       ProductResponse.fromMap,
     );
+  }
+
+  /// Deletes a product by its identifier.
+  Future<void> delete({required int productId}) async {
+    await _apiClient.delete<dynamic>('$_adminPrefix/$productId');
   }
 }

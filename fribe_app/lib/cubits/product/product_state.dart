@@ -152,3 +152,36 @@ final class ProductLoadMoreFailure extends ProductState {
   @override
   List<Object?> get props => [products, message, hasMore];
 }
+
+/// The state emitted while a product is being deleted.
+final class ProductDeleting extends ProductState {
+  ///
+  const new({required this.products});
+
+  /// The products already loaded.
+  final List<ProductResponse> products;
+
+  @override
+  List<Object?> get props => [products];
+}
+
+/// The state emitted after a product is deleted successfully.
+final class ProductDeleted extends ProductState {
+  ///
+  const new();
+}
+
+/// The state emitted when product deletion fails.
+final class ProductDeleteFailure extends ProductState {
+  ///
+  const new({required this.products, required this.message});
+
+  /// The products already loaded before the failure.
+  final List<ProductResponse> products;
+
+  /// The error message describing the failure.
+  final String message;
+
+  @override
+  List<Object?> get props => [products, message];
+}

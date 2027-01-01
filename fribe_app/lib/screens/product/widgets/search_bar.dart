@@ -5,11 +5,15 @@ import 'package:material_ui/material_ui.dart';
 /// A search bar for filtering the product list.
 class ProductsSearchBar extends StatelessWidget {
   /// Creates a products search bar.
-  const new({super.key});
+  const new({required this.controller, super.key});
+
+  ///
+  final TextEditingController controller;
 
   @override
   Widget build(BuildContext context) {
     return TextField(
+      controller: controller,
       onChanged: (value) async {
         await context.read<ProductCubit>().searchProducts(value);
       },

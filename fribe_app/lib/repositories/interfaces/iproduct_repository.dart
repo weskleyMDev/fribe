@@ -27,4 +27,7 @@ abstract interface class IProductRepository {
     required int productId,
     required ProductUpdate product,
   });
+
+  /// Deletes a product by its identifier.
+  Future<void> delete({required int productId});
 }

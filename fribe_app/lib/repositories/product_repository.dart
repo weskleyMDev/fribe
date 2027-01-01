@@ -35,4 +35,8 @@ final class ProductRepository implements IProductRepository {
     required int productId,
     required ProductUpdate product,
   }) => _productService.update(productId: productId, product: product);
+
+  @override
+  Future<void> delete({required int productId}) =>
+      _productService.delete(productId: productId);
 }
